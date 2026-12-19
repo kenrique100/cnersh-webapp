@@ -737,7 +737,7 @@ export default function PostItem({
                 )}
 
                 <PostActionBar>
-                    <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+                    <div className="flex min-w-0 flex-1 items-center justify-between gap-1">
                         <ReactionsPicker
                             postId={post.id}
                             initialReaction={userReaction || null}
@@ -788,10 +788,10 @@ export default function PostItem({
                             </svg>
                         </button>
                     </div>
-                    <div className="ml-auto flex shrink-0 items-center -space-x-1.5 pl-2" aria-label="Recent reactions">
+                    <div className="ml-2 flex shrink-0 items-center gap-0.5 pl-1" aria-label="Recent reactions">
                         {Array.from(new Set(post.likes.map((like) => like.reactionType))).slice(0, 3).map((reaction, index) => (
-                            <span key={reaction} className="inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-white dark:border-gray-950 dark:bg-gray-950" style={{ zIndex: 3 - index }}>
-                                <ReactionIcon type={(isReactionType(reaction) ? reaction : "Like") as ReactionType} size={15} />
+                            <span key={reaction} className="inline-flex h-5 w-4 items-center justify-center" style={{ zIndex: 3 - index }}>
+                                <ReactionIcon type={(isReactionType(reaction) ? reaction : "Like") as ReactionType} size={16} />
                             </span>
                         ))}
                     </div>
