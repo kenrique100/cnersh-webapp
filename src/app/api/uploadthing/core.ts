@@ -51,7 +51,7 @@ export const ourFileRouter = {
             // Validation must fail closed if the object cannot be fetched.
             let buffer: Buffer;
             try {
-                const response = await fetch(file.url);
+                const response = await fetch(file.ufsUrl);
                 if (!response.ok) throw new Error(`Storage returned HTTP ${response.status}`);
                 buffer = Buffer.from(await response.arrayBuffer());
             } catch (err) {
@@ -80,7 +80,7 @@ export const ourFileRouter = {
                         filename: safeName,
                         mimeType: file.type,
                         size: file.size,
-                        url: file.url,
+                        url: file.ufsUrl,
                         storageKey: file.key,
                         type: resolveFileType(file.type),
                         userId: metadata.userId,
@@ -101,7 +101,7 @@ export const ourFileRouter = {
                 throw new Error("Failed to save file");
             }
 
-            const viewUrl = file.url;
+            const viewUrl = file.ufsUrl;
 
             return {
                 fileId: stored.id,
