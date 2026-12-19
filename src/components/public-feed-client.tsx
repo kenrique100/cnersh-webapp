@@ -46,6 +46,8 @@ interface PublicPostData {
     video: string | null;
     images: string[];
     videos: string[];
+    audio?: string | null;
+    audios?: string[];
     tags: string[];
     linkUrl: string | null;
     linkType: string | null;
