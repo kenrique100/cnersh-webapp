@@ -25,12 +25,12 @@ export async function uploadFile(
     file: File,
     options?: { purpose?: UploadPurpose },
 ): Promise<UploadedFileData> {
-    if (options?.purpose === PROTOCOL_SUBMISSION || file.type === "application/pdf") {
-        throw new Error("PDF and protocol document uploads are temporarily disabled. You can still provide a document URL.");
+    if (options?.purpose === PROTOCOL_SUBMISSION) {
+        throw new Error("Protocol document uploads are temporarily disabled.");
     }
 
     if (!isPublicUploadMimeType(file.type)) {
-        throw new Error("Only image, audio, and video uploads are currently supported.");
+        throw new Error("Unsupported file type. Upload an image, video, audio file, or PDF.");
     }
 
     const result = await uploadFiles("upload", {
@@ -39,7 +39,7 @@ export async function uploadFile(
     });
     const serverData = result?.[0]?.serverData as UploadedFileData | undefined;
     if (!serverData) {
-        throw new Error("Upload failed");
+        throw new Error("Upload failed: the storage provider did not return file metadata.");
     }
     return serverData;
 }
