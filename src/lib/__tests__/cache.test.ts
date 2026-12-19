@@ -28,7 +28,7 @@ describe('cache', () => {
             mockRedisGet.mockResolvedValue(JSON.stringify(cachedData));
             const result = await getCachedPreview('https://example.com');
             expect(result).toEqual(cachedData);
-            expect(mockRedisGet).toHaveBeenCalledWith(expect.stringContaining('linkpreview:v1:'));
+            expect(mockRedisGet).toHaveBeenCalledWith(expect.stringContaining('linkpreview:v2:'));
         });
 
         it('returns null when key does not exist', async () => {
@@ -48,7 +48,7 @@ describe('cache', () => {
         it('stores JSON in Redis with TTL', async () => {
             await setCachedPreview('https://example.com', cachedData);
             expect(mockRedisSet).toHaveBeenCalledWith(
-                expect.stringContaining('linkpreview:v1:'),
+                expect.stringContaining('linkpreview:v2:'),
                 JSON.stringify(cachedData),
                 86400
             );

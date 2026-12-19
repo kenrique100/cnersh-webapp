@@ -356,7 +356,7 @@ describe("PostCard Components", () => {
                     ]}
                 />
             );
-            expect(screen.getByText("Alice")).toBeInTheDocument();
+            expect(screen.getByText("Alice and 4 others")).toBeInTheDocument();
         });
         it("renders 'and N others' when multiple reactions exist", () => {
             render(

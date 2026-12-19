@@ -392,6 +392,7 @@ export default function AdminPagesClient({ pages }: { pages: Page[] }) {
                         <div>
                             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">URL (optional - link to another website)</label>
                             <Input value={pageUrl} onChange={(e) => setPageUrl(e.target.value)} placeholder="https://example.com" className="mt-1"  />
+                            <p className="mt-1 text-xs text-gray-500">PDF uploads are temporarily disabled. Use a hosted document URL instead.</p>
                         </div>
 
                         <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto">

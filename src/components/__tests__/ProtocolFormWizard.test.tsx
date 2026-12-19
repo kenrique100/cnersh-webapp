@@ -193,33 +193,11 @@ describe("ProtocolFormWizard", () => {
         expect(window.localStorage.getItem("cnersh-protocol-draft")).toBeNull();
     });
 
-    it("uploads a protocol document through the existing upload endpoint", async () => {
-        const fetchMock = jest.fn().mockResolvedValue({
-            ok: true,
-            json: async () => ({
-                url: "https://files.example/protocol.pdf",
-                name: "protocol.pdf",
-            }),
-        } as Response);
-        global.fetch = fetchMock;
+    it("keeps protocol PDF uploads disabled and allows a document URL", () => {
         renderWizard();
-
-        const file = new File(["protocol"], "protocol.pdf", {
-            type: "application/pdf",
-        });
-        fireEvent.change(screen.getByTestId("file-protocolDocument"), {
-            target: { files: [file] },
-        });
-
-        await waitFor(() =>
-            expect(
-                screen.getByLabelText("Complete protocol document")
-            ).toHaveValue("https://files.example/protocol.pdf")
-        );
-        expect(fetchMock).toHaveBeenCalledWith(
-            "/api/upload",
-            expect.objectContaining({ method: "POST" })
-        );
+        expect(screen.getByText(/PDF uploads are temporarily disabled/i)).toBeInTheDocument();
+        expect(screen.getByTestId("input-protocolDocument")).toBeInTheDocument();
+        expect(global.fetch).not.toHaveBeenCalled();
     });
 
     it("calls onSubmit with a normalized payload when the form is complete", async () => {

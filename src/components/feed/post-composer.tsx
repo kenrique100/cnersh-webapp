@@ -490,7 +490,11 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => setShowImageUpload(!showImageUpload)}
+                                    onClick={() => {
+                                        setShowImageUpload((visible) => !visible);
+                                        setShowVideoUpload(false);
+                                        setShowAudioUpload(false);
+                                    }}
                                     className="text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 h-8 px-1.5 sm:px-2.5 rounded-lg"
                                 >
                                     <ImageIcon className="h-4 w-4 sm:mr-1" />
@@ -501,7 +505,11 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => setShowVideoUpload(!showVideoUpload)}
+                                    onClick={() => {
+                                        setShowVideoUpload((visible) => !visible);
+                                        setShowImageUpload(false);
+                                        setShowAudioUpload(false);
+                                    }}
                                     className="text-gray-500 hover:text-green-600 dark:text-gray-400 dark:hover:text-green-400 h-8 px-1.5 sm:px-2.5 rounded-lg"
                                 >
                                     <VideoIcon className="h-4 w-4 sm:mr-1" />
@@ -512,7 +520,11 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => setShowAudioUpload(!showAudioUpload)}
+                                    onClick={() => {
+                                        setShowAudioUpload((visible) => !visible);
+                                        setShowImageUpload(false);
+                                        setShowVideoUpload(false);
+                                    }}
                                     className="text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 h-8 px-1.5 sm:px-2.5 rounded-lg"
                                 >
                                     <Music2Icon className="h-4 w-4 sm:mr-1" />

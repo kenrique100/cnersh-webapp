@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { uploadthingEnvSchema } from '@/lib/db';
+import { uploadthingEnvSchema } from '@/lib/uploadthing';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';

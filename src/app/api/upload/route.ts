@@ -87,7 +87,9 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
   const category = getUploadCategory(file.type);
   const policy = UPLOAD_POLICY[category];
 
-  if (!isPublicUploadMimeType(file.type) || !policy.mimes.includes(file.type)) {
+  // This legacy endpoint is for public media only. Document uploads use the
+  // dedicated UploadThing router and its document-specific validation path.
+  if (category === "document" || !isPublicUploadMimeType(file.type) || !policy.mimes.includes(file.type)) {
     return NextResponse.json(
         { error: `File type ${file.type} is not allowed.` },
         { status: 400 },
