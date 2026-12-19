@@ -7,11 +7,10 @@ import { withIdempotency } from "@/middleware/idempotency";
 import { db } from "@/lib/db";
 import { utapi } from "@/lib/uploadthing";
 import type { FileType } from "@/generated/prisma";
-import { PDFDocument } from "pdf-lib";
 import {
   UPLOAD_POLICY,
   getUploadCategory,
-  PROTOCOL_SUBMISSION,
+  isPublicUploadMimeType,
 } from "@/lib/upload-policy";
 
 export const maxDuration = 60;
@@ -46,9 +45,6 @@ function resolveFileType(mimeType: string): FileType {
   return "document";
 }
 
-function shouldEnforcePdfPageLimit(req: NextRequest): boolean {
-  return req.nextUrl.searchParams.get("uploadPurpose") === PROTOCOL_SUBMISSION;
-}
 
 async function uploadHandler(req: NextRequest): Promise<NextResponse> {
   const session = await getRequestSession(req);
@@ -91,7 +87,7 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
   const category = getUploadCategory(file.type);
   const policy = UPLOAD_POLICY[category];
 
-  if (!policy.mimes.includes(file.type)) {
+  if (!isPublicUploadMimeType(file.type) || !policy.mimes.includes(file.type)) {
     return NextResponse.json(
         { error: `File type ${file.type} is not allowed.` },
         { status: 400 },
@@ -128,28 +124,6 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
     );
   }
 
-  if (file.type === "application/pdf" && shouldEnforcePdfPageLimit(req)) {
-    try {
-      const pdfDoc = await PDFDocument.load(fileBuffer);
-      const pageCount = pdfDoc.getPageCount();
-
-      if (pageCount === 0) {
-        return NextResponse.json(
-            { error: "PDF is empty (0 pages). Please upload a PDF with at least 1 page." },
-            { status: 400 },
-        );
-      }
-
-      if (pageCount > 4) {
-        return NextResponse.json(
-            { error: `PDF has ${pageCount} pages. Maximum allowed is 4 pages.` },
-            { status: 400 },
-        );
-      }
-    } catch {
-      return NextResponse.json({ error: "Invalid or corrupted PDF file" }, { status: 400 });
-    }
-  }
 
   let uploadResult;
   try {
@@ -158,7 +132,7 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
         sanitizedFilename,
         { type: file.type },
     );
-    uploadResult = await utapi.uploadFiles(uploadFile, { acl: "private" });
+    uploadResult = await utapi.uploadFiles(uploadFile, { acl: "public-read" });
   } catch (err) {
     console.error("[upload] UploadThing upload failed:", err);
     const message =
@@ -177,7 +151,8 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
     key: string;
   };
   const key = uploadedData.key;
-  if (!key) {
+  const publicUrl = uploadedData.url;
+  if (!key || !publicUrl) {
     console.error("[upload] upload response did not include a key");
     return NextResponse.json({ error: "Upload service error" }, { status: 502 });
   }
@@ -188,7 +163,7 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
         filename: sanitizedFilename,
         mimeType: file.type,
         size: file.size,
-        url: null,
+        url: publicUrl,
         storageKey: key,
         type: resolveFileType(file.type),
         userId: session.user.id,
@@ -204,9 +179,7 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
       },
     });
 
-    const viewUrl = stored.storageKey
-        ? `/api/files/view?storageKey=${encodeURIComponent(stored.storageKey)}`
-        : null;
+    const viewUrl = publicUrl;
 
     return NextResponse.json({
       fileId: stored.id,

@@ -121,6 +121,77 @@ describe("upload compensation", () => {
         consoleError.mockRestore();
     });
 
+
+
+    it("uploads supported media publicly and returns its CDN URL", async () => {
+        mockedUtapi.uploadFiles.mockResolvedValueOnce({
+            data: {
+                key: "public-media-key",
+                url: "https://utfs.io/f/public-media-key",
+                name: "photo.png",
+                size: 4,
+                type: "image/png",
+                customId: null,
+                fileHash: "hash",
+            },
+            error: null,
+        } as never);
+
+        (mockedDb.file.create as jest.Mock).mockResolvedValueOnce({
+            id: "file-1",
+            filename: "photo.png",
+            mimeType: "image/png",
+            size: 4,
+            type: "image",
+            createdAt: new Date("2026-12-19T00:00:00.000Z"),
+            storageKey: "public-media-key",
+        });
+
+        const form = new FormData();
+        form.set("file", new File([new Uint8Array([1, 2, 3, 4])], "photo.png", {
+            type: "image/png",
+        }));
+        const request = new Request("https://app.example/api/upload", {
+            method: "POST",
+            body: form,
+        }) as unknown as NextRequest;
+
+        const response = await POST(request);
+        const body = await response.json();
+
+        expect(response.status).toBe(200);
+        expect(mockedUtapi.uploadFiles).toHaveBeenCalledWith(
+            expect.any(File),
+            { acl: "public-read" },
+        );
+        expect(mockedDb.file.create).toHaveBeenCalledWith(expect.objectContaining({
+            data: expect.objectContaining({
+                url: "https://utfs.io/f/public-media-key",
+            }),
+        }));
+        expect(body.url).toBe("https://utfs.io/f/public-media-key");
+        expect(body.viewUrl).toBe("https://utfs.io/f/public-media-key");
+    });
+
+    it("rejects PDF uploads before sending anything to public storage", async () => {
+        const form = new FormData();
+        form.set("file", new File(["%PDF-1.7"], "protocol.pdf", {
+            type: "application/pdf",
+        }));
+
+        const request = new Request("https://app.example/api/upload", {
+            method: "POST",
+            body: form,
+        }) as unknown as NextRequest;
+
+        const response = await POST(request);
+        const body = await response.json();
+
+        expect(response.status).toBe(400);
+        expect(body.error).toMatch(/not allowed/i);
+        expect(mockedUtapi.uploadFiles).not.toHaveBeenCalled();
+    });
+
     it("returns 503 when UploadThing token is missing", async () => {
         delete process.env.UPLOADTHING_TOKEN;
 

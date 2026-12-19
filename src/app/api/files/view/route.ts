@@ -25,7 +25,6 @@ function redirectTo(url: string): NextResponse {
 }
 
 export async function GET(request: NextRequest) {
-    // 1. Auth
     let session;
     try {
         session = await verifiedAuthSession();
@@ -33,19 +32,14 @@ export async function GET(request: NextRequest) {
         return jsonError("Unauthorized", 401);
     }
 
-    // 2. Parse query
     const { searchParams } = request.nextUrl;
     const storageKeyParam = searchParams.get("storageKey")?.trim() || null;
     const fileIdParam = searchParams.get("id")?.trim() || null;
 
     if (!storageKeyParam && !fileIdParam) {
-        return jsonError(
-            "Provide a storageKey or id query parameter",
-            400,
-        );
+        return jsonError("Provide a storageKey or id query parameter", 400);
     }
 
-    // 3. Look up
     let file: {
         url: string | null;
         storageKey: string | null;
@@ -66,32 +60,25 @@ export async function GET(request: NextRequest) {
         return jsonError("Database error", 500);
     }
 
-    // 4. Ownership
     const role = session.user.role;
     const isAdmin = role === "admin" || role === "superadmin";
     if (!file || (!isAdmin && file.userId !== session.user.id)) {
         return jsonError("File not found", 404);
     }
 
-    // 5. Private object — sign on demand
-    if (file.storageKey) {
-        const signed = await getSignedUrl(file.storageKey, SIGNED_URL_TTL_SECONDS);
-        if (signed) {
-            return redirectTo(signed);
-        }
-        // Signing failed. If this record has no legacy url, we cannot serve
-        // it safely, so fail rather than expose an unsigned object.
-        if (!file.url) {
-            console.error(
-                "[files/view] signing failed and no legacy url available for file",
-            );
-            return jsonError("File temporarily unavailable", 502);
-        }
-    }
-
-    // 6. Legacy pre-migration file — public url from before ACL change
+    // New public media records store their canonical CDN URL. Keep this
+    // authenticated ownership gate even though the underlying media URL is public.
     if (file.url) {
         return redirectTo(file.url);
+    }
+
+    // Legacy private records have no public URL; preserve signed access for them.
+    if (file.storageKey) {
+        const signed = await getSignedUrl(file.storageKey, SIGNED_URL_TTL_SECONDS);
+        if (signed) return redirectTo(signed);
+
+        console.error("[files/view] signing failed for legacy private file");
+        return jsonError("File temporarily unavailable", 502);
     }
 
     return jsonError("File not found", 404);

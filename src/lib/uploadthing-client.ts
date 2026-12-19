@@ -2,7 +2,11 @@
 
 import { genUploader } from "uploadthing/client";
 import type { OurFileRouter } from "@/app/api/uploadthing/core";
-import type { UploadPurpose } from "@/lib/upload-policy";
+import {
+    isPublicUploadMimeType,
+    PROTOCOL_SUBMISSION,
+    type UploadPurpose,
+} from "@/lib/upload-policy";
 
 const { uploadFiles } = genUploader<OurFileRouter>();
 
@@ -21,10 +25,17 @@ export async function uploadFile(
     file: File,
     options?: { purpose?: UploadPurpose },
 ): Promise<UploadedFileData> {
-    const purpose: UploadPurpose = options?.purpose ?? "general";
+    if (options?.purpose === PROTOCOL_SUBMISSION || file.type === "application/pdf") {
+        throw new Error("PDF and protocol document uploads are temporarily disabled. You can still provide a document URL.");
+    }
+
+    if (!isPublicUploadMimeType(file.type)) {
+        throw new Error("Only image, audio, and video uploads are currently supported.");
+    }
+
     const result = await uploadFiles("upload", {
         files: [file],
-        input: { uploadPurpose: purpose },
+        input: { uploadPurpose: options?.purpose ?? "general" },
     });
     const serverData = result?.[0]?.serverData as UploadedFileData | undefined;
     if (!serverData) {
