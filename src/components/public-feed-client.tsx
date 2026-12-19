@@ -37,6 +37,9 @@ interface PostUser {
     id: string;
     name: string | null;
     image: string | null;
+    profession?: string | null;
+    professionOther?: string | null;
+    title?: string | null;
 }
 
 interface PublicPostData {
@@ -46,6 +49,8 @@ interface PublicPostData {
     video: string | null;
     images: string[];
     videos: string[];
+    audio?: string | null;
+    audios?: string[];
     tags: string[];
     linkUrl: string | null;
     linkType: string | null;
@@ -88,6 +93,8 @@ export default function PublicFeedClient({ posts }: PublicFeedClientProps) {
                         <PostHeader
                             userName={post.user.name}
                             userImage={post.user.image}
+                            userProfession={post.user.profession}
+                            userProfessionOther={post.user.professionOther}
                             createdAt={post.createdAt}
                         />
 
@@ -97,12 +104,14 @@ export default function PublicFeedClient({ posts }: PublicFeedClientProps) {
 
                         <PostTags tags={post.tags} />
 
-                        {(post.image || (post.images && post.images.length > 0) || post.video || (post.videos && post.videos.length > 0)) && (
+                        {(post.image || (post.images && post.images.length > 0) || post.video || (post.videos && post.videos.length > 0) || post.audio || (post.audios && post.audios.length > 0)) && (
                             <PostMediaContent
                                 image={post.image}
                                 images={post.images}
                                 video={post.video}
                                 videos={post.videos}
+                                audio={post.audio}
+                                audios={post.audios}
                                 onImageClick={(idx) => openImageModal(post, idx)}
                             />
                         )}

@@ -159,6 +159,8 @@ model Post {
   video           String?
   images          String[]         @default([])
   videos          String[]         @default([])
+  audio           String?
+  audios          String[]         @default([])
   tags            String[]         @default([])
   linkUrl         String?
   linkType        String?
