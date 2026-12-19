@@ -20,6 +20,7 @@ export interface ReactionsPickerProps {
     initialReaction?: string | null;
     initialCount?: number;
     onReact?: (postId: string, reactionType: string | null) => void;
+    className?: string;
 }
 
 export function ReactionsPicker({
@@ -27,6 +28,7 @@ export function ReactionsPicker({
                                     initialReaction,
                                     initialCount = 0,
                                     onReact,
+                                    className,
                                 }: ReactionsPickerProps) {
     const [selectedReaction, setSelectedReaction] = useState<ReactionType | null>(
         () => (initialReaction as ReactionType) ?? null
@@ -113,7 +115,7 @@ export function ReactionsPicker({
     return (
         <div
             ref={containerRef}
-            className="relative inline-block"
+            className={cn("relative min-w-0 w-full", className)}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
         >
@@ -146,7 +148,7 @@ export function ReactionsPicker({
                 onClick={handleMainClick}
                 aria-pressed={isActive}
                 className={cn(
-                    "flex items-center gap-2 px-3 py-2 rounded-md text-sm font-semibold transition-colors cursor-pointer",
+                    "flex w-full min-w-0 items-center justify-center gap-1 sm:gap-2 px-1 sm:px-2 py-2 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer",
                     isActive
                         ? "bg-transparent"
                         : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
