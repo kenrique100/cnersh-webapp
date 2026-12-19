@@ -198,6 +198,17 @@ export async function submitProject(
         };
     }
 
+    // Protocol submissions are reserved for applicant accounts. Admins and
+    // superadmins must use the review workflow, not submit protocols themselves.
+    if (session.user.role === "admin" || session.user.role === "superadmin") {
+        return {
+            success: false,
+            isDuplicate: false,
+            reason: "unauthorized",
+            error: "Administrators cannot create or submit protocols.",
+        };
+    }
+
     let input: z.infer<typeof submitProjectSchema>;
     try {
         input = parseInput(submitProjectSchema, data);
