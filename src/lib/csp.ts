@@ -7,6 +7,8 @@ const GOOGLE_TRANSLATE_DOMAINS = [
 ].join(" ");
 
 const UPLOADTHING_DOMAINS = ["https://*.ufs.sh", "https://utfs.io"].join(" ");
+// UploadThing sends browser uploads to regional ingest hosts such as sea1.ingest.uploadthing.com.
+const UPLOADTHING_INGEST_DOMAINS = ["https://*.ingest.uploadthing.com", "https://ingest.uploadthing.com"].join(" ");
 
 export interface CspOptions {
     nonce?: string;
@@ -44,7 +46,7 @@ export function buildContentSecurityPolicy({
         `style-src 'self' 'unsafe-inline' ${GOOGLE_TRANSLATE_DOMAINS}`,
         `img-src 'self' data: blob: https://lh3.googleusercontent.com https://fonts.gstatic.com https://static.licdn.com ${UPLOADTHING_DOMAINS} ${GOOGLE_TRANSLATE_DOMAINS}`,
         `font-src 'self' data: https://fonts.gstatic.com ${GOOGLE_TRANSLATE_DOMAINS}`,
-        `connect-src 'self' https://api.resend.com ${UPLOADTHING_DOMAINS} ${GOOGLE_TRANSLATE_DOMAINS} https://*.sentry.io https://sentry.io`,
+        `connect-src 'self' https://api.resend.com ${UPLOADTHING_DOMAINS} ${UPLOADTHING_INGEST_DOMAINS} ${GOOGLE_TRANSLATE_DOMAINS} https://*.sentry.io https://sentry.io`,
         `media-src 'self' data: blob: ${UPLOADTHING_DOMAINS}`,
         `worker-src 'self' blob: ${GOOGLE_TRANSLATE_DOMAINS}`,
         `frame-src 'self' ${GOOGLE_TRANSLATE_DOMAINS}`,

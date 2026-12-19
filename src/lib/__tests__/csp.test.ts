@@ -75,6 +75,7 @@ describe("buildContentSecurityPolicy", () => {
         expect(directive(csp, "frame-src")).toContain("https://translate.google.com");
         expect(directive(csp, "img-src")).toContain("https://utfs.io");
         expect(directive(csp, "connect-src")).toContain("https://api.resend.com");
+        expect(directive(csp, "connect-src")).toContain("https://*.ingest.uploadthing.com");
     });
 });
 
