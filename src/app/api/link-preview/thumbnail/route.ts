@@ -1,9 +1,16 @@
 import { NextRequest } from "next/server";
 
 function escapeXml(value: string): string {
-    return value.replace(/[<>&"']/g, (char) => ({
-        "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;",
-    })[char] || char);
+    return value.replace(/[<>&"']/g, (char) => {
+        switch (char) {
+            case "<": return "&lt;";
+            case ">": return "&gt;";
+            case "&": return "&amp;";
+            case '"': return "&quot;";
+            case "'": return "&apos;";
+            default: return char;
+        }
+    });
 }
 
 export async function GET(request: NextRequest): Promise<Response> {
