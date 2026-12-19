@@ -269,13 +269,15 @@ function renderAssignedCard(project: AssignedProject) {
 export default async function ProjectsPage() {
     await authIsRequired();
 
-    const [profile, myProjects, assignedProjects] = await Promise.all([
-        getProfile(),
-        getUserProjects(),
-        getProtocolsAssignedToMe(),
-    ]);
-
+    const profile = await getProfile();
     const isAdmin = profile?.role === "admin" || profile?.role === "superadmin";
+
+    // Applicants see their own protocols; administrators only see protocols
+    // assigned to them for review.
+    const [myProjects, assignedProjects] = await Promise.all([
+        isAdmin ? Promise.resolve([]) : getUserProjects(),
+        isAdmin ? getProtocolsAssignedToMe() : Promise.resolve([]),
+    ]);
 
     const groupedProjects: Record<string, OwnerProject[]> = {};
     for (const project of myProjects) {
@@ -294,6 +296,8 @@ export default async function ProjectsPage() {
     return (
         <div className="w-full min-h-[calc(100vh-4rem)] bg-gray-50 dark:bg-gray-900">
             <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+                {!isAdmin && (
+                    <>
                 {/* ===================== MY PROTOCOLS ===================== */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
                     <div className="flex items-center gap-3">
@@ -393,6 +397,9 @@ export default async function ProjectsPage() {
                                 );
                             })}
                     </div>
+                )}
+
+                    </>
                 )}
 
                 {/* ===================== ASSIGNED FOR REVIEW ===================== */}
