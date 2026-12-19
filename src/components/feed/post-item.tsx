@@ -755,6 +755,7 @@ export default function PostItem({
                         postId={post.id}
                         initialReaction={userReaction || null}
                         initialCount={post._count.likes}
+                        className="w-full"
                         onReact={(pid, reaction) => void onLike(pid, reaction ?? "Like")}
                     />
                     <button
