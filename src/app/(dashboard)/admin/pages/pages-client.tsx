@@ -4,13 +4,12 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { PlusIcon, TrashIcon, UploadIcon, FileTextIcon, XIcon, PencilIcon, CheckIcon } from "lucide-react";
+import { PlusIcon, TrashIcon, FileTextIcon, XIcon, PencilIcon, CheckIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { createPage, deletePage, addPageItem, deletePageItem, updatePage, updatePageItem } from "@/app/actions/page-actions";
-import { uploadFile } from "@/lib/uploadthing-client";
 
-const ACCEPTED_FILE_TYPES = ".pdf,application/pdf";
+// PDF uploads are disabled while private storage is unavailable.
 
 interface PageItem {
     id: string;
@@ -77,8 +76,7 @@ export default function AdminPagesClient({ pages }: { pages: Page[] }) {
         try {
             let fileUrl: string | undefined;
             if (pageFile) {
-                const result = await uploadFile(pageFile);
-                fileUrl = result.url;
+                throw new Error("PDF uploads are temporarily disabled. Use an external document URL instead.");
             }
 
             const items: { name: string; url?: string; fileUrl?: string }[] = [];
@@ -144,8 +142,7 @@ export default function AdminPagesClient({ pages }: { pages: Page[] }) {
         try {
             let fileUrl: string | undefined;
             if (newItem.file) {
-                const result = await uploadFile(newItem.file);
-                fileUrl = result.url;
+                throw new Error("PDF uploads are temporarily disabled. Use an external document URL instead.");
             }
             await addPageItem(pageId, {
                 name: newItem.name.trim(),
@@ -172,8 +169,7 @@ export default function AdminPagesClient({ pages }: { pages: Page[] }) {
         try {
             let fileUrl: string | undefined;
             if (editItemData.file) {
-                const result = await uploadFile(editItemData.file);
-                fileUrl = result.url;
+                throw new Error("PDF uploads are temporarily disabled. Use an external document URL instead.");
             }
             await updatePageItem(itemId, {
                 name: editItemData.name.trim(),
@@ -272,18 +268,8 @@ export default function AdminPagesClient({ pages }: { pages: Page[] }) {
                             className="flex-1"
                         />
                         <div className="flex gap-2 items-center">
-                            <label className="cursor-pointer flex items-center gap-1 text-xs text-blue-600 hover:text-blue-800 border border-blue-200 rounded px-2 py-1.5">
-                                <UploadIcon className="w-3 h-3" />
-                                {newItem.file ? newItem.file.name.slice(0, 15) + "..." : "Upload"}
-                                <input
-                                    type="file"
-                                    accept={ACCEPTED_FILE_TYPES}
-                                    className="hidden"
-                                    onChange={(e) => {
-                                        const file = e.target.files?.[0] || null;
-                                        setNewItem({ ...newItem, file });
-                                    }}
-                                />
+                            <label className="cursor-not-allowed flex items-center gap-1 text-xs text-gray-500 border border-gray-200 rounded px-2 py-1.5">
+                                PDF upload disabled
                             </label>
                             <Button
                                 size="sm"
@@ -321,18 +307,8 @@ export default function AdminPagesClient({ pages }: { pages: Page[] }) {
                                             className="flex-1 h-7 text-xs"
                                         />
                                         <div className="flex gap-1 items-center">
-                                            <label className="cursor-pointer flex items-center gap-1 text-[10px] text-blue-600 border border-blue-200 rounded px-1.5 py-1">
-                                                <UploadIcon className="w-2.5 h-2.5" />
-                                                {editItemData.file ? editItemData.file.name.slice(0, 10) + "..." : "File"}
-                                                <input
-                                                    type="file"
-                                                    accept={ACCEPTED_FILE_TYPES}
-                                                    className="hidden"
-                                                    onChange={(e) => {
-                                                        const file = e.target.files?.[0] || null;
-                                                        setEditItemData({ ...editItemData, file });
-                                                    }}
-                                                />
+                                            <label className="cursor-not-allowed flex items-center gap-1 text-[10px] text-gray-500 border border-gray-200 rounded px-1.5 py-1">
+                                                PDF upload disabled
                                             </label>
                                             <Button size="sm" variant="ghost" onClick={() => handleEditItem(item.id)} className="h-6 w-6 p-0 text-green-600">
                                                 <CheckIcon className="w-3 h-3" />
@@ -415,26 +391,9 @@ export default function AdminPagesClient({ pages }: { pages: Page[] }) {
                         </div>
                         <div>
                             <label className="text-sm font-medium text-gray-700 dark:text-gray-300">URL (optional - link to another website)</label>
-                            <Input value={pageUrl} onChange={(e) => setPageUrl(e.target.value)} placeholder="https://example.com" className="mt-1" disabled={!!pageFile} />
+                            <Input value={pageUrl} onChange={(e) => setPageUrl(e.target.value)} placeholder="https://example.com" className="mt-1"  />
                         </div>
-                        <div>
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Upload Document (optional - PDF)</label>
-                            <div className="mt-1 flex items-center gap-2">
-                                <label className="cursor-pointer flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 border border-blue-200 rounded px-3 py-2">
-                                    <UploadIcon className="w-4 h-4" />
-                                    {pageFile ? pageFile.name.slice(0, 25) + (pageFile.name.length > 25 ? "..." : "") : "Choose File"}
-                                    <input type="file" accept={ACCEPTED_FILE_TYPES} className="hidden" onChange={(e) => {
-                                        const file = e.target.files?.[0] || null;
-                                        setPageFile(file);
-                                    }} />
-                                </label>
-                                {pageFile && (
-                                    <Button type="button" variant="ghost" size="icon" onClick={() => setPageFile(null)} className="text-red-500 hover:text-red-700 h-8 w-8">
-                                        <XIcon className="w-4 h-4" />
-                                    </Button>
-                                )}
-                            </div>
-                        </div>
+
                         <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto">
                             {isSubmitting ? "Creating..." : "Create Page"}
                         </Button>
