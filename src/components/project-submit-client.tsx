@@ -47,11 +47,18 @@ export default function ProjectSubmitClient({ userId }: ProjectSubmitClientProps
                 body: JSON.stringify({ ...payload, idempotencyKey }),
             });
 
-            const result = (await response.json()) as SubmitProjectResult;
-
-            if (!response.ok && !result) {
-                throw new Error("The server could not process your protocol submission.");
+            const responseBody: unknown = await response.json();
+            if (!response.ok) {
+                const message =
+                    responseBody &&
+                    typeof responseBody === "object" &&
+                    "error" in responseBody &&
+                    typeof responseBody.error === "string"
+                        ? responseBody.error
+                        : "The server could not process your protocol submission.";
+                throw new Error(message);
             }
+            const result = responseBody as SubmitProjectResult;
 
             if (result.success) {
                 clearProtocolDraft(userId);
