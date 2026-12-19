@@ -322,7 +322,7 @@ export async function getPublicPosts(limit: number = 10) {
                 linkType: true,
                 commentsEnabled: true,
                 createdAt: true,
-                user: { select: { id: true, name: true, image: true } },
+                user: { select: { id: true, name: true, image: true, profession: true, professionOther: true, title: true } },
                 _count: {
                     select: {
                         comments: { where: { deleted: false } },
