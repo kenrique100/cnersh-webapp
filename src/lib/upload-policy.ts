@@ -20,7 +20,6 @@ export const UPLOAD_POLICY: Record<UploadCategory, UploadPolicyEntry> = {
         maxBytes: 8 * 1024 * 1024,
         mimes: ["audio/mpeg", "audio/wav", "audio/ogg", "audio/webm", "audio/mp4"],
     },
-    // Kept for classification and legacy records; document uploads are disabled.
     document: {
         maxBytes: 16 * 1024 * 1024,
         mimes: ["application/pdf"],
@@ -41,5 +40,5 @@ export function getUploadCategory(mimeType: string): UploadCategory {
 
 export function isPublicUploadMimeType(mimeType: string): boolean {
     const category = getUploadCategory(mimeType);
-    return category !== "document" && UPLOAD_POLICY[category].mimes.includes(mimeType);
+    return UPLOAD_POLICY[category].mimes.includes(mimeType);
 }
