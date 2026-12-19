@@ -199,7 +199,7 @@ export function PostMediaContent({ image, images, video, videos, audio, audios, 
                 className={cn(
                   "relative min-w-0 overflow-hidden bg-gray-100 dark:bg-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500",
                   visibleImages.length === 1 ? "max-h-[520px]" : "h-[190px] sm:h-[230px]",
-                  isLead && "row-span-2 h-full min-h-[260px] sm:min-h-[340px]",
+                  isLead && (visibleImages.length === 4 ? "row-span-3 h-full min-h-[360px] sm:min-h-[540px]" : "row-span-2 h-full min-h-[260px] sm:min-h-[360px]"),
                 )}
                 aria-label={`View image ${index + 1}`}
               >
