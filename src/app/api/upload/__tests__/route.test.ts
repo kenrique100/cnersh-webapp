@@ -121,6 +121,26 @@ describe("upload compensation", () => {
         consoleError.mockRestore();
     });
 
+
+    it("rejects PDF uploads before sending anything to public storage", async () => {
+        const form = new FormData();
+        form.set("file", new File(["%PDF-1.7"], "protocol.pdf", {
+            type: "application/pdf",
+        }));
+
+        const request = new Request("https://app.example/api/upload", {
+            method: "POST",
+            body: form,
+        }) as unknown as NextRequest;
+
+        const response = await POST(request);
+        const body = await response.json();
+
+        expect(response.status).toBe(400);
+        expect(body.error).toMatch(/not allowed/i);
+        expect(mockedUtapi.uploadFiles).not.toHaveBeenCalled();
+    });
+
     it("returns 503 when UploadThing token is missing", async () => {
         delete process.env.UPLOADTHING_TOKEN;
 
