@@ -97,12 +97,14 @@ export default function PublicFeedClient({ posts }: PublicFeedClientProps) {
 
                         <PostTags tags={post.tags} />
 
-                        {(post.image || (post.images && post.images.length > 0) || post.video || (post.videos && post.videos.length > 0)) && (
+                        {(post.image || (post.images && post.images.length > 0) || post.video || (post.videos && post.videos.length > 0) || post.audio || (post.audios && post.audios.length > 0)) && (
                             <PostMediaContent
                                 image={post.image}
                                 images={post.images}
                                 video={post.video}
                                 videos={post.videos}
+                                audio={post.audio}
+                                audios={post.audios}
                                 onImageClick={(idx) => openImageModal(post, idx)}
                             />
                         )}
