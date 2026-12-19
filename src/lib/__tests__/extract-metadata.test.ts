@@ -63,7 +63,7 @@ describe('parseHtmlMetadata', () => {
         expect(result.description.length).toBe(300);
     });
 
-    it('returns empty strings when no meta tags present', () => {
+    it('extracts and resolves the publisher favicon', () => {\n        const html = '<link rel="icon" href="/favicon.png" />';\n        const result = parseHtmlMetadata(html, baseUrl);\n        expect(result.favicon).toBe('https://example.com/favicon.png');\n    });\n\n    it('returns empty strings when no meta tags present', () => {
         const html = '<html></html>';
         const result = parseHtmlMetadata(html, baseUrl);
         expect(result.title).toBe('');
