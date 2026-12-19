@@ -266,38 +266,29 @@ test("submission validates required fields before writing", async () => {
   expect(mockDb.$transaction).not.toHaveBeenCalled();
 });
 
-test("admin submissions are never auto-approved when no reviewer is available", async () => {
-  login("admin-owner", "admin");
-  mockDb.project.findFirst.mockResolvedValue(null);
-  selectReviewerMock.mockResolvedValue(null);
-  const created = project({ userId: "admin-owner", status: "SUBMITTED" });
-  mockDb.project.create.mockResolvedValue(created);
+test.each(["admin", "superadmin"] as const)(
+  "%s accounts cannot create or submit protocols",
+  async (role) => {
+    login(`${role}-owner`, role);
 
-  const result = await submitProject({
-    title: "Protocol",
-    description: "Description",
-    category: "Health",
-    idempotencyKey: MOCK_IDEMPOTENCY_KEY,
-  });
+    const result = await submitProject({
+      title: "Protocol",
+      description: "Description",
+      category: "Health",
+      idempotencyKey: MOCK_IDEMPOTENCY_KEY,
+    });
 
-  expect(result.success).toBe(true);
-  if (result.success) {
-    expect(result.protocol.status).toBe("SUBMITTED");
+    expect(result).toEqual({
+      success: false,
+      isDuplicate: false,
+      reason: "unauthorized",
+      error: "Administrators cannot create or submit protocols.",
+    });
+    expect(mockDb.$transaction).not.toHaveBeenCalled();
+    expect(mockDb.project.create).not.toHaveBeenCalled();
+    expect(reserveMock).not.toHaveBeenCalled();
   }
-  expect(mockDb.project.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          status: "SUBMITTED",
-          userId: "admin-owner",
-        }),
-      })
-  );
-  expect(mockDb.auditLog.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ action: "PROJECT_SUBMITTED" }),
-      })
-  );
-});
+);
 
 test("auto-assign excludes the submitting user and creates a PENDING_COI assignment", async () => {
   login("owner-1");
