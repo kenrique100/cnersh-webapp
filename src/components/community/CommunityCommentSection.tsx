@@ -34,6 +34,7 @@ import {
     DownloadIcon,
     ReplyIcon,
     ArrowDownIcon,
+    Volume2Icon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { CommunityUser, TopicDetail, ReplyData } from "./types";
@@ -137,6 +138,49 @@ function DateSeparator({ date }: { date: Date | string }) {
             <span className="px-3 py-1 text-[11px] font-medium text-gray-600 bg-white/90 shadow-sm rounded-md uppercase tracking-wide">
                 {formatDateSeparator(date)}
             </span>
+        </div>
+    );
+}
+
+function VoiceNotePreview({ src, onRemove }: { src: string; onRemove: () => void }) {
+    const audioRef = React.useRef<HTMLAudioElement>(null);
+
+    const chooseSpeaker = async () => {
+        const mediaDevices = navigator.mediaDevices as MediaDevices & {
+            selectAudioOutput?: () => Promise<MediaDeviceInfo>;
+        };
+        const audio = audioRef.current as (HTMLAudioElement & {
+            setSinkId?: (deviceId: string) => Promise<void>;
+        }) | null;
+
+        if (!mediaDevices.selectAudioOutput || !audio?.setSinkId) {
+            toast.info("This browser plays voice notes through your default speaker. Manual speaker selection is not supported.");
+            return;
+        }
+
+        try {
+            // Must run directly from the user's click so the browser can show its output-device permission picker.
+            const output = await mediaDevices.selectAudioOutput();
+            await audio.setSinkId(output.deviceId);
+            toast.success("Speaker selected");
+        } catch (error) {
+            const name = error instanceof DOMException ? error.name : "";
+            if (name !== "NotAllowedError" && name !== "AbortError") {
+                toast.error("Unable to select this speaker. Your default audio output will still work.");
+            }
+        }
+    };
+
+    return (
+        <div className="flex items-center gap-2 bg-green-50 dark:bg-green-950 rounded px-2 py-1">
+            <MicIcon className="h-3 w-3 text-green-500" />
+            <audio ref={audioRef} src={src} controls className="h-7 flex-1" />
+            <button type="button" onClick={chooseSpeaker} title="Choose speaker" aria-label="Choose speaker" className="text-gray-600 hover:text-green-600">
+                <Volume2Icon className="h-4 w-4" />
+            </button>
+            <button type="button" onClick={onRemove} aria-label="Remove voice note" className="text-red-400">
+                <XIcon className="h-3 w-3" />
+            </button>
         </div>
     );
 }
@@ -638,11 +682,13 @@ function TopicView({
                                 </div>
                             )}
                             {pendingVoiceNote && (
-                                <div className="flex items-center gap-2 bg-green-50 dark:bg-green-950 rounded px-2 py-1">
-                                    <MicIcon className="h-3 w-3 text-green-500" />
-                                    <audio src={pendingVoiceNote} controls className="h-7 flex-1" />
-                                    <button onClick={() => { if (pendingVoiceNote) deleteBlobUrl(pendingVoiceNote); setPendingVoiceNote(null); }} className="text-red-400"><XIcon className="h-3 w-3" /></button>
-                                </div>
+                                <VoiceNotePreview
+                                    src={pendingVoiceNote}
+                                    onRemove={() => {
+                                        deleteBlobUrl(pendingVoiceNote);
+                                        setPendingVoiceNote(null);
+                                    }}
+                                />
                             )}
                             {pendingLinkUrl && (
                                 <div className="flex items-center gap-2 text-xs">
