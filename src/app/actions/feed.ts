@@ -21,6 +21,8 @@ const postPayloadSchema = z.object({
     video: z.string().optional(),
     images: z.array(z.string()).max(6).optional(),
     videos: z.array(z.string()).max(3).optional(),
+    audio: z.string().optional(),
+    audios: z.array(z.string()).max(5).optional(),
     tags: z.array(z.string()).max(10).optional(),
     linkUrl: z.string().optional(),
     linkType: z.string().max(64).optional(),
@@ -33,7 +35,7 @@ const limitSchema = z.number().int().min(1).max(50).catch(10);
 const reactionSchema = z.string().trim().min(1).max(64).transform(sanitizeText);
 const postIdsSchema = z.array(idSchema).min(1).max(200);
 
-export async function createPost(data: { content: string; image?: string; video?: string; images?: string[]; videos?: string[]; tags?: string[]; linkUrl?: string; linkType?: string }) {
+export async function createPost(data: { content: string; image?: string; video?: string; images?: string[]; videos?: string[]; audio?: string; audios?: string[]; tags?: string[]; linkUrl?: string; linkType?: string }) {
     const session = await verifiedAuthSession();
     await enforceActionRateLimit(session.user.id, RATE_LIMITS.postCreate, "post-create", "You're posting too quickly.");
 
@@ -45,10 +47,11 @@ export async function createPost(data: { content: string; image?: string; video?
     const normalizedContent = payload.content.trim();
     const normalizedImages = (payload.images || []).filter(Boolean);
     const normalizedVideos = (payload.videos || []).filter(Boolean);
+    const normalizedAudios = [...(payload.audio ? [payload.audio] : []), ...(payload.audios || [])].filter(Boolean);
     const normalizedTags = (payload.tags || []).map((tag) => sanitizeText(tag).trim()).filter(Boolean);
     const normalizedLinkUrl = payload.linkUrl ? sanitizeUrl(payload.linkUrl) : "";
 
-    if (!normalizedContent && !payload.image && !payload.video && normalizedImages.length === 0 && normalizedVideos.length === 0) {
+    if (!normalizedContent && !payload.image && !payload.video && normalizedImages.length === 0 && normalizedVideos.length === 0 && normalizedAudios.length === 0) {
         throw new Error("A post must include text or media.");
     }
     if (payload.linkUrl && !normalizedLinkUrl) {
@@ -64,6 +67,8 @@ export async function createPost(data: { content: string; image?: string; video?
                 video: payload.video || null,
                 images: normalizedImages,
                 videos: normalizedVideos,
+                audio: normalizedAudios[0] || null,
+                audios: normalizedAudios,
                 tags: normalizedTags,
                 linkUrl: normalizedLinkUrl || null,
                 linkType: normalizedLinkUrl ? payload.linkType || null : null,
@@ -76,6 +81,8 @@ export async function createPost(data: { content: string; image?: string; video?
                 video: true,
                 images: true,
                 videos: true,
+                audio: true,
+                audios: true,
                 tags: true,
                 linkUrl: true,
                 linkType: true,
@@ -158,6 +165,8 @@ export async function getPosts(page: number = 1, limit: number = 10) {
                     video: true,
                     images: true,
                     videos: true,
+                    audio: true,
+                    audios: true,
                     tags: true,
                     linkUrl: true,
                     linkType: true,
@@ -613,7 +622,7 @@ export async function deletePost(postId: string) {
     return { success: true };
 }
 
-export async function updatePost(postId: string, data: { content: string; images?: string[]; videos?: string[]; tags?: string[]; linkUrl?: string | null; linkType?: string | null }) {
+export async function updatePost(postId: string, data: { content: string; images?: string[]; videos?: string[]; audios?: string[]; tags?: string[]; linkUrl?: string | null; linkType?: string | null }) {
     const session = await verifiedAuthSession();
     const parsedContent = z.string().max(5000).safeParse(data.content);
     if (!parsedContent.success) throw new Error("Post content is too long.");
@@ -621,6 +630,7 @@ export async function updatePost(postId: string, data: { content: string; images
     const safePostId = idSchema.parse(postId);
     const safeImages = data.images === undefined ? undefined : z.array(z.string()).max(6).parse(data.images);
     const safeVideos = data.videos === undefined ? undefined : z.array(z.string()).max(3).parse(data.videos);
+    const safeAudios = data.audios === undefined ? undefined : z.array(z.string()).max(5).parse(data.audios);
     const safeTags = data.tags === undefined
         ? undefined
         : z.array(z.string().max(100)).max(10).parse(data.tags).map((tag) => sanitizeText(tag).trim()).filter(Boolean);
@@ -637,6 +647,7 @@ export async function updatePost(postId: string, data: { content: string; images
             content: safeContent,
             ...(safeImages !== undefined && { images: safeImages }),
             ...(safeVideos !== undefined && { videos: safeVideos }),
+            ...(safeAudios !== undefined && { audios: safeAudios, audio: safeAudios[0] || null }),
             ...(safeTags !== undefined && { tags: safeTags }),
             ...(data.linkUrl !== undefined && { linkUrl: safeLinkUrl || null }),
             ...(data.linkType !== undefined && { linkType: safeLinkUrl ? data.linkType : null }),
