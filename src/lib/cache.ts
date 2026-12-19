@@ -5,11 +5,12 @@ export interface CachedPreview {
     title: string;
     description: string;
     image: string;
+    favicon?: string;
     domain: string;
 }
 
 const TTL_SECONDS = 60 * 60 * 24; // 24h
-const NAMESPACE = "linkpreview:v1:";
+const NAMESPACE = "linkpreview:v2:";
 
 function cacheKey(url: string): string {
     const hash = createHash("sha256").update(url).digest("hex");
