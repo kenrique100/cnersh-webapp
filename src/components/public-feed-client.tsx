@@ -37,6 +37,9 @@ interface PostUser {
     id: string;
     name: string | null;
     image: string | null;
+    profession?: string | null;
+    professionOther?: string | null;
+    title?: string | null;
 }
 
 interface PublicPostData {
@@ -90,6 +93,8 @@ export default function PublicFeedClient({ posts }: PublicFeedClientProps) {
                         <PostHeader
                             userName={post.user.name}
                             userImage={post.user.image}
+                            userProfession={post.user.profession}
+                            userProfessionOther={post.user.professionOther}
                             createdAt={post.createdAt}
                         />
 
