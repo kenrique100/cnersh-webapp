@@ -21,6 +21,7 @@ export interface ReactionsPickerProps {
     initialCount?: number;
     onReact?: (postId: string, reactionType: string | null) => void;
     className?: string;
+    compact?: boolean;
 }
 
 export function ReactionsPicker({
@@ -29,6 +30,7 @@ export function ReactionsPicker({
                                     initialCount = 0,
                                     onReact,
                                     className,
+                                    compact = false,
                                 }: ReactionsPickerProps) {
     const [selectedReaction, setSelectedReaction] = useState<ReactionType | null>(
         () => (initialReaction as ReactionType) ?? null
@@ -148,7 +150,7 @@ export function ReactionsPicker({
                 onClick={handleMainClick}
                 aria-pressed={isActive}
                 className={cn(
-                    "flex w-full min-w-0 items-center justify-center gap-1 sm:gap-2 px-1 sm:px-2 py-2 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer",
+                    "flex min-w-0 items-center justify-center gap-1 px-1 py-2 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer",
                     isActive
                         ? "bg-transparent"
                         : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
@@ -160,7 +162,7 @@ export function ReactionsPicker({
                 ) : (
                     <ThumbsUp className="h-4 w-4" />
                 )}
-                <span>{isActive ? selectedReaction : "Like"}</span>
+                {!compact && <span>{isActive ? selectedReaction : "Like"}</span>}
                 {count > 0 && <span className="text-xs text-gray-500 ml-1 font-normal">{count}</span>}
             </button>
         </div>
