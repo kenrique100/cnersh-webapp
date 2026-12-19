@@ -378,6 +378,8 @@ describe("PostComposer", () => {
             const audioInput = container.querySelector('input[type="file"][accept^="audio"]') as HTMLInputElement;
             const audioFile = new File(["audio"], "voice.mp3", { type: "audio/mpeg" });
             await user.upload(audioInput, audioFile);
+            await waitFor(() => expect(mockUploadFile).toHaveBeenCalledWith(audioFile));
+            await user.click(screen.getByRole("button", { name: /^post$/i }));
             await waitFor(() => expect(mockCreatePost).toHaveBeenCalledWith(
                 expect.objectContaining({
                     images: ["https://cdn.test/img.jpg"],
