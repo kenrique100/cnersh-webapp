@@ -180,7 +180,7 @@ interface PostMediaContentProps {
 export function PostMediaContent({ image, images, video, videos, audio, audios, onImageClick }: PostMediaContentProps) {
   const allImages = [...(image ? [image] : []), ...(images || [])];
   const allVideos = [...(video ? [video] : []), ...(videos || [])];
-  const allAudios = [...(audio ? [audio] : []), ...(audios || [])];
+  const allAudios = Array.from(new Set([...(audio ? [audio] : []), ...(audios || [])]));
   const visibleImages = allImages.slice(0, 4);
   const extraImages = allImages.length - visibleImages.length;
 
