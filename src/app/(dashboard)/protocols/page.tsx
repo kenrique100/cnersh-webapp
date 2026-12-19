@@ -309,11 +309,13 @@ export default async function ProjectsPage() {
                             </p>
                         </div>
                     </div>
-                    <Link href="/protocols/submit" className="self-start sm:self-auto">
-                        <Button className="bg-violet-600 hover:bg-violet-700 text-white shadow-sm">
-                            Submit New Protocol
-                        </Button>
-                    </Link>
+                    {!isAdmin && (
+                        <Link href="/protocols/submit" className="self-start sm:self-auto">
+                            <Button className="bg-violet-600 hover:bg-violet-700 text-white shadow-sm">
+                                Submit New Protocol
+                            </Button>
+                        </Link>
+                    )}
                 </div>
 
                 {myProjects.length > 0 && (
