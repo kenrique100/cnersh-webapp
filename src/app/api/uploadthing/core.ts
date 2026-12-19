@@ -101,7 +101,7 @@ export const ourFileRouter = {
                 throw new Error("Failed to save file");
             }
 
-            const viewUrl = `/api/files/view?storageKey=${encodeURIComponent(stored.storageKey ?? file.key)}`;
+            const viewUrl = file.url;
 
             return {
                 fileId: stored.id,
