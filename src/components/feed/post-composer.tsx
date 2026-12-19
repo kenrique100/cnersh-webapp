@@ -15,12 +15,14 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
     ImageIcon,
     VideoIcon,
+    Music2Icon,
     LinkIcon,
     UsersIcon,
     SendIcon,
     XIcon,
 } from "lucide-react";
 import ImageUpload from "@/components/image-upload";
+import { uploadFile } from "@/lib/uploadthing-client";
 import { CTA_LINK_TYPES, DEFAULT_LINK_TYPE } from "@/components/cta-link-button";
 import { createPost, searchUsers, getAllUsers } from "@/app/actions/feed";
 import { getInitials } from "@/components/post-card";
@@ -61,6 +63,8 @@ export interface CreatedPost {
     video: string | null;
     images: string[];
     videos: string[];
+    audio: string | null;
+    audios: string[];
     tags: string[];
     linkUrl: string | null;
     linkType: string | null;
@@ -97,9 +101,12 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
     const [video, setVideo] = React.useState<string | null>(null);
     const [images, setImages] = React.useState<string[]>([]);
     const [videos, setVideos] = React.useState<string[]>([]);
+    const [audios, setAudios] = React.useState<string[]>([]);
     const [tags] = React.useState<string[]>([]);
     const [showImageUpload, setShowImageUpload] = React.useState(false);
     const [showVideoUpload, setShowVideoUpload] = React.useState(false);
+    const [showAudioUpload, setShowAudioUpload] = React.useState(false);
+    const [isUploadingAudio, setIsUploadingAudio] = React.useState(false);
     const [isSubmitting, setIsSubmitting] = React.useState(false);
     const [linkUrl, setLinkUrl] = React.useState("");
     const [linkType, setLinkType] = React.useState<string>(DEFAULT_LINK_TYPE);
@@ -160,11 +167,13 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
         setVideo(null);
         setImages([]);
         setVideos([]);
+        setAudios([]);
         setLinkUrl("");
         setLinkType(DEFAULT_LINK_TYPE);
         setShowLinkInput(false);
         setShowImageUpload(false);
         setShowVideoUpload(false);
+        setShowAudioUpload(false);
     };
 
     const handleSubmit = async () => {
@@ -173,7 +182,8 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
             !image &&
             !video &&
             images.length === 0 &&
-            videos.length === 0
+            videos.length === 0 &&
+            audios.length === 0
         )
             return;
 
@@ -185,6 +195,7 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
                 video: video || undefined,
                 images: images.length > 0 ? images : undefined,
                 videos: videos.length > 0 ? videos : undefined,
+                audios: audios.length > 0 ? audios : undefined,
                 tags: tags.length > 0 ? tags : undefined,
                 linkUrl: linkUrl.trim() || undefined,
                 linkType: linkUrl.trim() ? linkType : undefined,
@@ -356,6 +367,20 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
                             </div>
                         )}
 
+                        {audios.length > 0 && (
+                            <div className="space-y-2">
+                                {audios.map((src, idx) => (
+                                    <div key={src} className="flex items-center gap-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 p-2.5">
+                                        <Music2Icon className="h-5 w-5 shrink-0 text-blue-600" />
+                                        <audio src={src} controls className="min-w-0 flex-1 h-9" />
+                                        <button type="button" onClick={() => { void deleteBlobUrl(src); setAudios((prev) => prev.filter((item) => item !== src)); }} className="rounded-full p-1.5 text-gray-500 hover:bg-gray-200 dark:hover:bg-gray-800" title="Remove audio">
+                                            <XIcon className="h-4 w-4" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
                         {showImageUpload && (
                             <div className="rounded-lg border border-dashed border-gray-300 dark:border-gray-700 p-2.5 bg-gray-50 dark:bg-gray-900">
                                 <ImageUpload
@@ -378,6 +403,43 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
                                         setShowVideoUpload(false);
                                     }}
                                 />
+                            </div>
+                        )}
+
+                        {showAudioUpload && (
+                            <div className="rounded-lg border border-dashed border-gray-300 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-900">
+                                <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg px-3 py-4 text-center hover:bg-white dark:hover:bg-gray-800">
+                                    <Music2Icon className="h-6 w-6 text-blue-600" />
+                                    <span className="text-sm font-medium text-gray-800 dark:text-gray-200">Choose audio files</span>
+                                    <span className="text-xs text-gray-500">MP3, WAV, OGG, WEBM or M4A · up to 8 MB each</span>
+                                    <input
+                                        type="file"
+                                        accept="audio/mpeg,audio/wav,audio/ogg,audio/webm,audio/mp4"
+                                        multiple
+                                        className="sr-only"
+                                        disabled={isUploadingAudio}
+                                        onChange={async (event) => {
+                                            const files = Array.from(event.target.files || []);
+                                            event.target.value = "";
+                                            if (!files.length) return;
+                                            if (audios.length + files.length > 5) {
+                                                toast.error("A post can contain up to 5 audio files");
+                                                return;
+                                            }
+                                            setIsUploadingAudio(true);
+                                            try {
+                                                const uploaded = await Promise.all(files.map((file) => uploadFile(file)));
+                                                setAudios((prev) => [...prev, ...uploaded.map((file) => file.url)]);
+                                                toast.success(`Uploaded ${uploaded.length} audio file${uploaded.length === 1 ? "" : "s"}`);
+                                            } catch (error) {
+                                                toast.error(error instanceof Error ? error.message : "Audio upload failed");
+                                            } finally {
+                                                setIsUploadingAudio(false);
+                                            }
+                                        }}
+                                    />
+                                    {isUploadingAudio && <span className="text-xs text-blue-600">Uploading audio…</span>}
+                                </label>
                             </div>
                         )}
 
@@ -428,10 +490,7 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => {
-                                        setShowVideoUpload(false);
-                                        setShowImageUpload(!showImageUpload);
-                                    }}
+                                    onClick={() => setShowImageUpload(!showImageUpload)}
                                     className="text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 h-8 px-1.5 sm:px-2.5 rounded-lg"
                                 >
                                     <ImageIcon className="h-4 w-4 sm:mr-1" />
@@ -442,16 +501,22 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
                                 <Button
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => {
-                                        setShowImageUpload(false);
-                                        setShowVideoUpload(!showVideoUpload);
-                                    }}
+                                    onClick={() => setShowVideoUpload(!showVideoUpload)}
                                     className="text-gray-500 hover:text-green-600 dark:text-gray-400 dark:hover:text-green-400 h-8 px-1.5 sm:px-2.5 rounded-lg"
                                 >
                                     <VideoIcon className="h-4 w-4 sm:mr-1" />
                                     <span className="hidden sm:inline text-sm font-medium">
                                         Video
                                     </span>
+                                </Button>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setShowAudioUpload(!showAudioUpload)}
+                                    className="text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 h-8 px-1.5 sm:px-2.5 rounded-lg"
+                                >
+                                    <Music2Icon className="h-4 w-4 sm:mr-1" />
+                                    <span className="hidden sm:inline text-sm font-medium">Audio</span>
                                 </Button>
                                 <Button
                                     variant="ghost"
@@ -485,7 +550,8 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
                                         !image &&
                                         !video &&
                                         images.length === 0 &&
-                                        videos.length === 0)
+                                        videos.length === 0 &&
+                                        audios.length === 0)
                                 }
                                 size="sm"
                                 className="h-8 rounded-md bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
