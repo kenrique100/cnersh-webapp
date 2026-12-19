@@ -1,12 +1,9 @@
 "use client";
 
 import React from "react";
-import { FileTextIcon, LinkIcon, Loader2Icon, UploadIcon, XIcon } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { FileTextIcon, LinkIcon, XIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { uploadFile } from "@/lib/uploadthing-client";
-import { UPLOAD_POLICY, PROTOCOL_SUBMISSION } from "@/lib/upload-policy";
 
 export interface ProtocolDocument {
     url: string;
@@ -193,75 +190,20 @@ export function ProtocolDocumentField({
     value: ProtocolDocument;
     onChange: (value: ProtocolDocument) => void;
 }) {
-    const [isUploading, setIsUploading] = React.useState(false);
-    const [uploadError, setUploadError] = React.useState("");
-    const inputRef = React.useRef<HTMLInputElement>(null);
-
-    const handleUpload = async (file: File) => {
-        setUploadError("");
-        if (file.size > UPLOAD_POLICY.document.maxBytes) {
-            setUploadError("The document must be 16 MB or smaller.");
-            return;
-        }
-
-        setIsUploading(true);
-        try {
-            const result = await uploadFile(file, { purpose: PROTOCOL_SUBMISSION });
-            onChange({ url: result.url, name: result.name || file.name });
-        } catch (uploadFailure) {
-            setUploadError(
-                uploadFailure instanceof Error
-                    ? uploadFailure.message
-                    : "The document could not be uploaded.",
-            );
-        } finally {
-            setIsUploading(false);
-            if (inputRef.current) inputRef.current.value = "";
-        }
-    };
-
-    const displayError = error || uploadError;
+    const displayError = error;
     return (
         <FieldShell id={id} label={label} required={required} hint={hint} error={displayError}>
             <div className="rounded-md border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-900/60">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <input
-                        ref={inputRef}
-                        id={`${id}-file`}
-                        type="file"
-                        aria-label={`Upload ${label}`}
-                        accept=".pdf,application/pdf"
-                        className="sr-only"
-                        onChange={(event) => {
-                            const file = event.target.files?.[0];
-                            if (file) void handleUpload(file);
-                        }}
-                        data-testid={`file-${id}`}
-                    />
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => inputRef.current?.click()}
-                        disabled={isUploading}
-                        className="min-h-11 justify-center rounded-md"
-                        data-testid={`button-upload-${id}`}
-                    >
-                        {isUploading ? (
-                            <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden="true" />
-                        ) : (
-                            <UploadIcon className="h-4 w-4" aria-hidden="true" />
-                        )}
-                        {isUploading ? "Uploading" : "Choose document"}
-                    </Button>
                     <span className="text-xs text-gray-500 dark:text-gray-400">
-            PDF, up to 16 MB, max 4 pages
+            PDF uploads are temporarily disabled. Paste a document URL below.
           </span>
                 </div>
 
                 <div className="my-3 flex items-center gap-3" aria-hidden="true">
                     <span className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
                     <span className="text-xs font-medium uppercase tracking-wide text-gray-400">
-            or use a URL
+            document URL
           </span>
                     <span className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
                 </div>
