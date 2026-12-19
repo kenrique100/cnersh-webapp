@@ -4,7 +4,7 @@ import { z } from "zod";
 /** Validate storage configuration without initializing the UploadThing SDK. */
 export const uploadthingEnvSchema = z.object({
     UPLOADTHING_TOKEN: z
-        .string({ required_error: "UPLOADTHING_TOKEN is required" })
+        .string()
         .min(1, "UPLOADTHING_TOKEN is required")
         .refine((token) => token.startsWith("eyJ"), "UPLOADTHING_TOKEN must be a JWT starting with eyJ"),
 });
