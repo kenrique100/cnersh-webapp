@@ -253,20 +253,83 @@ export function getReactionBg(_label?: string): string {
 
 interface ReactionUser { userId: string; reactionType: string; userName?: string | null; }
 interface PostEngagementSummaryProps { likeCount: number; commentCount: number; shareCount?: number; reactionTypes?: string[]; reactionUsers?: ReactionUser[]; onLikeCountClick?: () => void; onCommentCountClick?: () => void; }
-export function PostEngagementSummary({ likeCount, commentCount, shareCount = 0, reactionTypes, reactionUsers, onLikeCountClick, onCommentCountClick }: PostEngagementSummaryProps) {
+export function PostEngagementSummary({
+  likeCount,
+  commentCount,
+  shareCount = 0,
+  reactionTypes,
+  reactionUsers,
+  onLikeCountClick,
+  onCommentCountClick,
+}: PostEngagementSummaryProps) {
   if (likeCount === 0 && commentCount === 0 && shareCount === 0) return null;
-  const topReactions: string[] = [];
-  if (reactionTypes?.length) {
-    const counts = new Map<string, number>();
-    for (const rt of reactionTypes) counts.set(rt, (counts.get(rt) || 0) + 1);
-    const sorted = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
-    for (const [label] of sorted.slice(0, 3)) topReactions.push(label);
+
+  const counts = new Map<string, number>();
+  for (const reaction of reactionTypes || []) {
+    counts.set(reaction, (counts.get(reaction) || 0) + 1);
   }
-  const firstReactor = reactionUsers?.find((u) => u.userName)?.userName;
-  const othersCount = likeCount - 1;
-  let reactionLabel: React.ReactNode = <span>{likeCount}</span>;
-  if (firstReactor && likeCount > 0) reactionLabel = likeCount === 1 ? <span className="truncate max-w-[160px]">{firstReactor}</span> : <span className="truncate max-w-[200px]">{firstReactor} and {othersCount} other{othersCount !== 1 ? "s" : ""}<span className="sr-only">{firstReactor}</span></span>;
-  return <div className="px-2 sm:px-4 py-2 flex items-center justify-between text-sm text-gray-500 dark:text-gray-400"><div className="flex items-center gap-1.5 min-w-0">{likeCount > 0 && <button onClick={onLikeCountClick} className="flex items-center gap-1.5 hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors min-w-0" type="button" aria-label={`${likeCount} ${likeCount === 1 ? "reaction" : "reactions"}`}><span className="flex items-center shrink-0">{(topReactions.length > 0 ? topReactions : ["Like"]).map((label, idx) => <span key={`${label}-${idx}`} className="inline-flex items-center justify-center rounded-full ring-2 ring-white dark:ring-gray-950 shrink-0" style={{ width: 22, height: 22, backgroundColor: getReactionColor(label), marginLeft: idx > 0 ? -6 : 0, zIndex: 3 - idx, position: "relative" } as React.CSSProperties}><ReactionIcon type={(isReactionType(label) ? label : "Like") as ReactionType} size={12} /></span>)}</span><span className="text-sm font-medium">{firstReactor ? reactionLabel : likeCount}</span></button>}</div><div className="flex items-center gap-3 shrink-0">{commentCount > 0 && <button onClick={onCommentCountClick} className="hover:text-blue-600 dark:hover:text-blue-400 hover:underline transition-colors" type="button">{commentCount} comment{commentCount !== 1 ? "s" : ""}</button>}{shareCount > 0 && <span className="flex items-center gap-1"><svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" x2="12" y1="2" y2="15" /></svg>{shareCount} repost{shareCount !== 1 ? "s" : ""}</span>}</div></div>;
+  const topReactions = Array.from(counts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3)
+    .map(([label]) => label);
+  const firstReactor = reactionUsers?.find((user) => user.userName)?.userName;
+  const reactionLabel = firstReactor
+    ? likeCount === 1
+      ? firstReactor
+      : `${firstReactor} and ${likeCount - 1} other${likeCount === 2 ? "" : "s"}`
+    : String(likeCount);
+
+  return (
+    <div className="flex min-h-11 items-center justify-between gap-3 px-3 sm:px-4 py-2 text-sm text-gray-500 dark:text-gray-400">
+      <div className="flex min-w-0 items-center">
+        {likeCount > 0 && (
+          <button
+            onClick={onLikeCountClick}
+            className="flex min-w-0 items-center gap-2 text-left transition-colors hover:text-blue-600 dark:hover:text-blue-400"
+            type="button"
+            aria-label={`${likeCount} ${likeCount === 1 ? "reaction" : "reactions"}`}
+          >
+            <span className="flex shrink-0 -space-x-1.5">
+              {(topReactions.length ? topReactions : ["Like"]).map((label, index) => (
+                <span
+                  key={`${label}-${index}`}
+                  className="relative inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-white bg-white dark:border-gray-950 dark:bg-gray-950"
+                  style={{ zIndex: 3 - index }}
+                >
+                  <ReactionIcon
+                    type={(isReactionType(label) ? label : "Like") as ReactionType}
+                    size={13}
+                  />
+                </span>
+              ))}
+            </span>
+            <span className="truncate font-medium">{reactionLabel}</span>
+          </button>
+        )}
+      </div>
+      <div className="ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap text-xs sm:text-sm">
+        {commentCount > 0 && (
+          <button
+            onClick={onCommentCountClick}
+            className="transition-colors hover:text-blue-600 hover:underline dark:hover:text-blue-400"
+            type="button"
+          >
+            {commentCount} comment{commentCount !== 1 ? "s" : ""}
+          </button>
+        )}
+        {shareCount > 0 && (
+          <span className="flex items-center gap-1">
+            <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+              <polyline points="16 6 12 2 8 6" />
+              <line x1="12" x2="12" y1="2" y2="15" />
+            </svg>
+            {shareCount} repost{shareCount !== 1 ? "s" : ""}
+          </span>
+        )}
+      </div>
+    </div>
+  );
 }
 
 interface CommentReactionSummaryProps { reactionTypes: string[]; count: number; }
