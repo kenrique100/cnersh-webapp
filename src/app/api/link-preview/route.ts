@@ -17,7 +17,7 @@ const USER_AGENT =
 function fallback(domain: string, title = domain): CachedPreview {
     const favicon = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
     const thumbnail = `/api/link-preview/thumbnail?title=${encodeURIComponent(title)}&domain=${encodeURIComponent(domain)}`;
-    return { title: domain, description: "", image: thumbnail, favicon, domain };
+    return { title, description: "", image: thumbnail, favicon, domain };
 }
 
 async function safeFetchHtml(startUrl: string): Promise<{ html: string; finalUrl: string } | null> {
