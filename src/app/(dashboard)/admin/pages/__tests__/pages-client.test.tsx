@@ -85,7 +85,7 @@ describe("AdminPagesClient", () => {
         expect(screen.getByPlaceholderText("e.g. Resources, Ethical Clearance")).toBeInTheDocument();
         expect(screen.getByRole("combobox")).toBeInTheDocument();
         expect(screen.getByPlaceholderText("https://example.com")).toBeInTheDocument();
-        expect(screen.getByText("Choose File")).toBeInTheDocument();
+        expect(screen.getByText(/PDF uploads are temporarily disabled/i)).toBeInTheDocument();
         expect(screen.getByRole("button", { name: /Create Page/i })).toBeInTheDocument();
     });
 
@@ -124,36 +124,10 @@ describe("AdminPagesClient", () => {
         });
     });
 
-    it("creates a page with URL and file", async () => {
-        (fetch as jest.Mock).mockResolvedValue({
-            ok: true,
-            json: async () => ({ url: "https://blob.vercel.store/file.pdf" }),
-        });
-        (createPage as jest.Mock).mockResolvedValue({ id: "new-page" });
-        const user = userEvent.setup();
+    it("keeps public PDF file uploads disabled for page creation", () => {
         render(<AdminPagesClient pages={[]} />);
-
-        await user.type(screen.getByPlaceholderText("e.g. Resources, Ethical Clearance"), "Doc Page");
-        await user.type(screen.getByPlaceholderText("https://example.com"), "https://example.com");
-        const fileInput = screen.getByText("Choose File").closest("label")?.querySelector('input[type="file"]') as HTMLInputElement;
-        const file = new File(["dummy"], "doc.pdf", { type: "application/pdf" });
-        fireEvent.change(fileInput, { target: { files: [file] } });
-        await user.click(screen.getByRole("button", { name: /Create Page/i }));
-
-        await waitFor(() => {
-            expect(fetch).toHaveBeenCalledWith("/api/upload", expect.any(Object));
-            expect(createPage).toHaveBeenCalledWith({
-                name: "Doc Page",
-                parentId: undefined,
-                items: [
-                    {
-                        name: "Doc Page",
-                        url: "https://example.com",
-                        fileUrl: "https://blob.vercel.store/file.pdf",
-                    },
-                ],
-            });
-        });
+        expect(screen.getByText(/PDF uploads are temporarily disabled/i)).toBeInTheDocument();
+        expect(document.querySelector('input[type="file"]')).not.toBeInTheDocument();
     });
 
     it("creates a page with parent", async () => {
@@ -261,40 +235,13 @@ describe("AdminPagesClient", () => {
         });
     });
 
-    it("adds an item with file upload", async () => {
-        (fetch as jest.Mock).mockResolvedValue({
-            ok: true,
-            json: async () => ({ url: "https://blob.vercel.store/item.pdf" }),
-        });
-        (addPageItem as jest.Mock).mockResolvedValue({ id: "new-item" });
+    it("keeps page-item PDF uploads disabled", async () => {
         const user = userEvent.setup();
         render(<AdminPagesClient pages={mockPages} />);
         const addItemBtns = screen.getAllByRole("button", { name: /Add Item/i });
         await user.click(addItemBtns[0]);
-        await user.type(screen.getByPlaceholderText("Item name *"), "File Item");
-        const fileInput = screen.getByText("Upload").closest("label")?.querySelector('input[type="file"]') as HTMLInputElement;
-        const file = new File(["dummy"], "doc.pdf", { type: "application/pdf" });
-        fireEvent.change(fileInput, { target: { files: [file] } });
-        const addBtn = screen.getByRole("button", { name: "Add" });
-        await user.click(addBtn);
-
-        await waitFor(() => {
-            expect(fetch).toHaveBeenCalled();
-            expect(addPageItem).toHaveBeenCalledWith("page-1", {
-                name: "File Item",
-                url: undefined,
-                fileUrl: "https://blob.vercel.store/item.pdf",
-            });
-        });
-    });
-
-    it("restricts the add-item file input to PDF files via the accept attribute", async () => {
-        const user = userEvent.setup();
-        render(<AdminPagesClient pages={mockPages} />);
-        const addItemBtns = screen.getAllByRole("button", { name: /Add Item/i });
-        await user.click(addItemBtns[0]);
-        const fileInput = screen.getByText("Upload").closest("label")?.querySelector('input[type="file"]') as HTMLInputElement;
-        expect(fileInput).toHaveAttribute("accept", ".pdf,application/pdf");
+        expect(screen.getByText("PDF upload disabled")).toBeInTheDocument();
+        expect(document.querySelector('input[type="file"]')).not.toBeInTheDocument();
     });
 
     it("edits an item", async () => {
