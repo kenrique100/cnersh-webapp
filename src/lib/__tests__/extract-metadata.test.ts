@@ -63,11 +63,18 @@ describe('parseHtmlMetadata', () => {
         expect(result.description.length).toBe(300);
     });
 
+    it('extracts and resolves the publisher favicon', () => {
+        const html = '<link rel="icon" href="/favicon.png" />';
+        const result = parseHtmlMetadata(html, baseUrl);
+        expect(result.favicon).toBe('https://example.com/favicon.png');
+    });
+
     it('returns empty strings when no meta tags present', () => {
         const html = '<html></html>';
         const result = parseHtmlMetadata(html, baseUrl);
         expect(result.title).toBe('');
         expect(result.description).toBe('');
         expect(result.image).toBe('');
+        expect(result.favicon).toBe('');
     });
 });

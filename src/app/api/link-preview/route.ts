@@ -5,28 +5,23 @@ import { parseHtmlMetadata } from "@/lib/extract-metadata";
 import { getCachedPreview, setCachedPreview, type CachedPreview } from "@/lib/cache";
 import { sanitizeText } from "@/lib/sanitize";
 
-// SSRF guard needs node:dns / node:net - not available on the edge runtime.
 export const runtime = "nodejs";
 export const maxDuration = 10;
 
 const MAX_REDIRECTS = 5;
-const MAX_BYTES = 100 * 1024; // 100KB - enough for meta tags even on bloated pages
+const MAX_BYTES = 100 * 1024;
 const FETCH_TIMEOUT_MS = 6000;
 const USER_AGENT =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
-function fallback(domain: string): CachedPreview {
-    return {
-        title: domain,
-        description: "",
-        image: `https://www.google.com/s2/favicons?domain=${domain}&sz=128`,
-        domain,
-    };
+function fallback(domain: string, title = domain): CachedPreview {
+    const favicon = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`;
+    const thumbnail = `/api/link-preview/thumbnail?title=${encodeURIComponent(title)}&domain=${encodeURIComponent(domain)}`;
+    return { title, description: "", image: thumbnail, favicon, domain };
 }
 
 async function safeFetchHtml(startUrl: string): Promise<{ html: string; finalUrl: string } | null> {
     let currentUrl = startUrl;
-
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
         const response = await fetchSafeUrl(currentUrl, {
             timeoutMs: FETCH_TIMEOUT_MS,
@@ -37,32 +32,23 @@ async function safeFetchHtml(startUrl: string): Promise<{ html: string; finalUrl
                 "Accept-Language": "en-US,en;q=0.9",
             },
         });
-
         if ([301, 302, 303, 307, 308].includes(response.status)) {
             const location = response.headers.get("location");
             if (!location) return null;
             currentUrl = new URL(location, currentUrl).href;
-            continue; // loop re-validates the new URL against the SSRF guard
+            continue;
         }
-
         if (response.status < 200 || response.status >= 300) return null;
-
         const contentType = response.headers.get("content-type") || "";
         if (!contentType.includes("text/html")) return null;
-
-        const html = new TextDecoder().decode(response.body);
-
-        return { html, finalUrl: currentUrl };
+        return { html: new TextDecoder().decode(response.body), finalUrl: currentUrl };
     }
-
-    return null; // too many redirects
+    return null;
 }
 
 async function handler(req: NextRequest): Promise<NextResponse> {
     const url = req.nextUrl.searchParams.get("url");
-    if (!url) {
-        return NextResponse.json({ error: "Missing url parameter" }, { status: 400 });
-    }
+    if (!url) return NextResponse.json({ error: "Missing url parameter" }, { status: 400 });
 
     let parsedUrl: URL;
     try {
@@ -72,7 +58,6 @@ async function handler(req: NextRequest): Promise<NextResponse> {
     }
     const domain = parsedUrl.hostname.replace(/^www\./, "");
 
-    // Reject before touching cache/network if it's not http(s) or resolves internally.
     try {
         await assertSafeUrl(url);
     } catch {
@@ -94,10 +79,13 @@ async function handler(req: NextRequest): Promise<NextResponse> {
             result = fallback(domain);
         } else {
             const meta = parseHtmlMetadata(fetched.html, fetched.finalUrl);
+            const title = sanitizeText(meta.title) || domain;
+            const generated = fallback(domain, title);
             result = {
-                title: sanitizeText(meta.title) || domain,
+                title,
                 description: sanitizeText(meta.description),
-                image: meta.image || fallback(domain).image,
+                image: meta.image || generated.image,
+                favicon: meta.favicon || generated.favicon,
                 domain,
             };
         }
@@ -106,7 +94,6 @@ async function handler(req: NextRequest): Promise<NextResponse> {
     }
 
     await setCachedPreview(url, result);
-
     return NextResponse.json(result, {
         status: 200,
         headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400", "X-Cache": "MISS" },

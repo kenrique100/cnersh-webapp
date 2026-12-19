@@ -9,6 +9,7 @@ interface PreviewData {
     title: string;
     description: string;
     image: string;
+    favicon?: string;
     domain: string;
 }
 
@@ -97,13 +98,14 @@ export default function LinkPreviewCard({
     const image = preview?.image || "";
     const displayDomain = preview?.domain || domain;
 
-    const hasFavicon = image && isFaviconUrl(image);
-    const hasBanner = image && !isFaviconUrl(image) && !imageError;
-    const showFavicon = hasFavicon || (image && imageError);
+    const hasFavicon = !!image && isFaviconUrl(image);
+    const faviconImage = preview?.favicon || (hasFavicon ? image : "");
+    const hasBanner = !!image && !hasFavicon && !imageError;
+    const showFavicon = hasFavicon || (!!imageError && !!faviconImage);
 
     // When the post already has media, use the compact horizontal layout.
     // Otherwise use the vertical layout matching the WhatsApp-style reference.
-    const useCompactLayout = hasMedia && (hasBanner || hasFavicon);
+    const useCompactLayout = hasMedia && (hasBanner || showFavicon);
 
     if (loading) {
         return (
@@ -156,7 +158,7 @@ export default function LinkPreviewCard({
                         <div className="w-[120px] flex items-center justify-center bg-gray-50 dark:bg-gray-900 shrink-0">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
-                                src={image}
+                                src={faviconImage}
                                 alt=""
                                 referrerPolicy="no-referrer"
                                 className="h-8 w-8 rounded-md"
@@ -213,10 +215,10 @@ export default function LinkPreviewCard({
 
                         {/* Domain row */}
                         <div className="flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500 pt-1">
-                            {showFavicon && hasFavicon ? (
+                            {showFavicon ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img
-                                    src={image}
+                                    src={faviconImage}
                                     alt=""
                                     referrerPolicy="no-referrer"
                                     className="h-3.5 w-3.5 shrink-0 rounded-sm"
