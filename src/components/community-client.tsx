@@ -119,7 +119,8 @@ export default function CommunityClient({
     const audioChunksRef = useRef<Blob[]>([]);
 
     React.useEffect(() => () => {
-        mediaRecorderRef.current?.stop();
+        const recorder = mediaRecorderRef.current;
+        if (recorder && recorder.state !== "inactive") recorder.stop();
         mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
     }, []);
     const [newTopic, setNewTopic] = React.useState<NewTopicState>({
