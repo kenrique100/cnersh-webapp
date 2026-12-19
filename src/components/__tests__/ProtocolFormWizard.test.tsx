@@ -20,6 +20,16 @@ jest.mock("sonner", () => ({
     },
 }));
 
+jest.mock("@/lib/uploadthing-client", () => ({
+    uploadFile: jest.fn(async (file: File) => {
+        const response = await fetch("/api/upload", {
+            method: "POST",
+            body: file,
+        });
+        return response.json();
+    }),
+}));
+
 function renderWizard(
     props: Partial<React.ComponentProps<typeof ProtocolFormWizard>> = {}
 ) {

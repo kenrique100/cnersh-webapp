@@ -1,42 +1,19 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-
-type UploadResult = {
-    fileId: string;
-    url: string;
-    name: string;
-    type: string;
-    size: number;
-    category: string;
-    createdAt: string;
-};
+import { useState } from "react";
+import { uploadFile, type UploadedFileData } from "@/lib/uploadthing-client";
 
 export function useUploadFile() {
     const [isUploading, setIsUploading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    const upload = async (file: File): Promise<UploadResult | null> => {
+    const upload = async (file: File): Promise<UploadedFileData | null> => {
         setIsUploading(true);
         setError(null);
         try {
-            const formData = new FormData();
-            formData.append('file', file);
-
-            const response = await fetch('/api/upload', {
-                method: 'POST',
-                body: formData,
-            });
-
-            if (!response.ok) {
-                const err = await response.json();
-                throw new Error(err.error || 'Upload failed');
-            }
-
-            const result: UploadResult = await response.json();
-            return result;
+            return await uploadFile(file);
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Unknown error');
+            setError(err instanceof Error ? err.message : "Unknown error");
             return null;
         } finally {
             setIsUploading(false);

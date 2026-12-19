@@ -2,33 +2,32 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { GlobeIcon } from "lucide-react";
+import { LOCALE_COOKIE } from "@/lib/locale";
 
-/**
- * Sets the googtrans cookie (which Google Translate reads on page load)
- * and reloads the page so every piece of content is fully translated.
- *
- * We always write /en/{targetLang} so switching works reliably
- * in both directions (EN ↔ FR).
- */
-function setGoogleTranslateCookie(value: string): void {
-    document.cookie = `googtrans=${value}; path=/; max-age=31536000; SameSite=Lax`;
+const ONE_YEAR = 60 * 60 * 24 * 365;
 
+function writeCookie(name: string, value: string): void {
+    document.cookie = `${name}=${value}; path=/; max-age=${ONE_YEAR}; SameSite=Lax`;
     const hostname = window.location.hostname;
     if (hostname && hostname.includes(".")) {
-        document.cookie = `googtrans=${value}; path=/; domain=.${hostname}; max-age=31536000; SameSite=Lax`;
+        document.cookie = `${name}=${value}; path=/; domain=.${hostname}; max-age=${ONE_YEAR}; SameSite=Lax`;
     }
+}
+
+function readLocaleCookie(): "en" | "fr" {
+    const entry = document.cookie
+        .split("; ")
+        .find((row) => row.startsWith(`${LOCALE_COOKIE}=`));
+    return entry?.split("=")[1] === "fr" ? "fr" : "en";
 }
 
 function switchLanguage(lang: "en" | "fr"): void {
     localStorage.setItem("cnersh_lang", lang);
-    setGoogleTranslateCookie(`/en/${lang}`);
+    writeCookie(LOCALE_COOKIE, lang);
+    writeCookie("googtrans", `/en/${lang}`);
     window.location.reload();
 }
 
-/**
- * After reload, drive the hidden combo select so the widget reflects
- * the cookie. Retries up to maxRetries x 300ms until combo is ready.
- */
 function applyCombo(lang: "en" | "fr", retries = 0, maxRetries = 20): void {
     const combo = document.querySelector<HTMLSelectElement>(".goog-te-combo");
     if (combo) {
@@ -49,18 +48,25 @@ export default function NavbarLanguageSwitcher({ mobile = false }: NavbarLanguag
     const [currentLang, setCurrentLang] = useState<"en" | "fr">("en");
 
     useEffect(() => {
-        // Read saved preference immediately to reflect correct active button
-        const saved = localStorage.getItem("cnersh_lang") as "en" | "fr" | null;
-        const lang: "en" | "fr" = saved === "fr" ? "fr" : "en";
+        const saved = (localStorage.getItem("cnersh_lang") as "en" | "fr" | null) ?? "en";
+        const cookieLang = readLocaleCookie();
 
-        // Defer the setState call to avoid triggering it synchronously inside the effect body
-        const langId = setTimeout(() => setCurrentLang(lang), 0);
+        // If the user's saved preference disagrees with the server-readable
+        // cookie, write both cookies and reload once so the server renders
+        // <HTML lang> correctly and Google Translate applies on load.
+        if (saved !== cookieLang) {
+            writeCookie(LOCALE_COOKIE, saved);
+            writeCookie("googtrans", `/en/${saved}`);
+            window.location.reload();
+            return;
+        }
 
-        // Poll until widget is injected, then drive combo if French
+        const langId = setTimeout(() => setCurrentLang(saved), 0);
+
         const interval = setInterval(() => {
             if (document.querySelector(".goog-te-combo")) {
                 clearInterval(interval);
-                applyCombo(lang);
+                applyCombo(saved);
             }
         }, 400);
 
@@ -75,7 +81,7 @@ export default function NavbarLanguageSwitcher({ mobile = false }: NavbarLanguag
             if (lang === currentLang) return;
             switchLanguage(lang);
         },
-        [currentLang]
+        [currentLang],
     );
 
     if (mobile) {

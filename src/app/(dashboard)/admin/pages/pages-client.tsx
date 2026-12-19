@@ -8,8 +8,9 @@ import { PlusIcon, TrashIcon, UploadIcon, FileTextIcon, XIcon, PencilIcon, Check
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { createPage, deletePage, addPageItem, deletePageItem, updatePage, updatePageItem } from "@/app/actions/page-actions";
+import { uploadFile } from "@/lib/uploadthing-client";
 
-const ACCEPTED_FILE_TYPES = ".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+const ACCEPTED_FILE_TYPES = ".pdf,application/pdf";
 
 interface PageItem {
     id: string;
@@ -33,27 +34,6 @@ interface NewItem {
     name: string;
     url: string;
     file: File | null;
-}
-
-function validateFileType(file: File): boolean {
-    const allowed = [
-        "application/pdf",
-        "application/msword",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ];
-    return allowed.includes(file.type);
-}
-
-async function uploadFileToVercelBlob(file: File): Promise<string> {
-    const formData = new FormData();
-    formData.append("file", file);
-    const res = await fetch("/api/upload", { method: "POST", body: formData });
-    if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Upload failed");
-    }
-    const result = await res.json();
-    return result.url;
 }
 
 export default function AdminPagesClient({ pages }: { pages: Page[] }) {
@@ -97,7 +77,8 @@ export default function AdminPagesClient({ pages }: { pages: Page[] }) {
         try {
             let fileUrl: string | undefined;
             if (pageFile) {
-                fileUrl = await uploadFileToVercelBlob(pageFile);
+                const result = await uploadFile(pageFile);
+                fileUrl = result.url;
             }
 
             const items: { name: string; url?: string; fileUrl?: string }[] = [];
@@ -159,16 +140,12 @@ export default function AdminPagesClient({ pages }: { pages: Page[] }) {
             return;
         }
 
-        if (newItem.file && !validateFileType(newItem.file)) {
-            toast.error("Only PDF, DOC, and DOCX files are allowed");
-            return;
-        }
-
         setIsAddingItem(true);
         try {
             let fileUrl: string | undefined;
             if (newItem.file) {
-                fileUrl = await uploadFileToVercelBlob(newItem.file);
+                const result = await uploadFile(newItem.file);
+                fileUrl = result.url;
             }
             await addPageItem(pageId, {
                 name: newItem.name.trim(),
@@ -195,11 +172,8 @@ export default function AdminPagesClient({ pages }: { pages: Page[] }) {
         try {
             let fileUrl: string | undefined;
             if (editItemData.file) {
-                if (!validateFileType(editItemData.file)) {
-                    toast.error("Only PDF, DOC, and DOCX files are allowed");
-                    return;
-                }
-                fileUrl = await uploadFileToVercelBlob(editItemData.file);
+                const result = await uploadFile(editItemData.file);
+                fileUrl = result.url;
             }
             await updatePageItem(itemId, {
                 name: editItemData.name.trim(),
@@ -307,11 +281,6 @@ export default function AdminPagesClient({ pages }: { pages: Page[] }) {
                                     className="hidden"
                                     onChange={(e) => {
                                         const file = e.target.files?.[0] || null;
-                                        if (file && !validateFileType(file)) {
-                                            toast.error("Only PDF, DOC, and DOCX files are allowed");
-                                            e.target.value = "";
-                                            return;
-                                        }
                                         setNewItem({ ...newItem, file });
                                     }}
                                 />
@@ -361,11 +330,6 @@ export default function AdminPagesClient({ pages }: { pages: Page[] }) {
                                                     className="hidden"
                                                     onChange={(e) => {
                                                         const file = e.target.files?.[0] || null;
-                                                        if (file && !validateFileType(file)) {
-                                                            toast.error("Only PDF, DOC, and DOCX files are allowed");
-                                                            e.target.value = "";
-                                                            return;
-                                                        }
                                                         setEditItemData({ ...editItemData, file });
                                                     }}
                                                 />
@@ -381,9 +345,9 @@ export default function AdminPagesClient({ pages }: { pages: Page[] }) {
                                 ) : (
                                     <>
                                         <div className="flex items-center gap-2 min-w-0">
-                                            <span className="text-gray-900 dark:text-gray-100 truncate">
-                                                {item.name}
-                                            </span>
+                      <span className="text-gray-900 dark:text-gray-100 truncate">
+                        {item.name}
+                      </span>
                                             {item.url && (
                                                 <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-xs shrink-0">[link]</a>
                                             )}
@@ -454,18 +418,13 @@ export default function AdminPagesClient({ pages }: { pages: Page[] }) {
                             <Input value={pageUrl} onChange={(e) => setPageUrl(e.target.value)} placeholder="https://example.com" className="mt-1" disabled={!!pageFile} />
                         </div>
                         <div>
-                            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Upload Document (optional - PDF, DOC, DOCX)</label>
+                            <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Upload Document (optional - PDF)</label>
                             <div className="mt-1 flex items-center gap-2">
                                 <label className="cursor-pointer flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 border border-blue-200 rounded px-3 py-2">
                                     <UploadIcon className="w-4 h-4" />
                                     {pageFile ? pageFile.name.slice(0, 25) + (pageFile.name.length > 25 ? "..." : "") : "Choose File"}
                                     <input type="file" accept={ACCEPTED_FILE_TYPES} className="hidden" onChange={(e) => {
                                         const file = e.target.files?.[0] || null;
-                                        if (file && !validateFileType(file)) {
-                                            toast.error("Only PDF, DOC, and DOCX files are allowed");
-                                            e.target.value = "";
-                                            return;
-                                        }
                                         setPageFile(file);
                                     }} />
                                 </label>

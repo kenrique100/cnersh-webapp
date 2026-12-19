@@ -1,42 +1,32 @@
 import { db } from "@/lib/db";
 import { utapi } from "@/lib/uploadthing";
 import type { FileType } from "@/generated/prisma";
+import { UPLOAD_POLICY } from "@/lib/upload-policy";
 
 export const MAX_DOCUMENT_PAGES = 4;
 
-// Server-side upload pipeline accepts PDF documents only (see Step 5).
-// Keeping this list aligned prevents a client form from allowing a docx
-// that the server would reject anyway.
 export const ALLOWED_DOCUMENT_TYPES = [
   "application/pdf",
 ] as const;
 
 export const MAX_FILE_SIZES = {
-  avatar:   8  * 1024 * 1024,
-  image:    16 * 1024 * 1024,
-  video:    64 * 1024 * 1024,
-  audio:    8  * 1024 * 1024,
-  document: 16 * 1024 * 1024,
+  avatar: 8 * 1024 * 1024,
+  image: UPLOAD_POLICY.image.maxBytes,
+  video: UPLOAD_POLICY.video.maxBytes,
+  audio: UPLOAD_POLICY.audio.maxBytes,
+  document: UPLOAD_POLICY.document.maxBytes,
   protocol: 64 * 1024 * 1024,
 } as const;
 
 export const UT_MAX_SIZES = {
-  avatar:   "8MB",
-  image:    "16MB",
-  video:    "64MB",
-  audio:    "8MB",
+  avatar: "8MB",
+  image: "16MB",
+  video: "64MB",
+  audio: "8MB",
   document: "16MB",
   protocol: "64MB",
 } as const;
 
-/**
- * Builds a URL that flows through the application's authorization gateway
- * (`/api/files/view`), which performs session + ownership checks before
- * redirecting to the underlying object storage URL.
- *
- * The gateway accepts either `storageKey` (preferred) or `id`. This helper
- * uses `id` because callers typically hold a `File.id`, not a storage key.
- */
 export function getFileUrl(fileId: string): string {
   return `/api/files/view?id=${encodeURIComponent(fileId)}`;
 }
@@ -55,14 +45,14 @@ export function resolveFileSrc(value: string | null | undefined): string | null 
 
 export async function getFileMetadata(fileId: string) {
   const file = await db.file.findUnique({
-    where:  { id: fileId },
+    where: { id: fileId },
     select: {
-      id:        true,
-      filename:  true,
-      mimeType:  true,
-      size:      true,
-      type:      true,
-      url:       true,
+      id: true,
+      filename: true,
+      mimeType: true,
+      size: true,
+      type: true,
+      url: true,
       createdAt: true,
     },
   });
@@ -72,7 +62,7 @@ export async function getFileMetadata(fileId: string) {
 
 export async function deleteFile(fileId: string): Promise<void> {
   const file = await db.file.findUnique({
-    where:  { id: fileId },
+    where: { id: fileId },
     select: { storageKey: true },
   });
 
@@ -81,7 +71,6 @@ export async function deleteFile(fileId: string): Promise<void> {
       await utapi.deleteFiles(file.storageKey);
     } catch (err) {
       console.error("[file-utils] UploadThing deletion failed:", err);
-      // Continue to delete the DB record even if remote deletion fails
     }
   }
 
@@ -90,7 +79,7 @@ export async function deleteFile(fileId: string): Promise<void> {
 
 export async function listUserFiles(
     userId: string,
-    options: { type?: FileType; page?: number; perPage?: number } = {}
+    options: { type?: FileType; page?: number; perPage?: number } = {},
 ) {
   const { type, page = 1, perPage = 20 } = options;
   const where = { userId, ...(type ? { type } : {}) };
@@ -99,17 +88,17 @@ export async function listUserFiles(
     db.file.findMany({
       where,
       select: {
-        id:        true,
-        filename:  true,
-        mimeType:  true,
-        size:      true,
-        type:      true,
-        url:       true,
+        id: true,
+        filename: true,
+        mimeType: true,
+        size: true,
+        type: true,
+        url: true,
         createdAt: true,
       },
       orderBy: { createdAt: "desc" },
-      skip:    (page - 1) * perPage,
-      take:    perPage,
+      skip: (page - 1) * perPage,
+      take: perPage,
     }),
     db.file.count({ where }),
   ]);
@@ -122,7 +111,7 @@ export async function listUserFiles(
 
 export function validateFileSizeClient(
     file: File,
-    category: keyof typeof MAX_FILE_SIZES
+    category: keyof typeof MAX_FILE_SIZES,
 ) {
   const limit = MAX_FILE_SIZES[category];
   if (file.size > limit) {

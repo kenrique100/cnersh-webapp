@@ -8,14 +8,16 @@ import { db } from "@/lib/db";
 import { utapi } from "@/lib/uploadthing";
 import type { FileType } from "@/generated/prisma";
 import { PDFDocument } from "pdf-lib";
+import {
+  UPLOAD_POLICY,
+  getUploadCategory,
+  PROTOCOL_SUBMISSION,
+} from "@/lib/upload-policy";
 
 export const maxDuration = 60;
 export const runtime = "nodejs";
 
-const MAX_IMAGE_SIZE    = 10 * 1024 * 1024;
-const MAX_VIDEO_SIZE    = 64 * 1024 * 1024;
-const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
-const MAX_AUDIO_SIZE    =  8 * 1024 * 1024;
+const MAX_REQUEST_BYTES = UPLOAD_POLICY.video.maxBytes + 5 * 1024 * 1024;
 const requestSessions = new WeakMap<NextRequest, ReturnType<typeof authSession>>();
 
 function getRequestSession(req: NextRequest): ReturnType<typeof authSession> {
@@ -37,33 +39,15 @@ async function cleanupUploadedFile(storageKey: string): Promise<void> {
   }
 }
 
-const ALLOWED_TYPES: Record<string, string[]> = {
-  "image/": ["image/jpeg", "image/png", "image/gif", "image/webp"],
-  "video/": ["video/mp4", "video/webm", "video/ogg"],
-  "audio/": ["audio/mpeg", "audio/wav", "audio/ogg", "audio/webm", "audio/mp4"],
-  // Documents are PDF-only. See Step 5.
-  "doc": ["application/pdf"],
-};
-
-const MAX_SIZES: Record<string, number> = {
-  "image/": MAX_IMAGE_SIZE,
-  "video/": MAX_VIDEO_SIZE,
-  "audio/": MAX_AUDIO_SIZE,
-  "doc":    MAX_DOCUMENT_SIZE,
-};
-
-function getCategory(mimeType: string): "image/" | "video/" | "audio/" | "doc" {
-  if (mimeType.startsWith("image/")) return "image/";
-  if (mimeType.startsWith("video/")) return "video/";
-  if (mimeType.startsWith("audio/")) return "audio/";
-  return "doc";
-}
-
 function resolveFileType(mimeType: string): FileType {
   if (mimeType.startsWith("image/")) return "image";
   if (mimeType.startsWith("video/")) return "video";
   if (mimeType.startsWith("audio/")) return "audio";
   return "document";
+}
+
+function shouldEnforcePdfPageLimit(req: NextRequest): boolean {
+  return req.nextUrl.searchParams.get("uploadPurpose") === PROTOCOL_SUBMISSION;
 }
 
 async function uploadHandler(req: NextRequest): Promise<NextResponse> {
@@ -73,6 +57,11 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
   }
   if (!session.user.emailVerified) {
     return NextResponse.json({ error: "Email not verified" }, { status: 403 });
+  }
+
+  const contentLength = Number(req.headers.get("content-length") || "0");
+  if (contentLength > MAX_REQUEST_BYTES) {
+    return NextResponse.json({ error: "Request too large" }, { status: 413 });
   }
 
   let formData: FormData;
@@ -92,14 +81,13 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Invalid filename" }, { status: 400 });
   }
 
-  const category     = getCategory(file.type);
-  const allowedTypes = ALLOWED_TYPES[category];
-  const maxSize      = MAX_SIZES[category];
+  const category = getUploadCategory(file.type);
+  const policy = UPLOAD_POLICY[category];
 
-  if (!allowedTypes.includes(file.type)) {
+  if (!policy.mimes.includes(file.type)) {
     return NextResponse.json(
         { error: `File type ${file.type} is not allowed.` },
-        { status: 400 }
+        { status: 400 },
     );
   }
 
@@ -107,7 +95,7 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "File is empty." }, { status: 400 });
   }
 
-  if (file.size > maxSize) {
+  if (file.size > policy.maxBytes) {
     return NextResponse.json({ error: "File exceeds size limit." }, { status: 400 });
   }
 
@@ -121,7 +109,7 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
   if (!validateMimeType(fileBuffer, file.type)) {
     return NextResponse.json(
         { error: "File content does not match declared type." },
-        { status: 400 }
+        { status: 400 },
     );
   }
 
@@ -129,12 +117,11 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
   if (!malwareCheck.safe) {
     return NextResponse.json(
         { error: malwareCheck.error ?? "File failed security check" },
-        { status: 400 }
+        { status: 400 },
     );
   }
 
-  // PDF Page Count Validation (1-4 pages required)
-  if (file.type === "application/pdf") {
+  if (file.type === "application/pdf" && shouldEnforcePdfPageLimit(req)) {
     try {
       const pdfDoc = await PDFDocument.load(fileBuffer);
       const pageCount = pdfDoc.getPageCount();
@@ -142,14 +129,14 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
       if (pageCount === 0) {
         return NextResponse.json(
             { error: "PDF is empty (0 pages). Please upload a PDF with at least 1 page." },
-            { status: 400 }
+            { status: 400 },
         );
       }
 
       if (pageCount > 4) {
         return NextResponse.json(
             { error: `PDF has ${pageCount} pages. Maximum allowed is 4 pages.` },
-            { status: 400 }
+            { status: 400 },
         );
       }
     } catch {
@@ -162,11 +149,8 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
     const uploadFile = new File(
         [new Uint8Array(fileBuffer)],
         sanitizedFilename,
-        { type: file.type }
+        { type: file.type },
     );
-    // ACL private: UploadThing stores the object without a public read
-    // policy. Access requires a signed URL minted via getSignedUrl() in the
-    // view route. Do not relax this without revisiting the view route.
     uploadResult = await utapi.uploadFiles(uploadFile, { acl: "private" });
   } catch (err) {
     console.error("[upload] UploadThing upload failed:", err);
@@ -194,24 +178,21 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
   try {
     const stored = await db.file.create({
       data: {
-        filename:   sanitizedFilename,
-        mimeType:   file.type,
-        size:       file.size,
-        // data column removed in Step 7g — do not pass it.
-        // url is intentionally null. Reads flow through /api/files/view,
-        // which mints a short-lived signed URL for the private object.
-        url:        null,
+        filename: sanitizedFilename,
+        mimeType: file.type,
+        size: file.size,
+        url: null,
         storageKey: key,
-        type:       resolveFileType(file.type),
-        userId:     session.user.id,
+        type: resolveFileType(file.type),
+        userId: session.user.id,
       },
       select: {
-        id:         true,
-        filename:   true,
-        mimeType:   true,
-        size:       true,
-        type:       true,
-        createdAt:  true,
+        id: true,
+        filename: true,
+        mimeType: true,
+        size: true,
+        type: true,
+        createdAt: true,
         storageKey: true,
       },
     });
@@ -221,11 +202,12 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
         : null;
 
     return NextResponse.json({
-      fileId:   stored.id,
+      fileId: stored.id,
+      url: viewUrl,
       viewUrl,
-      name:     stored.filename,
-      type:     stored.mimeType,
-      size:     stored.size,
+      name: stored.filename,
+      type: stored.mimeType,
+      size: stored.size,
       category: stored.type,
       createdAt: stored.createdAt,
     });
@@ -245,7 +227,7 @@ const rateLimitedHandler = withRateLimit(uploadHandler, RATE_LIMITS.fileUpload, 
 });
 
 const idempotentHandler = withIdempotency(rateLimitedHandler, {
-  lockTtlSeconds:     120,
+  lockTtlSeconds: 120,
   responseTtlSeconds: 86_400,
   getScope: async (req) => {
     const session = await getRequestSession(req);

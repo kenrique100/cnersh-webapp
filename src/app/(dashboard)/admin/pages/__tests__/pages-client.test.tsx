@@ -26,6 +26,15 @@ jest.mock("@/app/actions/page-actions", () => ({
     updatePage: jest.fn(),
     updatePageItem: jest.fn(),
 }));
+jest.mock("@/lib/uploadthing-client", () => ({
+    uploadFile: jest.fn(async (file: File) => {
+        const response = await fetch("/api/upload", {
+            method: "POST",
+            body: file,
+        });
+        return response.json();
+    }),
+}));
 
 global.fetch = jest.fn();
 
@@ -82,7 +91,6 @@ describe("AdminPagesClient", () => {
 
     it("renders existing pages", () => {
         render(<AdminPagesClient pages={mockPages} />);
-        // "Ethical Clearance" appears twice (page title + select option) – use getAllByText and take the first
         expect(screen.getAllByText("Resources")[0]).toBeInTheDocument();
         expect(screen.getByText("Sub-Resources")).toBeInTheDocument();
         expect(screen.getAllByText("Ethical Clearance")[0]).toBeInTheDocument();
@@ -183,9 +191,8 @@ describe("AdminPagesClient", () => {
         const input = screen.getByDisplayValue("Resources");
         await user.clear(input);
         await user.type(input, "Updated Resources");
-        // Find the check (✓) button inside the editing container
         const container = input.closest("div")?.parentElement;
-        const checkBtn = container?.querySelector('button.text-green-600');
+        const checkBtn = container?.querySelector("button.text-green-600");
         expect(checkBtn).toBeInTheDocument();
         await user.click(checkBtn!);
 
@@ -203,7 +210,7 @@ describe("AdminPagesClient", () => {
         await user.click(editBtns[0]);
         const input = screen.getByDisplayValue("Resources");
         const container = input.closest("div")?.parentElement;
-        const cancelBtn = container?.querySelector('button.text-gray-400');
+        const cancelBtn = container?.querySelector("button.text-gray-400");
         expect(cancelBtn).toBeInTheDocument();
         await user.click(cancelBtn!);
         expect(screen.queryByDisplayValue("Resources")).not.toBeInTheDocument();
@@ -240,7 +247,6 @@ describe("AdminPagesClient", () => {
         await user.click(addItemBtns[0]);
         await user.type(screen.getByPlaceholderText("Item name *"), "New Item");
         await user.type(screen.getByPlaceholderText("URL (optional)"), "https://item.com");
-        // Use the specific "Add" button (not "Add Item")
         const addBtn = screen.getByRole("button", { name: "Add" });
         await user.click(addBtn);
 
@@ -269,9 +275,7 @@ describe("AdminPagesClient", () => {
         const fileInput = screen.getByText("Upload").closest("label")?.querySelector('input[type="file"]') as HTMLInputElement;
         const file = new File(["dummy"], "doc.pdf", { type: "application/pdf" });
         fireEvent.change(fileInput, { target: { files: [file] } });
-        const addBtn = screen.getAllByRole("button", { name: /Add/i }).find(
-            btn => btn.className.includes("bg-primary")
-        ) || screen.getAllByRole("button", { name: /Add/i })[1];
+        const addBtn = screen.getByRole("button", { name: "Add" });
         await user.click(addBtn);
 
         await waitFor(() => {
@@ -284,16 +288,13 @@ describe("AdminPagesClient", () => {
         });
     });
 
-    it("validates file type when adding item", async () => {
+    it("restricts the add-item file input to PDF files via the accept attribute", async () => {
         const user = userEvent.setup();
         render(<AdminPagesClient pages={mockPages} />);
         const addItemBtns = screen.getAllByRole("button", { name: /Add Item/i });
         await user.click(addItemBtns[0]);
-        await user.type(screen.getByPlaceholderText("Item name *"), "Invalid File");
         const fileInput = screen.getByText("Upload").closest("label")?.querySelector('input[type="file"]') as HTMLInputElement;
-        const file = new File(["dummy"], "bad.exe", { type: "application/x-msdownload" });
-        fireEvent.change(fileInput, { target: { files: [file] } });
-        expect(toast.error).toHaveBeenCalledWith("Only PDF, DOC, and DOCX files are allowed");
+        expect(fileInput).toHaveAttribute("accept", ".pdf,application/pdf");
     });
 
     it("edits an item", async () => {
@@ -301,20 +302,20 @@ describe("AdminPagesClient", () => {
         const user = userEvent.setup();
         render(<AdminPagesClient pages={mockPages} />);
         const container = screen.getByText("Policy PDF").closest("li")!;
-        const editItemBtn = container.querySelector('button.text-gray-400');
+        const editItemBtn = container.querySelector("button.text-gray-400");
         expect(editItemBtn).toBeInTheDocument();
         await user.click(editItemBtn!);
         const nameInput = screen.getByDisplayValue("Policy PDF");
         await user.clear(nameInput);
         await user.type(nameInput, "Updated Policy");
-        const checkBtn = container.querySelector('button.text-green-600');
+        const checkBtn = container.querySelector("button.text-green-600");
         expect(checkBtn).toBeInTheDocument();
         await user.click(checkBtn!);
 
         await waitFor(() => {
             expect(updatePageItem).toHaveBeenCalledWith("item-1", {
                 name: "Updated Policy",
-                url: undefined, // changed from "" to undefined
+                url: undefined,
                 fileUrl: undefined,
             });
             expect(toast.success).toHaveBeenCalledWith("Item updated");
@@ -328,7 +329,7 @@ describe("AdminPagesClient", () => {
         const user = userEvent.setup();
         render(<AdminPagesClient pages={mockPages} />);
         const container = screen.getByText("Policy PDF").closest("li")!;
-        const deleteItemBtn = container.querySelector('button.text-red-400');
+        const deleteItemBtn = container.querySelector("button.text-red-400");
         expect(deleteItemBtn).toBeInTheDocument();
         await user.click(deleteItemBtn!);
         await waitFor(() => {

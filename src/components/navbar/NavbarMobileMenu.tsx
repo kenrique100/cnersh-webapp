@@ -141,7 +141,7 @@ export default function NavbarMobileMenu({
                                             )}
                                         >
                                             <Icon className="h-5 w-5 shrink-0" />
-                                            <span className="flex-1">{item.label}</span>
+                                            <span className="flex-1 min-w-0">{item.label}</span>
                                             {isNotification && notificationCount > 0 && (
                                                 <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-[11px] font-bold leading-none text-white bg-red-600 rounded-full">
                                                     {notificationCount > 99 ? "99+" : notificationCount}

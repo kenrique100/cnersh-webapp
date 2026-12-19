@@ -14,13 +14,6 @@ const isDynamicServerUsageError = (error: unknown): boolean =>
     "digest" in error &&
     (error as { digest?: string }).digest === "DYNAMIC_SERVER_USAGE";
 
-/**
- * One authoritative session lookup per React server render.
- *
- * React cache() deduplicates calls to this function during the same
- * server render/request. API routes and independent requests still
- * perform their own authentication checks.
- */
 export const authSession = cache(async () => {
     try {
         const session = await auth.api.getSession({ headers: await headers() });
@@ -37,12 +30,6 @@ export const authSession = cache(async () => {
     }
 });
 
-/**
- * Requires an authenticated and email-verified session.
- *
- * Uses the cached authSession(), so multiple calls during the same server
- * render reuse a single underlying session lookup.
- */
 export const verifiedAuthSession = cache(async () => {
     const session = await authSession();
 
@@ -77,10 +64,6 @@ export const authIsRequired = async () => {
 export const getDashboardPath = (role?: string | null): string =>
     role === "admin" || role === "superadmin" ? "/admin" : "/dashboard";
 
-/**
- * Page-level guard for public auth pages (sign-in / sign-up / etc.).
- * Sends already-verified users to their dashboard.
- */
 export const authIsNotRequired = async () => {
     const session = await authSession();
     if (session?.user?.emailVerified) {

@@ -35,6 +35,16 @@ jest.mock("@/app/actions/admin", () => ({
 jest.mock("@/lib/client-image-upload", () => ({
     prepareImageForUpload: jest.fn((file: File) => Promise.resolve(file)),
 }));
+// ── FIX: mock the UploadThing client so it delegates to global.fetch ───────
+jest.mock("@/lib/uploadthing-client", () => ({
+    uploadFile: jest.fn(async (file: File) => {
+        const response = await fetch("/api/upload", {
+            method: "POST",
+            body: file,
+        });
+        return response.json();
+    }),
+}));
 
 interface MembersListProps {
     topics: CommunityClientProps["initialTopics"];

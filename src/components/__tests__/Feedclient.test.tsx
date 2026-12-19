@@ -2,7 +2,6 @@ import React from 'react';
 import { render, screen, waitFor, fireEvent, within, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-// ── Action mocks ───────────────────────────────────────────────────
 const mockCreatePost = jest.fn();
 const mockToggleLike = jest.fn();
 const mockAddComment = jest.fn();
@@ -17,8 +16,6 @@ const mockGetPostLikers = jest.fn();
 const mockUpdatePost = jest.fn();
 const mockTogglePostComments = jest.fn();
 const mockCreateReport = jest.fn();
-
-// === NEW: refresh/unread action mocks ===
 const mockGetPosts = jest.fn();
 const mockGetUnreadPostCount = jest.fn();
 const mockMarkPostsAsRead = jest.fn();
@@ -38,7 +35,6 @@ jest.mock('@/app/actions/feed', () => ({
     getPostLikers: (...a: unknown[]) => mockGetPostLikers(...a),
     updatePost: (...a: unknown[]) => mockUpdatePost(...a),
     togglePostComments: (...a: unknown[]) => mockTogglePostComments(...a),
-    // === NEW ===
     getPosts: (...a: unknown[]) => mockGetPosts(...a),
     getUnreadPostCount: (...a: unknown[]) => mockGetUnreadPostCount(...a),
     markPostsAsRead: (...a: unknown[]) => mockMarkPostsAsRead(...a),
@@ -62,6 +58,7 @@ const mockRouterRefresh = jest.fn();
 jest.mock('next/navigation', () => ({
     useRouter: () => ({ refresh: mockRouterRefresh, push: jest.fn() }),
 }));
+
 
 jest.mock('@/components/ui/button', () => ({
     Button: ({
@@ -119,7 +116,6 @@ jest.mock('next/image', () => {
     return { __esModule: true, default: NextImage };
 });
 
-// ── lucide-react mock (auto-creates any icon) ──────────────────────
 jest.mock('lucide-react', () => {
     const icon = (name: string) => {
         function Icon({ className }: { className?: string }) {
@@ -163,7 +159,20 @@ jest.mock('@/components/cta-link-button', () => ({
     DEFAULT_LINK_TYPE: 'learn_more',
 }));
 
-// === Updated PostCard mock to surface isUnread via a data attribute ===
+jest.mock("@/lib/uploadthing-client", () => ({
+    uploadFile: jest.fn(async (file: File) => {
+        const response = await fetch("/api/upload", {
+            method: "POST",
+            body: file,
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || "Upload failed");
+        }
+        return data;
+    }),
+}));
+
 jest.mock('@/components/post-card', () => ({
     PostCard: ({ children, isUnread }: { children: React.ReactNode; isUnread?: boolean }) => (
         <div
@@ -204,7 +213,8 @@ jest.mock('@/components/post-card', () => ({
     REACTIONS: [{ label: 'Like' }, { label: 'Love' }],
     getReactionEmoji: (r: string) => (r === 'Love' ? '❤️' : '👍'),
     getReactionBg: () => 'bg-blue-100',
-    postHasMedia: () => false,
+    postHasMedia: (post: { image?: string | null; video?: string | null; images?: string[]; videos?: string[] } | null | undefined) =>
+        Boolean(post?.image || post?.video || (post?.images?.length ?? 0) > 0 || (post?.videos?.length ?? 0) > 0),
 }));
 
 jest.mock('@/components/reactions-picker', () => ({
@@ -216,7 +226,6 @@ jest.mock('@/lib/utils', () => ({
     cn: (...c: (string | boolean | undefined)[]) => c.filter(Boolean).join(' '),
 }));
 
-// === Mock IntersectionObserver for JSDOM ===
 class MockIntersectionObserver {
     observe = jest.fn();
     unobserve = jest.fn();
@@ -227,12 +236,6 @@ class MockIntersectionObserver {
     takeRecords = jest.fn().mockReturnValue([]);
 }
 
-// ── Test data ──────────────────────────────────────────────────────
-/**
- * Case 13 changed server actions to return `createdAt` as an ISO string.
- * All fixtures below must therefore use strings, not `Date` objects, so
- * they satisfy the new `PostData` / `CommentData` shapes.
- */
 const FIXED_ISO = '2024-01-01T00:00:00.000Z';
 
 const basePost = {
@@ -251,6 +254,7 @@ const basePost = {
     _count: { comments: 2, likes: 3 },
     likes: [] as { userId: string; reactionType: string; userName?: string | null }[],
     isUnread: false as boolean | undefined,
+    recentActivity: { users: [] as { id: string; name: string | null; image: string | null }[], likeCount: 0, commentCount: 0 },
 };
 
 const SHARE_KEY = (userId: string) => `cnersh:feed:${userId}:share-counts`;
@@ -275,16 +279,13 @@ async function openComments(user: ReturnType<typeof userEvent.setup>) {
     await waitFor(() => expect(screen.getByTestId('comments-section')).toBeInTheDocument());
 }
 
-// Import FeedClient after all mocks are set up
 import FeedClient from '@/components/feed-client';
 
-// ── Global test setup ──────────────────────────────────────────────
 beforeAll(() => {
     (global as unknown as { IntersectionObserver: typeof MockIntersectionObserver }).IntersectionObserver =
         MockIntersectionObserver;
 });
 
-// ── VideoUploadInput (via FeedClient) ──────────────────────────────
 describe('VideoUploadInput (via FeedClient)', () => {
     const originalConsoleError = console.error;
 
@@ -420,7 +421,6 @@ describe('VideoUploadInput (via FeedClient)', () => {
     });
 });
 
-// ── deleteBlobUrl (via image removal in create-post) ───────────────
 describe('deleteBlobUrl (via image removal in create-post)', () => {
     beforeEach(() => {
         jest.clearAllMocks();
@@ -446,7 +446,6 @@ describe('deleteBlobUrl (via image removal in create-post)', () => {
     });
 });
 
-// ── Main FeedClient tests ──────────────────────────────────────────
 describe('FeedClient', () => {
     beforeEach(() => {
         jest.clearAllMocks();
@@ -1643,7 +1642,7 @@ describe('FeedClient', () => {
     describe('localStorage', () => {
         afterEach(() => localStorage.clear());
 
-        it('reads share counts from the current user\'s key on init', () => {
+        it("reads share counts from the current user's key on init", () => {
             localStorage.setItem(SHARE_KEY('current-user'), JSON.stringify({ 'post-1': 5 }));
             setup();
             expect(screen.getByTestId('post-card')).toBeInTheDocument();
@@ -1654,7 +1653,7 @@ describe('FeedClient', () => {
             expect(() => setup()).not.toThrow();
         });
 
-        it('does not inherit another user\'s share counts on the same browser', () => {
+        it("does not inherit another user's share counts on the same browser", () => {
             localStorage.setItem(SHARE_KEY('user-a'), JSON.stringify({ 'post-1': 7 }));
 
             setup({ currentUserId: 'user-b' });

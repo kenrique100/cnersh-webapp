@@ -30,6 +30,8 @@ import {
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import ImageUpload from "@/components/image-upload";
+import { uploadFile } from "@/lib/uploadthing-client";
+import { UPLOAD_POLICY } from "@/lib/upload-policy";
 
 async function deleteBlobUrl(url: string) {
     try {
@@ -41,18 +43,6 @@ async function deleteBlobUrl(url: string) {
     } catch {
         // Best-effort
     }
-}
-
-async function uploadFileToVercelBlob(file: File): Promise<string> {
-    const formData = new FormData();
-    formData.append("file", file);
-    const res = await fetch("/api/upload", { method: "POST", body: formData });
-    if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Upload failed");
-    }
-    const result = await res.json();
-    return result.url;
 }
 
 interface ProjectDetailActionsProps {
@@ -99,12 +89,10 @@ export default function ProjectDetailActions({
     const [isUploadingVideo, setIsUploadingVideo] = React.useState(false);
     const videoInputRef = React.useRef<HTMLInputElement>(null);
 
-    const showAdminReview =
-        isAdmin && !isOwner && (isCurrentReviewer || isSuperAdmin);
+    const showAdminReview = isAdmin && !isOwner && (isCurrentReviewer || isSuperAdmin);
     const canEdit = isOwner && ["DRAFT", "RETURNED_INCOMPLETE"].includes(currentStatus);
     const canDelete = isOwner && ["DRAFT", "RETURNED_INCOMPLETE"].includes(currentStatus);
-    const canResubmit =
-        isOwner && ["RETURNED_INCOMPLETE", "RESUBMIT"].includes(currentStatus);
+    const canResubmit = isOwner && ["RETURNED_INCOMPLETE", "RESUBMIT"].includes(currentStatus);
 
     const handleStatusUpdate = async (
         status:
@@ -113,7 +101,7 @@ export default function ProjectDetailActions({
             | "RETURNED_INCOMPLETE"
             | "APPROVED_WITH_CONDITIONS"
             | "SESSION_SCHEDULED"
-            | "PENDING_REVIEW"
+            | "PENDING_REVIEW",
     ) => {
         if (status === "RESUBMIT" && !feedback.trim()) {
             toast.error("Please provide a rejection reason before rejecting");
@@ -134,9 +122,7 @@ export default function ProjectDetailActions({
             setFeedback("");
             router.refresh();
         } catch (error) {
-            toast.error(
-                error instanceof Error ? error.message : "Failed to update protocol status"
-            );
+            toast.error(error instanceof Error ? error.message : "Failed to update protocol status");
         } finally {
             setIsSubmitting(false);
         }
@@ -217,14 +203,14 @@ export default function ProjectDetailActions({
             toast.error("Please select a video file");
             return;
         }
-        if (file.size > 5 * 1024 * 1024) {
-            toast.error("Video must be less than 5MB");
+        if (file.size > UPLOAD_POLICY.video.maxBytes) {
+            toast.error("Video must be less than 65MB");
             return;
         }
         setIsUploadingVideo(true);
         try {
-            const url = await uploadFileToVercelBlob(file);
-            setForwardVideos((prev) => [...prev, url]);
+            const result = await uploadFile(file);
+            setForwardVideos((prev) => [...prev, result.url]);
             setShowForwardVideoUpload(false);
         } catch (err) {
             toast.error(err instanceof Error ? err.message : "Video upload failed");
@@ -266,11 +252,7 @@ export default function ProjectDetailActions({
                                     >
                                         {isSubmitting ? "Saving..." : "Save Changes"}
                                     </Button>
-                                    <Button
-                                        onClick={() => setShowEditForm(false)}
-                                        variant="outline"
-                                        size="sm"
-                                    >
+                                    <Button onClick={() => setShowEditForm(false)} variant="outline" size="sm">
                                         Cancel
                                     </Button>
                                 </div>
@@ -305,9 +287,7 @@ export default function ProjectDetailActions({
                                                     type="button"
                                                     onClick={() => {
                                                         deleteBlobUrl(img);
-                                                        setForwardImages((prev) =>
-                                                            prev.filter((_, i) => i !== idx)
-                                                        );
+                                                        setForwardImages((prev) => prev.filter((_, i) => i !== idx));
                                                     }}
                                                     className="absolute top-1 right-1 p-1 bg-black/60 hover:bg-black/80 rounded-full text-white cursor-pointer"
                                                 >
@@ -333,9 +313,7 @@ export default function ProjectDetailActions({
                                                     type="button"
                                                     onClick={() => {
                                                         deleteBlobUrl(vid);
-                                                        setForwardVideos((prev) =>
-                                                            prev.filter((_, i) => i !== idx)
-                                                        );
+                                                        setForwardVideos((prev) => prev.filter((_, i) => i !== idx));
                                                     }}
                                                     className="absolute top-1 right-1 p-1 bg-black/60 hover:bg-black/80 rounded-full text-white cursor-pointer"
                                                 >
@@ -377,10 +355,8 @@ export default function ProjectDetailActions({
                                                 <VideoIcon className="h-6 w-6 text-gray-400" />
                                             )}
                                             <span className="text-xs text-gray-500">
-                                                {isUploadingVideo
-                                                    ? "Uploading..."
-                                                    : "Upload video (up to 5MB)"}
-                                            </span>
+                        {isUploadingVideo ? "Uploading..." : "Upload video (up to 64MB)"}
+                      </span>
                                         </button>
                                     </div>
                                 )}
@@ -391,18 +367,14 @@ export default function ProjectDetailActions({
                                                 key={idx}
                                                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300 text-xs"
                                             >
-                                                #{tag}
+                        #{tag}
                                                 <button
                                                     type="button"
-                                                    onClick={() =>
-                                                        setForwardTags((prev) =>
-                                                            prev.filter((_, i) => i !== idx)
-                                                        )
-                                                    }
+                                                    onClick={() => setForwardTags((prev) => prev.filter((_, i) => i !== idx))}
                                                 >
-                                                    <XIcon className="h-3 w-3" />
-                                                </button>
-                                            </span>
+                          <XIcon className="h-3 w-3" />
+                        </button>
+                      </span>
                                         ))}
                                     </div>
                                 )}
@@ -410,9 +382,7 @@ export default function ProjectDetailActions({
                                     <Button
                                         variant="ghost"
                                         size="sm"
-                                        onClick={() =>
-                                            setShowForwardImageUpload(!showForwardImageUpload)
-                                        }
+                                        onClick={() => setShowForwardImageUpload(!showForwardImageUpload)}
                                         className="text-gray-500 h-8 px-2"
                                     >
                                         <ImageIcon className="h-4 w-4 mr-1" /> Photo
@@ -420,9 +390,7 @@ export default function ProjectDetailActions({
                                     <Button
                                         variant="ghost"
                                         size="sm"
-                                        onClick={() =>
-                                            setShowForwardVideoUpload(!showForwardVideoUpload)
-                                        }
+                                        onClick={() => setShowForwardVideoUpload(!showForwardVideoUpload)}
                                         className="text-gray-500 h-8 px-2"
                                     >
                                         <VideoIcon className="h-4 w-4 mr-1" /> Video
@@ -433,14 +401,9 @@ export default function ProjectDetailActions({
                                         value={forwardTagInput}
                                         onChange={(e) => setForwardTagInput(e.target.value)}
                                         onKeyDown={(e) => {
-                                            if (
-                                                (e.key === "Enter" || e.key === ",") &&
-                                                forwardTagInput.trim()
-                                            ) {
+                                            if ((e.key === "Enter" || e.key === ",") && forwardTagInput.trim()) {
                                                 e.preventDefault();
-                                                const tag = forwardTagInput
-                                                    .trim()
-                                                    .replace(/^#/, "");
+                                                const tag = forwardTagInput.trim().replace(/^#/, "");
                                                 if (tag && !forwardTags.includes(tag))
                                                     setForwardTags((prev) => [...prev, tag]);
                                                 setForwardTagInput("");
@@ -459,11 +422,7 @@ export default function ProjectDetailActions({
                                         <SendIcon className="h-4 w-4 mr-1" />
                                         {isForwarding ? "Posting..." : "Post to Feed"}
                                     </Button>
-                                    <Button
-                                        onClick={() => setShowForwardForm(false)}
-                                        variant="outline"
-                                        size="sm"
-                                    >
+                                    <Button onClick={() => setShowForwardForm(false)} variant="outline" size="sm">
                                         Cancel
                                     </Button>
                                 </div>
@@ -471,11 +430,7 @@ export default function ProjectDetailActions({
                         ) : (
                             <div className="flex flex-wrap gap-2">
                                 {canEdit && (
-                                    <Button
-                                        onClick={() => setShowEditForm(true)}
-                                        variant="outline"
-                                        size="sm"
-                                    >
+                                    <Button onClick={() => setShowEditForm(true)} variant="outline" size="sm">
                                         <PencilIcon className="h-4 w-4 mr-1" />
                                         Edit
                                     </Button>
@@ -508,8 +463,7 @@ export default function ProjectDetailActions({
                                     size="sm"
                                     className="bg-blue-600 hover:bg-blue-700 text-white"
                                 >
-                                    <SendIcon className="h-4 w-4 mr-1" />
-                                    Post to Feed
+                                    <SendIcon className="h-4 w-4 mr-1" /> Post to Feed
                                 </Button>
                             </div>
                         )}
@@ -525,9 +479,7 @@ export default function ProjectDetailActions({
                         </CardTitle>
                         <p className="text-xs text-gray-500">
                             Current status:{" "}
-                            <span className="font-medium">
-                                {currentStatus.replace(/_/g, " ")}
-                            </span>
+                            <span className="font-medium">{currentStatus.replace(/_/g, " ")}</span>
                         </p>
                     </CardHeader>
                     <CardContent className="pt-0 space-y-3">
@@ -538,15 +490,12 @@ export default function ProjectDetailActions({
                             className="min-h-[80px]"
                         />
                         <p className="text-xs text-gray-400 dark:text-gray-500">
-                            Feedback is required when rejecting, returning incomplete, or
-                            approving with conditions.
+                            Feedback is required when rejecting, returning incomplete, or approving with conditions.
                         </p>
                         <div className="flex flex-wrap gap-2">
                             {currentStatus === "SUBMITTED" && (
                                 <Button
-                                    onClick={() =>
-                                        handleStatusUpdate("RETURNED_INCOMPLETE")
-                                    }
+                                    onClick={() => handleStatusUpdate("RETURNED_INCOMPLETE")}
                                     disabled={isSubmitting}
                                     variant="outline"
                                     className="border-orange-300 text-orange-700 hover:bg-orange-50 dark:border-orange-700 dark:text-orange-400 dark:hover:bg-orange-950"
@@ -555,9 +504,7 @@ export default function ProjectDetailActions({
                                     Return - Incomplete
                                 </Button>
                             )}
-                            {["REVIEW_COMPLETE", "PENDING_REVIEW", "UNDER_REVIEW"].includes(
-                                currentStatus
-                            ) && (
+                            {["REVIEW_COMPLETE", "PENDING_REVIEW", "UNDER_REVIEW"].includes(currentStatus) && (
                                 <Button
                                     onClick={() => handleStatusUpdate("SESSION_SCHEDULED")}
                                     disabled={isSubmitting}
@@ -576,13 +523,9 @@ export default function ProjectDetailActions({
                                 <CheckIcon className="h-4 w-4 mr-1" />
                                 Approve
                             </Button>
-                            {["REVIEW_COMPLETE", "SESSION_SCHEDULED"].includes(
-                                currentStatus
-                            ) && (
+                            {["REVIEW_COMPLETE", "SESSION_SCHEDULED"].includes(currentStatus) && (
                                 <Button
-                                    onClick={() =>
-                                        handleStatusUpdate("APPROVED_WITH_CONDITIONS")
-                                    }
+                                    onClick={() => handleStatusUpdate("APPROVED_WITH_CONDITIONS")}
                                     disabled={isSubmitting}
                                     className="bg-teal-600 hover:bg-teal-700 text-white"
                                 >

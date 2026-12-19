@@ -5,6 +5,8 @@ import { FileTextIcon, LinkIcon, Loader2Icon, UploadIcon, XIcon } from "lucide-r
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { uploadFile } from "@/lib/uploadthing-client";
+import { UPLOAD_POLICY, PROTOCOL_SUBMISSION } from "@/lib/upload-policy";
 
 export interface ProtocolDocument {
     url: string;
@@ -20,13 +22,13 @@ interface BaseFieldProps {
 }
 
 function FieldShell({
-    id,
-    label,
-    required,
-    hint,
-    error,
-    children,
-}: BaseFieldProps & { children: React.ReactNode }) {
+                        id,
+                        label,
+                        required,
+                        hint,
+                        error,
+                        children,
+                    }: BaseFieldProps & { children: React.ReactNode }) {
     const descriptionId = hint ? `${id}-hint` : undefined;
     const errorId = error ? `${id}-error` : undefined;
 
@@ -38,8 +40,8 @@ function FieldShell({
                 </label>
                 {required && (
                     <span className="text-xs font-medium text-red-700 dark:text-red-300">
-                        Required
-                    </span>
+            Required
+          </span>
                 )}
             </div>
             {children}
@@ -58,18 +60,18 @@ function FieldShell({
 }
 
 export function ProtocolTextField({
-    id,
-    label,
-    value,
-    onChange,
-    required,
-    hint,
-    error,
-    type = "text",
-    placeholder,
-    min,
-    max,
-}: BaseFieldProps & {
+                                      id,
+                                      label,
+                                      value,
+                                      onChange,
+                                      required,
+                                      hint,
+                                      error,
+                                      type = "text",
+                                      placeholder,
+                                      min,
+                                      max,
+                                  }: BaseFieldProps & {
     value: string;
     onChange: (value: string) => void;
     type?: React.HTMLInputTypeAttribute;
@@ -101,16 +103,16 @@ export function ProtocolTextField({
 }
 
 export function ProtocolTextArea({
-    id,
-    label,
-    value,
-    onChange,
-    required,
-    hint,
-    error,
-    placeholder,
-    rows = 5,
-}: BaseFieldProps & {
+                                     id,
+                                     label,
+                                     value,
+                                     onChange,
+                                     required,
+                                     hint,
+                                     error,
+                                     placeholder,
+                                     rows = 5,
+                                 }: BaseFieldProps & {
     value: string;
     onChange: (value: string) => void;
     placeholder?: string;
@@ -138,16 +140,16 @@ export function ProtocolTextArea({
 }
 
 export function ProtocolSelectField({
-    id,
-    label,
-    value,
-    onChange,
-    required,
-    hint,
-    error,
-    options,
-    placeholder = "Select an option",
-}: BaseFieldProps & {
+                                        id,
+                                        label,
+                                        value,
+                                        onChange,
+                                        required,
+                                        hint,
+                                        error,
+                                        options,
+                                        placeholder = "Select an option",
+                                    }: BaseFieldProps & {
     value: string;
     onChange: (value: string) => void;
     options: Array<{ value: string; label: string }>;
@@ -180,14 +182,14 @@ export function ProtocolSelectField({
 }
 
 export function ProtocolDocumentField({
-    id,
-    label,
-    value,
-    onChange,
-    required,
-    hint,
-    error,
-}: BaseFieldProps & {
+                                          id,
+                                          label,
+                                          value,
+                                          onChange,
+                                          required,
+                                          hint,
+                                          error,
+                                      }: BaseFieldProps & {
     value: ProtocolDocument;
     onChange: (value: ProtocolDocument) => void;
 }) {
@@ -195,28 +197,22 @@ export function ProtocolDocumentField({
     const [uploadError, setUploadError] = React.useState("");
     const inputRef = React.useRef<HTMLInputElement>(null);
 
-    const uploadFile = async (file: File) => {
+    const handleUpload = async (file: File) => {
         setUploadError("");
-        if (file.size > 10 * 1024 * 1024) {
-            setUploadError("The document must be 10 MB or smaller.");
+        if (file.size > UPLOAD_POLICY.document.maxBytes) {
+            setUploadError("The document must be 16 MB or smaller.");
             return;
         }
 
         setIsUploading(true);
         try {
-            const body = new FormData();
-            body.append("file", file);
-            const response = await fetch("/api/upload", { method: "POST", body });
-            const result = (await response.json()) as { url?: string; name?: string; error?: string };
-            if (!response.ok || !result.url) {
-                throw new Error(result.error || "Upload failed");
-            }
+            const result = await uploadFile(file, { purpose: PROTOCOL_SUBMISSION });
             onChange({ url: result.url, name: result.name || file.name });
         } catch (uploadFailure) {
             setUploadError(
                 uploadFailure instanceof Error
                     ? uploadFailure.message
-                    : "The document could not be uploaded."
+                    : "The document could not be uploaded.",
             );
         } finally {
             setIsUploading(false);
@@ -234,11 +230,11 @@ export function ProtocolDocumentField({
                         id={`${id}-file`}
                         type="file"
                         aria-label={`Upload ${label}`}
-                        accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                        accept=".pdf,application/pdf"
                         className="sr-only"
                         onChange={(event) => {
                             const file = event.target.files?.[0];
-                            if (file) void uploadFile(file);
+                            if (file) void handleUpload(file);
                         }}
                         data-testid={`file-${id}`}
                     />
@@ -257,17 +253,24 @@ export function ProtocolDocumentField({
                         )}
                         {isUploading ? "Uploading" : "Choose document"}
                     </Button>
-                    <span className="text-xs text-gray-500 dark:text-gray-400">PDF or Word, up to 10 MB</span>
+                    <span className="text-xs text-gray-500 dark:text-gray-400">
+            PDF, up to 16 MB, max 4 pages
+          </span>
                 </div>
 
                 <div className="my-3 flex items-center gap-3" aria-hidden="true">
                     <span className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
-                    <span className="text-xs font-medium uppercase tracking-wide text-gray-400">or use a URL</span>
+                    <span className="text-xs font-medium uppercase tracking-wide text-gray-400">
+            or use a URL
+          </span>
                     <span className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
                 </div>
 
                 <div className="relative">
-                    <LinkIcon className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-gray-400" aria-hidden="true" />
+                    <LinkIcon
+                        className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-gray-400"
+                        aria-hidden="true"
+                    />
                     <Input
                         id={id}
                         name={id}
@@ -302,7 +305,10 @@ export function ProtocolDocumentField({
                 </div>
                 {value.url && (
                     <div className="mt-2 flex min-w-0 items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
-                        <FileTextIcon className="h-4 w-4 shrink-0 text-blue-700 dark:text-blue-300" aria-hidden="true" />
+                        <FileTextIcon
+                            className="h-4 w-4 shrink-0 text-blue-700 dark:text-blue-300"
+                            aria-hidden="true"
+                        />
                         <span className="truncate">{value.name || value.url}</span>
                     </div>
                 )}

@@ -126,6 +126,20 @@ describe("getProfile", () => {
 });
 
 describe("getUserActivity", () => {
+    // `getUserActivity` intentionally logs to `console.error` when the
+    // database fails. Spy on it here so the expected stack trace does not
+    // pollute the test output, and strengthen the failure-path assertion by
+    // confirming the log only fires on that path.
+    let consoleErrorSpy: jest.SpyInstance;
+
+    beforeEach(() => {
+        consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+        consoleErrorSpy.mockRestore();
+    });
+
     it("returns serialized posts, projects, and totals", async () => {
         mockVerifiedAuthSession.mockResolvedValueOnce(SESSION);
 
@@ -163,6 +177,7 @@ describe("getUserActivity", () => {
         expect(result.projects).toHaveLength(1);
         expect(result.posts[0].createdAt).toBe(createdAt.toISOString());
         expect(result.projects[0].createdAt).toBe(createdAt.toISOString());
+        expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 
     it("returns empty results on database failure", async () => {
@@ -181,6 +196,10 @@ describe("getUserActivity", () => {
             totalPosts: 0,
             totalProjects: 0,
         });
+        expect(consoleErrorSpy).toHaveBeenCalledWith(
+            "Error fetching user activity:",
+            expect.any(Error),
+        );
     });
 
     it("requires a verified session before hitting the database", async () => {
@@ -189,5 +208,6 @@ describe("getUserActivity", () => {
         await expect(getUserActivity()).rejects.toThrow("Unauthorized");
         expect(mockPostFindMany).not.toHaveBeenCalled();
         expect(mockProjectFindMany).not.toHaveBeenCalled();
+        expect(consoleErrorSpy).not.toHaveBeenCalled();
     });
 });

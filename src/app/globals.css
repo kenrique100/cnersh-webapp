@@ -214,12 +214,38 @@ font {
   overflow-wrap: anywhere !important;
 }
 
-/* Stop translated text from wrapping awkwardly inside buttons and links */
+/* Allow translated text inside buttons and links to wrap cleanly. The
+   previous rule forced single-line layout, which caused French labels —
+   typically longer than their English equivalents — to overflow. */
 .translated-ltr button font,
 .translated-rtl button font,
 .translated-ltr a font,
 .translated-rtl a font {
-  white-space: nowrap !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+
+/* Prevent translated nav triggers from forcing their flex container wider
+   than the available space. */
+.translated-ltr nav button,
+.translated-rtl nav button,
+.translated-ltr nav a,
+.translated-rtl nav a {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* On phones, labels inside the mobile sheet are squeezed between an icon
+   and a badge; allow mid-word breaks as a last resort. */
+@media (max-width: 639px) {
+  .translated-ltr nav button font,
+  .translated-rtl nav button font,
+  .translated-ltr nav a font,
+  .translated-rtl nav a font {
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+  }
 }
 
 /* Keep cards from overflowing when inner text is longer after translation */

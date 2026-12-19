@@ -3,11 +3,10 @@
 import React from "react";
 
 /**
- * EmojiPicker — extracted from feed-client.tsx (Case 13).
+ * EmojiPicker — extracted from feed-client.tsx.
  *
- * Renders the emoji grid used by the composer and the comment thread.
- * The list is small, but extracting it lets us load it on demand via
- * `next/dynamic` so the initial feed bundle does not carry it.
+ * NOTE: every entry in `EMOJI_LIST` must be unique — the grid uses the emoji
+ * character as the React `key`, and duplicate keys trigger a runtime warning.
  */
 const EMOJI_LIST = [
     "😀", "😂", "😍", "🤔", "👍", "👎", "🎉", "🔥",
@@ -15,12 +14,12 @@ const EMOJI_LIST = [
     "🚀", "💡", "📌", "🎯", "👀", "✨", "⚡", "🌟",
     "😁", "😅", "🤣", "😊", "😎", "😢", "😭", "😡",
     "😱", "🥶", "🥵", "😴", "🤯", "🥳", "😇", "🤗",
-    "👋", "👌", "✌️", "🤟", "🙌", "🤲", "🫶", "🙏",
+    "👋", "👌", "✌️", "🤟", "🙌", "🤲", "🫶",
     "💃", "🕺", "👨‍💻", "👩‍💻", "🧠", "🫡",
     "💖", "💘", "💔", "❣️", "💕", "💞", "💓",
     "📢", "📣", "📷", "🎥", "🎵", "🎶", "🛠️", "⚙️",
     "🔒", "🔑", "💻", "📱", "🖥️", "🧾", "📊", "📈",
-    "🌍", "🌈", "☀️", "🌙", "⭐", "🌊", "🌴", "🍀",
+    "🌍", "🌈", "☀️", "🌙", "🌊", "🌴", "🍀",
     "🌸", "🌺", "🌻",
     "🍕", "🍔", "🍟", "🍿", "🍩", "🍎", "🍉", "🍻",
     "☕", "🍷",

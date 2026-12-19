@@ -19,16 +19,24 @@ jest.mock("lucide-react", () => ({
     ),
 }));
 
+jest.mock("@/lib/uploadthing-client", () => ({
+    uploadFile: jest.fn(async (file: File) => {
+        const response = await fetch(`/api/upload?filename=${file.name}`, {
+            method: "POST",
+            body: file,
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || "Upload failed");
+        }
+        return data;
+    }),
+}));
+
 import VideoUploadInput from "../video-upload-input";
 
 const originalConsoleError = console.error;
 
-/**
- * Returns `{ user, onUpload, ...rts }`.
- *
- * `user` used to be missing, which produced TS2339 on every destructuring
- * `const { user } = setup()`.
- */
 function setup() {
     const user = userEvent.setup();
     const onUpload = jest.fn();

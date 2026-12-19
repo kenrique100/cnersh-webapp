@@ -28,6 +28,20 @@ jest.mock("@/app/actions/project", () => ({
     resubmitProtocol: jest.fn(),
 }));
 
+jest.mock("@/lib/uploadthing-client", () => ({
+    uploadFile: jest.fn(async (file: File) => {
+        const response = await fetch("/api/upload", {
+            method: "POST",
+            body: file,
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            throw new Error(data.error || "Upload failed");
+        }
+        return data;
+    }),
+}));
+
 jest.mock("next/image", () => {
     function MockImage({
                            src,
@@ -88,15 +102,11 @@ const defaultProps = {
     projectDescription: "A study into malaria vaccine efficacy in children.",
 };
 
-// Owner tests that exercise Edit / Delete / Post-to-Feed must render in a
-// status that unlocks those actions. DRAFT is the least restrictive.
 const ownerDefaultProps = {
     ...defaultProps,
     currentStatus: "DRAFT",
 };
 
-// Admin review tests must present the caller as the current reviewer (or a
-// superadmin) so the Review Actions card is rendered. See component P16 gate.
 const adminReviewProps = {
     ...defaultProps,
     isOwner: false,
@@ -212,7 +222,6 @@ describe("ProjectDetailActions", () => {
         });
 
         it("shows an error toast when saving edits fails", async () => {
-            // Reject with a non-Error so the handler's fallback message is exercised.
             mockedUpdateProject.mockRejectedValue("network error");
             const user = userEvent.setup();
             render(<ProjectDetailActions {...ownerDefaultProps} />);
@@ -236,7 +245,6 @@ describe("ProjectDetailActions", () => {
             render(<ProjectDetailActions {...defaultProps} currentStatus="SUBMITTED" />);
             expect(screen.queryByRole("button", { name: /edit/i })).not.toBeInTheDocument();
             expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
-            // Post to Feed is always available to the owner.
             expect(screen.getByRole("button", { name: /post to feed/i })).toBeInTheDocument();
         });
 
@@ -476,10 +484,10 @@ describe("ProjectDetailActions", () => {
             const fileInput = container.querySelector(
                 'input[type="file"][accept="video/*"]',
             ) as HTMLInputElement;
-            const bigFile = makeFile("clip.mp4", "video/mp4", 6 * 1024 * 1024);
+            const bigFile = makeFile("clip.mp4", "video/mp4", 65 * 1024 * 1024);
             fireEvent.change(fileInput, { target: { files: [bigFile] } });
             await waitFor(() => {
-                expect(toast.error).toHaveBeenCalledWith("Video must be less than 5MB");
+                expect(toast.error).toHaveBeenCalledWith("Video must be less than 65MB");
             });
         });
 

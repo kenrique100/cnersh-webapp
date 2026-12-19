@@ -22,7 +22,7 @@ export function ResourcesDesktopDropdown() {
             <button
                 onClick={() => setIsOpen(!isOpen)}
                 className={cn(
-                    "flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap",
+                    "flex items-center gap-1 px-2.5 py-1.5 text-sm font-medium rounded-md transition-colors",
                     isOpen
                         ? "text-blue-700 bg-blue-50 dark:text-blue-400 dark:bg-blue-950"
                         : "text-gray-700 hover:text-blue-700 hover:bg-blue-50 dark:text-gray-300 dark:hover:text-blue-400 dark:hover:bg-blue-950"

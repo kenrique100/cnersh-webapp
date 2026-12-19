@@ -4,12 +4,6 @@ import userEvent from "@testing-library/user-event";
 
 import EmojiPicker from "../emoji-picker";
 
-/**
- * EmojiPicker was extracted from feed-client.tsx as part of Case 13 so it can
- * be lazy-loaded via `next/dynamic`. These tests lock its public contract:
- * it renders one button per emoji, calls `onSelect` with the emoji value, and
- * honours the `columns` prop.
- */
 describe("EmojiPicker", () => {
     const onSelect = jest.fn();
 
@@ -19,14 +13,8 @@ describe("EmojiPicker", () => {
 
     it("renders a button for every emoji in the list", () => {
         render(<EmojiPicker onSelect={onSelect} />);
-
-        // The list contains well over 100 entries; assert a minimum count and
-        // spot-check a few known members rather than hard-coding the length so
-        // the test survives future additions to EMOJI_LIST.
         const buttons = screen.getAllByRole("button");
         expect(buttons.length).toBeGreaterThan(50);
-
-        // Every button renders an emoji (non-empty text content).
         for (const btn of buttons) {
             expect((btn.textContent ?? "").length).toBeGreaterThan(0);
         }
@@ -43,11 +31,8 @@ describe("EmojiPicker", () => {
     it("calls onSelect with the emoji value when a button is clicked", async () => {
         const user = userEvent.setup();
         render(<EmojiPicker onSelect={onSelect} />);
-
-        // Pick a stable, unambiguously unique emoji.
         const target = screen.getByRole("button", { name: "🚀" });
         await user.click(target);
-
         expect(onSelect).toHaveBeenCalledTimes(1);
         expect(onSelect).toHaveBeenCalledWith("🚀");
     });
@@ -55,11 +40,9 @@ describe("EmojiPicker", () => {
     it("calls onSelect for each distinct emoji clicked", async () => {
         const user = userEvent.setup();
         render(<EmojiPicker onSelect={onSelect} />);
-
         await user.click(screen.getByRole("button", { name: "👍" }));
         await user.click(screen.getByRole("button", { name: "🎉" }));
         await user.click(screen.getByRole("button", { name: "❤️" }));
-
         expect(onSelect).toHaveBeenCalledTimes(3);
         expect(onSelect).toHaveBeenNthCalledWith(1, "👍");
         expect(onSelect).toHaveBeenNthCalledWith(2, "🎉");

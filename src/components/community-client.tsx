@@ -20,7 +20,6 @@ import {
     toggleReplyReaction,
 } from "@/app/actions/community";
 import { createReport, sendWarning, banUserById } from "@/app/actions/admin";
-
 import {
     TopicData,
     TopicDetail,
@@ -37,7 +36,7 @@ import {
 } from "./community";
 import { getDisplayName } from "./community/utils";
 import { prepareImageForUpload } from "@/lib/client-image-upload";
-import { validatePDFPageCount } from "@/lib/pdf-validation";
+import { uploadFile } from "@/lib/uploadthing-client";
 
 interface CommunityClientProps {
     initialTopics: TopicData[];
@@ -47,14 +46,10 @@ interface CommunityClientProps {
     currentUserRole?: string;
 }
 
-/**
- * Recursively update the `reactions` map of the reply whose id matches
- * `targetId`. Works for both top-level replies and any depth of children.
- */
 function applyReactionsToReply(
     reply: ReplyData,
     targetId: string,
-    reactions: ReplyReactions
+    reactions: ReplyReactions,
 ): ReplyData {
     if (reply.id === targetId) {
         return { ...reply, reactions };
@@ -63,7 +58,7 @@ function applyReactionsToReply(
         return {
             ...reply,
             children: reply.children.map((child) =>
-                applyReactionsToReply(child, targetId, reactions)
+                applyReactionsToReply(child, targetId, reactions),
             ),
         };
     }
@@ -143,18 +138,6 @@ export default function CommunityClient({
         }, 100);
     }, []);
 
-    const uploadFileToVercelBlob = async (file: File): Promise<string> => {
-        const formData = new FormData();
-        formData.append("file", file);
-        const res = await fetch("/api/upload", { method: "POST", body: formData });
-        if (!res.ok) {
-            const err = await res.json();
-            throw new Error(err.error || "Upload failed");
-        }
-        const result = await res.json();
-        return result.url;
-    };
-
     const handleCreateTopic = async () => {
         if (!newTopic.title.trim() || !newTopic.content.trim() || !newTopic.category) {
             toast.error("Please fill in all fields");
@@ -181,33 +164,47 @@ export default function CommunityClient({
                 ...prev,
             ]);
             setShowCreate(false);
-            setNewTopic({ title: "", content: "", category: "", image: "", images: [], video: "", videos: [], documents: [], linkUrl: "" });
-            toast.success(newTopic.category === "Announcements" ? "Announcement published! All users have been notified." : "Channel created!");
+            setNewTopic({
+                title: "",
+                content: "",
+                category: "",
+                image: "",
+                images: [],
+                video: "",
+                videos: [],
+                documents: [],
+                linkUrl: "",
+            });
+            toast.success(
+                newTopic.category === "Announcements"
+                    ? "Announcement published! All users have been notified."
+                    : "Channel created!",
+            );
         } catch {
             toast.error("Failed to create channel");
         }
     };
 
-    const handleTopicFileUpload = async (file: File, type: "image" | "video" | "document") => {
+    const handleTopicFileUpload = async (
+        file: File,
+        type: "image" | "video" | "document",
+    ) => {
         setTopicUploading(true);
         try {
-            if (type === "document" && file.type === "application/pdf") {
-                const validation = await validatePDFPageCount(file);
-                if (!validation.valid) {
-                    toast.error(validation.error || "PDF validation failed");
-                    return;
-                }
-            }
             if (type === "image") {
                 const normalizedFile = await prepareImageForUpload(file);
-                const url = await uploadFileToVercelBlob(normalizedFile);
-                setNewTopic((p) => ({ ...p, images: [...p.images, url] }));
+                const result = await uploadFile(normalizedFile);
+                setNewTopic((p) => ({ ...p, images: [...p.images, result.url] }));
                 return;
             }
-            const url = await uploadFileToVercelBlob(file);
+            const result = await uploadFile(file);
             switch (type) {
-                case "video": setNewTopic((p) => ({ ...p, videos: [...p.videos, url] })); break;
-                case "document": setNewTopic((p) => ({ ...p, documents: [...p.documents, url] })); break;
+                case "video":
+                    setNewTopic((p) => ({ ...p, videos: [...p.videos, result.url] }));
+                    break;
+                case "document":
+                    setNewTopic((p) => ({ ...p, documents: [...p.documents, result.url] }));
+                    break;
             }
         } catch (err) {
             toast.error(err instanceof Error ? err.message : `Failed to upload ${type}`);
@@ -219,9 +216,19 @@ export default function CommunityClient({
     const handleToggleChat = async (topicId: string) => {
         try {
             const result = await toggleTopicChat(topicId);
-            setSelectedTopic((prev) => prev ? { ...prev, chatEnabled: result.chatEnabled } : prev);
-            setTopics((prev) => prev.map((t) => t.id === topicId ? { ...t, chatEnabled: result.chatEnabled } : t));
-            toast.success(result.chatEnabled ? "Chat enabled" : "Chat disabled - members can only view messages");
+            setSelectedTopic((prev) =>
+                prev ? { ...prev, chatEnabled: result.chatEnabled } : prev,
+            );
+            setTopics((prev) =>
+                prev.map((t) =>
+                    t.id === topicId ? { ...t, chatEnabled: result.chatEnabled } : t,
+                ),
+            );
+            toast.success(
+                result.chatEnabled
+                    ? "Chat enabled"
+                    : "Chat disabled - members can only view messages",
+            );
         } catch {
             toast.error("Failed to toggle chat");
         }
@@ -231,11 +238,11 @@ export default function CommunityClient({
         if (!selectedTopic) return;
 
         setTopics((prev) =>
-            prev.map((t) => (t.id === selectedTopic.id ? { ...t, unreadCount: 0 } : t))
+            prev.map((t) => (t.id === selectedTopic.id ? { ...t, unreadCount: 0 } : t)),
         );
 
         markTopicRead(selectedTopic.id).catch((err) =>
-            console.error("[CommunityClient] markTopicRead failed:", err)
+            console.error("[CommunityClient] markTopicRead failed:", err),
         );
     }, [selectedTopic]);
 
@@ -248,13 +255,13 @@ export default function CommunityClient({
             setShowMobileChannels(false);
 
             setTopics((prev) =>
-                prev.map((t) => (t.id === topicId ? { ...t, unreadCount: 0 } : t))
+                prev.map((t) => (t.id === topicId ? { ...t, unreadCount: 0 } : t)),
             );
 
             const { unreadCount } = await markTopicRead(topicId);
             if (unreadCount > 0) {
                 setTopics((prev) =>
-                    prev.map((t) => (t.id === topicId ? { ...t, unreadCount } : t))
+                    prev.map((t) => (t.id === topicId ? { ...t, unreadCount } : t)),
                 );
             }
 
@@ -265,7 +272,19 @@ export default function CommunityClient({
     };
 
     const handleSendMessage = async () => {
-        if ((!messageText.trim() && !pendingImage && pendingImages.length === 0 && pendingVideos.length === 0 && pendingAudios.length === 0 && pendingDocuments.length === 0 && !pendingVoiceNote && !pendingLinkUrl && !pendingPollQuestion && !pendingEventTitle)) return;
+        if (
+            !messageText.trim() &&
+            !pendingImage &&
+            pendingImages.length === 0 &&
+            pendingVideos.length === 0 &&
+            pendingAudios.length === 0 &&
+            pendingDocuments.length === 0 &&
+            !pendingVoiceNote &&
+            !pendingLinkUrl &&
+            !pendingPollQuestion &&
+            !pendingEventTitle
+        )
+            return;
         try {
             const reply = await addReply({
                 topicId: selectedTopic!.id,
@@ -282,7 +301,9 @@ export default function CommunityClient({
                 documents: pendingDocuments.length > 1 ? pendingDocuments : undefined,
                 linkUrl: pendingLinkUrl.trim() || undefined,
                 pollQuestion: pendingPollQuestion.trim() || undefined,
-                pollOptions: pendingPollQuestion.trim() ? pendingPollOptions.filter((o) => o.trim()) : undefined,
+                pollOptions: pendingPollQuestion.trim()
+                    ? pendingPollOptions.filter((o) => o.trim())
+                    : undefined,
                 eventTitle: pendingEventTitle.trim() || undefined,
                 eventDate: pendingEventDate || undefined,
                 eventLocation: pendingEventLocation.trim() || undefined,
@@ -306,9 +327,9 @@ export default function CommunityClient({
                                     children: (r.children || []).map((c) =>
                                         c.id === replyingTo.id
                                             ? { ...c, children: [...(c.children || []), replyData] }
-                                            : c
+                                            : c,
                                     ),
-                                }
+                                },
                         ),
                     };
                 }
@@ -377,7 +398,8 @@ export default function CommunityClient({
 
     const submitChatReport = async () => {
         if (!reportingReplyId || !reportCategory) return;
-        const fullReason = reportCategory + (reportDetails.trim() ? `: ${reportDetails.trim()}` : "");
+        const fullReason =
+            reportCategory + (reportDetails.trim() ? `: ${reportDetails.trim()}` : "");
         try {
             await createReport({
                 contentType: "REPLY",
@@ -405,9 +427,9 @@ export default function CommunityClient({
                         : {
                             ...r,
                             children: (r.children || []).map((c) =>
-                                c.id === replyId ? { ...c, content: editingContent } : c
+                                c.id === replyId ? { ...c, content: editingContent } : c,
                             ),
-                        }
+                        },
                 ),
             });
             setEditingReplyId(null);
@@ -418,11 +440,6 @@ export default function CommunityClient({
         }
     };
 
-    /**
-     * Toggle an emoji reaction on a message. The server returns the full
-     * updated reaction map for that reply; we then patch the local state
-     * tree so the UI reflects the change immediately.
-     */
     const handleReactToReply = useCallback(
         async (replyId: string, emoji: string) => {
             if (!selectedTopic) return;
@@ -433,7 +450,7 @@ export default function CommunityClient({
                     return {
                         ...prev,
                         replies: prev.replies.map((reply) =>
-                            applyReactionsToReply(reply, replyId, result.reactions)
+                            applyReactionsToReply(reply, replyId, result.reactions),
                         ),
                     };
                 });
@@ -442,7 +459,7 @@ export default function CommunityClient({
                 toast.error("Failed to react to message");
             }
         },
-        [selectedTopic]
+        [selectedTopic],
     );
 
     const handleMessageTap = (replyId: string) => {
@@ -455,7 +472,9 @@ export default function CommunityClient({
         }
     };
 
-    const selectedUser = userProfileId ? users.find(u => u.id === userProfileId) : null;
+    const selectedUser = userProfileId
+        ? users.find((u) => u.id === userProfileId)
+        : null;
 
     const handleSendWarning = async () => {
         if (!userProfileId || !warningMessage.trim()) return;
@@ -498,14 +517,17 @@ export default function CommunityClient({
                             newLikes = existingLikes.filter((l) => l.userId !== currentUserId);
                         } else {
                             newLikes = existingLikes.map((l) =>
-                                l.userId === currentUserId ? { ...l, isDislike } : l
+                                l.userId === currentUserId ? { ...l, isDislike } : l,
                             );
                         }
                     } else {
-                        newLikes = [...existingLikes, { userId: currentUserId || "", isDislike }];
+                        newLikes = [
+                            ...existingLikes,
+                            { userId: currentUserId || "", isDislike },
+                        ];
                     }
                     return { ...t, likes: newLikes };
-                })
+                }),
             );
             if (selectedTopic?.id === topicId) {
                 setSelectedTopic((prev) => {
@@ -518,11 +540,14 @@ export default function CommunityClient({
                             newLikes = existingLikes.filter((l) => l.userId !== currentUserId);
                         } else {
                             newLikes = existingLikes.map((l) =>
-                                l.userId === currentUserId ? { ...l, isDislike } : l
+                                l.userId === currentUserId ? { ...l, isDislike } : l,
                             );
                         }
                     } else {
-                        newLikes = [...existingLikes, { userId: currentUserId || "", isDislike }];
+                        newLikes = [
+                            ...existingLikes,
+                            { userId: currentUserId || "", isDislike },
+                        ];
                     }
                     return { ...prev, likes: newLikes };
                 });
@@ -532,12 +557,17 @@ export default function CommunityClient({
         }
     };
 
-    const handleEditTopic = async (topicId: string, data: { title?: string; content?: string }) => {
+    const handleEditTopic = async (
+        topicId: string,
+        data: { title?: string; content?: string },
+    ) => {
         try {
             await editTopic(topicId, data);
-            setTopics((prev) => prev.map((t) => t.id === topicId ? { ...t, ...data } : t));
+            setTopics((prev) =>
+                prev.map((t) => (t.id === topicId ? { ...t, ...data } : t)),
+            );
             if (selectedTopic?.id === topicId) {
-                setSelectedTopic((prev) => prev ? { ...prev, ...data } : prev);
+                setSelectedTopic((prev) => (prev ? { ...prev, ...data } : prev));
             }
             toast.success("Updated successfully");
         } catch {
@@ -568,11 +598,15 @@ export default function CommunityClient({
             mediaRecorder.onstop = async () => {
                 const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
                 try {
-                    const audioFile = new File([audioBlob], "voice-note.webm", { type: "audio/webm" });
-                    const url = await uploadFileToVercelBlob(audioFile);
-                    setPendingVoiceNote(url);
+                    const audioFile = new File([audioBlob], "voice-note.webm", {
+                        type: "audio/webm",
+                    });
+                    const result = await uploadFile(audioFile);
+                    setPendingVoiceNote(result.url);
                 } catch (err) {
-                    toast.error(err instanceof Error ? err.message : "Failed to upload voice note");
+                    toast.error(
+                        err instanceof Error ? err.message : "Failed to upload voice note",
+                    );
                 }
                 stream.getTracks().forEach((track) => track.stop());
             };
@@ -591,26 +625,28 @@ export default function CommunityClient({
         }
     };
 
-    const handleFileUpload = async (file: File, type: "image" | "video" | "audio" | "document") => {
+    const handleFileUpload = async (
+        file: File,
+        type: "image" | "video" | "audio" | "document",
+    ) => {
         try {
-            if (type === "document" && file.type === "application/pdf") {
-                const validation = await validatePDFPageCount(file);
-                if (!validation.valid) {
-                    toast.error(validation.error || "PDF validation failed");
-                    return;
-                }
-            }
             if (type === "image") {
                 const normalizedFile = await prepareImageForUpload(file);
-                const url = await uploadFileToVercelBlob(normalizedFile);
-                setPendingImages((prev) => [...prev, url]);
+                const result = await uploadFile(normalizedFile);
+                setPendingImages((prev) => [...prev, result.url]);
                 return;
             }
-            const url = await uploadFileToVercelBlob(file);
+            const result = await uploadFile(file);
             switch (type) {
-                case "video": setPendingVideos((prev) => [...prev, url]); break;
-                case "audio": setPendingAudios((prev) => [...prev, url]); break;
-                case "document": setPendingDocuments((prev) => [...prev, url]); break;
+                case "video":
+                    setPendingVideos((prev) => [...prev, result.url]);
+                    break;
+                case "audio":
+                    setPendingAudios((prev) => [...prev, result.url]);
+                    break;
+                case "document":
+                    setPendingDocuments((prev) => [...prev, result.url]);
+                    break;
             }
         } catch (err) {
             toast.error(err instanceof Error ? err.message : `Failed to upload ${type}`);
@@ -624,12 +660,14 @@ export default function CommunityClient({
                 setSelectedTopic({
                     ...selectedTopic,
                     replies: selectedTopic.replies.map((r) =>
-                        r.id === replyId ? { ...r, pollVotes: result.votes } : {
-                            ...r,
-                            children: (r.children || []).map((c) =>
-                                c.id === replyId ? { ...c, pollVotes: result.votes } : c
-                            ),
-                        }
+                        r.id === replyId
+                            ? { ...r, pollVotes: result.votes }
+                            : {
+                                ...r,
+                                children: (r.children || []).map((c) =>
+                                    c.id === replyId ? { ...c, pollVotes: result.votes } : c,
+                                ),
+                            },
                     ),
                 });
             }
@@ -775,8 +813,8 @@ export default function CommunityClient({
                             CNERSH administrator community
                         </h2>
                         <p className="text-sm text-gray-500 dark:text-gray-400 max-w-sm mb-4">
-                            Select a channel from the sidebar to start chatting, or
-                            create a new one.
+                            Select a channel from the sidebar to start chatting, or create a
+                            new one.
                         </p>
                         <Button
                             onClick={() => setShowCreate(true)}
@@ -823,7 +861,11 @@ export default function CommunityClient({
                 reportDetails={reportDetails}
                 setReportDetails={setReportDetails}
                 onSubmitReport={submitChatReport}
-                onCloseReport={() => { setReportingReplyId(null); setReportCategory(""); setReportDetails(""); }}
+                onCloseReport={() => {
+                    setReportingReplyId(null);
+                    setReportCategory("");
+                    setReportDetails("");
+                }}
             />
         </div>
     );

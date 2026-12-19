@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import CookieConsentBanner from "@/components/cookie-consent-banner";
 import Script from "next/script";
+import { getLocaleFromCookie } from "@/lib/locale";
 
 export const metadata: Metadata = {
     title: "CNERSH - National Ethics Committee for Health Research on Humans",
@@ -13,12 +14,6 @@ export const metadata: Metadata = {
     icons: { icon: "/favicon.ico" },
 };
 
-/**
- * `viewportFit: "cover"` is what makes `env(safe-area-inset-bottom)` return a
- * non-zero value on notched phones (iPhone X+, Android with gesture bar). The
- * cookie banner and the bug FAB both read that variable to stay above the
- * home indicator.
- */
 export const viewport: Viewport = {
     width: "device-width",
     initialScale: 1,
@@ -29,11 +24,12 @@ export const viewport: Viewport = {
     ],
 };
 
-export default function RootLayout({
-                                       children,
-                                   }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({
+                                             children,
+                                         }: Readonly<{ children: React.ReactNode }>) {
+    const locale = await getLocaleFromCookie();
     return (
-        <html lang="en" className="antialiased" suppressHydrationWarning>
+        <html lang={locale} className="antialiased" suppressHydrationWarning>
         <body>
         <ThemeProvider
             attribute="class"

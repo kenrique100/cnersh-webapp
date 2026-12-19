@@ -29,8 +29,6 @@ describe("performBasicMalwareCheck", () => {
         },
     );
 
-    // --- Dangerous pattern tests must use an extension that passes
-    //     SAFE_EXTENSIONS, otherwise the pattern check never runs. ---
     it("returns safe: false when buffer contains <script> tag", async () => {
         const result = await performBasicMalwareCheck(
             Buffer.from('<script src="evil.js">'),
@@ -147,8 +145,21 @@ describe("validateMimeType", () => {
     });
 
     it("returns true for a valid WebP buffer", () => {
-        const buffer = Buffer.from([0x52, 0x49, 0x46, 0x46]);
+        const buffer = Buffer.from([
+            0x52, 0x49, 0x46, 0x46,
+            0x00, 0x00, 0x00, 0x00,
+            0x57, 0x45, 0x42, 0x50,
+        ]);
         expect(validateMimeType(buffer, "image/webp")).toBe(true);
+    });
+
+    it("returns false for a WAV buffer declared as WebP", () => {
+        const buffer = Buffer.from([
+            0x52, 0x49, 0x46, 0x46,
+            0x00, 0x00, 0x00, 0x00,
+            0x57, 0x41, 0x56, 0x45,
+        ]);
+        expect(validateMimeType(buffer, "image/webp")).toBe(false);
     });
 
     it("returns true for a valid PDF buffer", () => {
@@ -156,20 +167,48 @@ describe("validateMimeType", () => {
         expect(validateMimeType(buffer, "application/pdf")).toBe(true);
     });
 
-    // FIX: implementation returns `false` when there is no signature entry.
     it("returns false for unknown mime type (no signature to check)", () => {
         const buffer = Buffer.from("anything");
         expect(validateMimeType(buffer, "application/unknown")).toBe(false);
     });
 
-    it("returns true for a valid mp4 buffer matching first signature", () => {
-        const buffer = Buffer.from([0x00, 0x00, 0x00, 0x18]);
+    it("returns true for an MP4 with box size 0x18", () => {
+        const buffer = Buffer.from([
+            0x00, 0x00, 0x00, 0x18,
+            0x66, 0x74, 0x79, 0x70,
+            0x69, 0x73, 0x6f, 0x6d,
+        ]);
         expect(validateMimeType(buffer, "video/mp4")).toBe(true);
     });
 
-    it("returns true for a valid mp4 buffer matching second signature", () => {
-        const buffer = Buffer.from([0x00, 0x00, 0x00, 0x20]);
+    it("returns true for an MP4 with box size 0x14", () => {
+        const buffer = Buffer.from([
+            0x00, 0x00, 0x00, 0x14,
+            0x66, 0x74, 0x79, 0x70,
+        ]);
         expect(validateMimeType(buffer, "video/mp4")).toBe(true);
+    });
+
+    it("returns true for an MP4 with box size 0x20", () => {
+        const buffer = Buffer.from([
+            0x00, 0x00, 0x00, 0x20,
+            0x66, 0x74, 0x79, 0x70,
+        ]);
+        expect(validateMimeType(buffer, "video/mp4")).toBe(true);
+    });
+
+    it("returns false for a buffer with MP4 box size but no ftyp marker", () => {
+        const buffer = Buffer.from([0x00, 0x00, 0x00, 0x18, 0x00, 0x00, 0x00, 0x00]);
+        expect(validateMimeType(buffer, "video/mp4")).toBe(false);
+    });
+
+    it("returns true for a valid M4A (audio/mp4) buffer with ftyp", () => {
+        const buffer = Buffer.from([
+            0x00, 0x00, 0x00, 0x18,
+            0x66, 0x74, 0x79, 0x70,
+            0x4d, 0x34, 0x41, 0x20,
+        ]);
+        expect(validateMimeType(buffer, "audio/mp4")).toBe(true);
     });
 
     it("returns true for a valid WebM buffer", () => {
@@ -182,9 +221,27 @@ describe("validateMimeType", () => {
         expect(validateMimeType(buffer, "audio/mpeg")).toBe(true);
     });
 
+    it("returns true for a valid MP3 buffer (MPEG frame header)", () => {
+        const buffer = Buffer.from([0xff, 0xfb]);
+        expect(validateMimeType(buffer, "audio/mpeg")).toBe(true);
+    });
+
     it("returns true for a valid WAV buffer", () => {
-        const buffer = Buffer.from([0x52, 0x49, 0x46, 0x46]);
+        const buffer = Buffer.from([
+            0x52, 0x49, 0x46, 0x46,
+            0x00, 0x00, 0x00, 0x00,
+            0x57, 0x41, 0x56, 0x45,
+        ]);
         expect(validateMimeType(buffer, "audio/wav")).toBe(true);
+    });
+
+    it("returns false for a WebP buffer declared as WAV", () => {
+        const buffer = Buffer.from([
+            0x52, 0x49, 0x46, 0x46,
+            0x00, 0x00, 0x00, 0x00,
+            0x57, 0x45, 0x42, 0x50,
+        ]);
+        expect(validateMimeType(buffer, "audio/wav")).toBe(false);
     });
 
     it("returns true for a valid OGG buffer", () => {
