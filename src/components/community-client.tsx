@@ -625,7 +625,7 @@ export default function CommunityClient({
                 const audioBlob = new Blob(audioChunksRef.current, { type: recordedType });
                 try {
                     if (!audioBlob.size) throw new Error("No audio was recorded. Please try again.");
-                    const extension = recordedType.includes("mp4") ? "m4a" : "webm";
+                    const extension = recordedType.includes("mp4") ? "mp4" : "webm";
                     const audioFile = new File([audioBlob], `voice-note.${extension}`, { type: recordedType });
                     const result = await uploadFile(audioFile);
                     setPendingVoiceNote(result.url);
