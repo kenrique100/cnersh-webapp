@@ -2,6 +2,7 @@ export interface ExtractedMetadata {
     title: string;
     description: string;
     image: string;
+    favicon: string;
 }
 
 function decodeEntities(str: string): string {
@@ -31,11 +32,8 @@ function extractMetaName(html: string, name: string): string {
     return html.match(regex)?.[1] || html.match(regex)?.[2] || "";
 }
 
-function extractLinkIcon(html: string, rel: string): string {
-    const regex = new RegExp(
-        `<link[^>]*rel=["']${rel}["'][^>]*href=["']([^"']*)["']|<link[^>]*href=["']([^"']*)["'][^>]*rel=["']${rel}["']`,
-        "i"
-    );
+function extractLinkIcon(html: string): string {
+    const regex = /<link[^>]*rel=["'][^"']*(?:icon|shortcut icon)[^"']*["'][^>]*href=["']([^"']*)["']|<link[^>]*href=["']([^"']*)["'][^>]*rel=["'][^"']*(?:icon|shortcut icon)[^"']*["']/i;
     return html.match(regex)?.[1] || html.match(regex)?.[2] || "";
 }
 
@@ -46,14 +44,13 @@ function extractTitle(html: string): string {
 function resolveUrl(raw: string, base: string): string {
     if (!raw) return "";
     try {
-        if (raw.startsWith("//")) return `https:${raw}`;
         return new URL(raw, base).href;
     } catch {
         return "";
     }
 }
 
-/** Parses OG/Twitter meta tags out of a raw HTML string. Pure, testable. */
+/** Parses OG/Twitter metadata and the publisher favicon from raw HTML. */
 export function parseHtmlMetadata(html: string, baseUrl: string): ExtractedMetadata {
     const title = decodeEntities(
         extractMeta(html, "og:title") || extractMeta(html, "twitter:title") || extractTitle(html)
@@ -69,9 +66,13 @@ export function parseHtmlMetadata(html: string, baseUrl: string): ExtractedMetad
         extractMeta(html, "og:image:secure_url") ||
         extractMeta(html, "og:image") ||
         extractMeta(html, "twitter:image") ||
-        extractLinkIcon(html, "image_src");
+        extractMeta(html, "image");
 
-    const image = resolveUrl(rawImage, baseUrl);
-
-    return { title, description, image };
+    const rawFavicon = extractLinkIcon(html);
+    return {
+        title,
+        description,
+        image: resolveUrl(decodeEntities(rawImage), baseUrl),
+        favicon: resolveUrl(decodeEntities(rawFavicon), baseUrl),
+    };
 }
