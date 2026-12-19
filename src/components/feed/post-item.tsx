@@ -743,6 +743,7 @@ export default function PostItem({
                             initialReaction={userReaction || null}
                             initialCount={post._count.likes}
                             className="!w-auto"
+                            compact
                             onReact={(pid, reaction) => void onLike(pid, reaction ?? "Like")}
                         />
                         <button
