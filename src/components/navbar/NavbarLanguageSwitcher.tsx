@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { GlobeIcon } from "lucide-react";
-import { LOCALE_COOKIE } from "@/lib/locale";
+import { LOCALE_COOKIE } from "@/lib/locale-constants";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 

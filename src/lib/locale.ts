@@ -1,13 +1,12 @@
 import { cookies } from "next/headers";
+import { isLocale, LOCALE_COOKIE, type Locale } from "./locale-constants";
 
-export const LOCALE_COOKIE = "cnersh_locale";
-
-export const LOCALES = ["en", "fr"] as const;
-export type Locale = (typeof LOCALES)[number];
-
-export function isLocale(value: unknown): value is Locale {
-    return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
-}
+export {
+    LOCALE_COOKIE,
+    LOCALES,
+    isLocale,
+    type Locale,
+} from "./locale-constants";
 
 export async function getLocaleFromCookie(): Promise<Locale> {
     const store = await cookies();

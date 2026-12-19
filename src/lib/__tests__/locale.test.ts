@@ -2,9 +2,7 @@
  * @jest-environment node
  */
 
-jest.mock("next/headers", () => ({
-    cookies: jest.fn(),
-}));
+jest.mock("next/headers", () => ({ cookies: jest.fn() }));
 
 import { cookies } from "next/headers";
 import { getLocaleFromCookie, LOCALE_COOKIE } from "@/lib/locale";
