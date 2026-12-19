@@ -59,6 +59,13 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: "Email not verified" }, { status: 403 });
   }
 
+  if (!process.env.UPLOADTHING_TOKEN) {
+    return NextResponse.json(
+        { error: "Storage not configured" },
+        { status: 503 },
+    );
+  }
+
   const contentLength = Number(req.headers.get("content-length") || "0");
   if (contentLength > MAX_REQUEST_BYTES) {
     return NextResponse.json({ error: "Request too large" }, { status: 413 });

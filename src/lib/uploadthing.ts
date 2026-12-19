@@ -22,30 +22,65 @@ export const utapi: Pick<UTApi, LazyMethod> = {
     deleteFiles: lazy("deleteFiles"),
 };
 
+type SignedUrlResult = string | { url: string };
+
+interface SigningApi {
+    generateSignedURL?: (
+        key: string,
+        opts: { expiresIn: number },
+    ) => Promise<SignedUrlResult>;
+    generateSignedUrl?: (
+        key: string,
+        opts: { expiresIn: number },
+    ) => Promise<SignedUrlResult>;
+    getSignedUrl?: (
+        key: string,
+        opts: { expiresIn: number },
+    ) => Promise<SignedUrlResult>;
+}
+
+function unwrapSignedUrl(result: SignedUrlResult): string | null {
+    if (typeof result === "string") return result;
+    if (result && typeof result === "object" && "url" in result) {
+        const url = (result as { url?: unknown }).url;
+        return typeof url === "string" ? url : null;
+    }
+    return null;
+}
+
 export async function getSignedUrl(
     storageKey: string,
     expiresInSeconds: number,
 ): Promise<string | null> {
-    const api = getUtapi() as unknown as {
-        getSignedUrl?: (
-            key: string,
-            opts: { expiresIn: number },
-        ) => Promise<string>;
-    };
+    const api = getUtapi() as unknown as SigningApi;
+    const opts = { expiresIn: expiresInSeconds };
 
-    if (typeof api.getSignedUrl !== "function") {
-        console.error(
-            "[uploadthing] getSignedUrl is not available in the installed SDK. " +
-            "Private file access cannot be signed. Verify the `uploadthing` " +
-            "version in package.json exposes a signing method.",
-        );
-        return null;
+    const signingMethods = [
+        "generateSignedURL",
+        "generateSignedUrl",
+        "getSignedUrl",
+    ] as const;
+
+    for (const method of signingMethods) {
+        const fn = api[method];
+        if (typeof fn !== "function") continue;
+        try {
+            const result = await fn(storageKey, opts);
+            const url = unwrapSignedUrl(result);
+            if (url) return url;
+        } catch (err) {
+            console.error(
+                `[uploadthing] failed to sign URL for key: ${storageKey} via ${method}`,
+                err,
+            );
+            return null;
+        }
     }
 
-    try {
-        return await api.getSignedUrl(storageKey, { expiresIn: expiresInSeconds });
-    } catch (err) {
-        console.error("[uploadthing] failed to sign URL for key:", storageKey, err);
-        return null;
-    }
+    console.error(
+        "[uploadthing] no signing method is available in the installed SDK. " +
+        "Private file access cannot be signed. Verify the `uploadthing` " +
+        "version in package.json exposes a signing method.",
+    );
+    return null;
 }
