@@ -42,12 +42,12 @@ import {
     PostTextContent,
     PostTags,
     PostMediaContent,
-    PostEngagementSummary,
     PostActionBar,
     PostCommentsSection,
     postHasMedia,
 } from "@/components/post-card";
 import { ReactionsPicker } from "@/components/reactions-picker";
+import { ReactionIcon, isReactionType, type ReactionType } from "@/components/reaction-icons";
 import { createReport } from "@/app/actions/admin";
 import {
     getPostComments,
@@ -736,95 +736,64 @@ export default function PostItem({
                     </div>
                 )}
 
-                <PostEngagementSummary
-                    likeCount={post._count.likes}
-                    commentCount={post._count.comments}
-                    shareCount={shareCount}
-                    reactionTypes={post.likes.map((l) => l.reactionType)}
-                    reactionUsers={post.likes.map((l) => ({
-                        userId: l.userId,
-                        reactionType: l.reactionType,
-                        userName: l.userName,
-                    }))}
-                    onLikeCountClick={() => onShowLikers(post.id)}
-                    onCommentCountClick={() => void toggleComments()}
-                />
-
                 <PostActionBar>
-                    <ReactionsPicker
-                        postId={post.id}
-                        initialReaction={userReaction || null}
-                        initialCount={post._count.likes}
-                        className="w-full"
-                        onReact={(pid, reaction) => void onLike(pid, reaction ?? "Like")}
-                    />
-                    <button
-                        onClick={() => commentsEnabled && void toggleComments()}
-                        className={cn(
-                            "flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 md:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium transition-colors w-full justify-center",
-                            !commentsEnabled
-                                ? "text-gray-400 dark:text-gray-600 cursor-not-allowed"
-                                : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800",
-                        )}
-                        disabled={!commentsEnabled}
-                        title={
-                            !commentsEnabled
-                                ? "Comments are disabled for this post"
-                                : "Comment"
-                        }
-                    >
-                        {!commentsEnabled ? (
-                            <MessageCircleOffIcon className="h-4 w-4" />
-                        ) : (
-                            <MessageCircleIcon className="h-4 w-4" />
-                        )}
-                        <span className="hidden sm:inline">Comment</span>
-                    </button>
-                    <button
-                        className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 md:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors w-full justify-center"
-                        onClick={() => onShare(post)}
-                    >
-                        <svg
-                            className="h-4 w-4"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
+                    <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+                        <ReactionsPicker
+                            postId={post.id}
+                            initialReaction={userReaction || null}
+                            initialCount={post._count.likes}
+                            className="!w-auto"
+                            onReact={(pid, reaction) => void onLike(pid, reaction ?? "Like")}
+                        />
+                        <button
+                            type="button"
+                            onClick={() => commentsEnabled && void toggleComments()}
+                            disabled={!commentsEnabled}
+                            aria-label={`Comment, ${post._count.comments} comments`}
+                            title={!commentsEnabled ? "Comments are disabled for this post" : "Comment"}
+                            className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-2 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                            <path d="m17 2 4 4-4 4" />
-                            <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
-                            <path d="m7 22-4-4 4-4" />
-                            <path d="M21 13v1a4 4 0 0 1-4 4H3" />
-                        </svg>
-                        <span className="hidden sm:inline">Repost</span>
-                    </button>
-                    <button
-                        className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2.5 md:px-3 py-1.5 sm:py-2 rounded-lg text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors w-full justify-center"
-                        onClick={() => {
-                            const postUrl =
-                                typeof window !== "undefined"
-                                    ? `${window.location.origin}/feeds#post-${post.id}`
-                                    : "";
-                            navigator.clipboard.writeText(postUrl);
-                            toast.success("Link copied - share it anywhere!");
-                        }}
-                    >
-                        <svg
-                            className="h-4 w-4"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
+                            <MessageCircleIcon className="h-[18px] w-[18px]" />
+                            <span className="text-xs tabular-nums">{post._count.comments}</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => onShare(post)}
+                            aria-label="Repost"
+                            title="Repost"
+                            className="inline-flex shrink-0 items-center justify-center rounded-md p-2 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
                         >
-                            <path d="m22 2-7 20-4-9-9-4Z" />
-                            <path d="M22 2 11 13" />
-                        </svg>
-                        <span className="hidden sm:inline">Send</span>
-                    </button>
+                            <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="m17 2 4 4-4 4" />
+                                <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+                                <path d="m7 22-4-4 4-4" />
+                                <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+                            </svg>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                const postUrl = typeof window !== "undefined" ? `${window.location.origin}/feeds#post-${post.id}` : "";
+                                void navigator.clipboard.writeText(postUrl);
+                                toast.success("Link copied - share it anywhere!");
+                            }}
+                            aria-label="Send"
+                            title="Send"
+                            className="inline-flex shrink-0 items-center justify-center rounded-md p-2 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
+                        >
+                            <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="m22 2-7 20-4-9-9-4Z" />
+                                <path d="M22 2 11 13" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div className="ml-auto flex shrink-0 items-center -space-x-1.5 pl-2" aria-label="Recent reactions">
+                        {Array.from(new Set(post.likes.map((like) => like.reactionType))).slice(0, 3).map((reaction, index) => (
+                            <span key={reaction} className="inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-white dark:border-gray-950 dark:bg-gray-950" style={{ zIndex: 3 - index }}>
+                                <ReactionIcon type={(isReactionType(reaction) ? reaction : "Like") as ReactionType} size={15} />
+                            </span>
+                        ))}
+                    </div>
                 </PostActionBar>
 
                 {expanded && commentsEnabled && (
