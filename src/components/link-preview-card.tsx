@@ -105,7 +105,7 @@ export default function LinkPreviewCard({
 
     // When the post already has media, use the compact horizontal layout.
     // Otherwise use the vertical layout matching the WhatsApp-style reference.
-    const useCompactLayout = hasMedia && (hasBanner || hasFavicon);
+    const useCompactLayout = hasMedia && (hasBanner || showFavicon);
 
     if (loading) {
         return (
