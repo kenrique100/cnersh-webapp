@@ -78,7 +78,7 @@ export async function notifyCommunityActivity(
         );
     }
 
-    const emailJobs = recipients
+    const emailJobs = (activity.type === "ANNOUNCEMENT" ? recipients : [])
         .filter((r): r is typeof r & { email: string } => Boolean(r.email))
         .map((r) =>
             sendNotificationEmail({

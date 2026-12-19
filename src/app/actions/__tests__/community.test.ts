@@ -533,7 +533,7 @@ describe("addReply", () => {
         );
     });
 
-    it("emits a NEW_REPLY community activity with topic title and content preview", async () => {
+    it("does not broadcast every NEW_REPLY to all administrators", async () => {
         mockSession("admin-1", "Admin One");
         mockedDb.user.findUnique.mockResolvedValue({ role: "admin" });
         mockedDb.communityTopic.findUnique.mockResolvedValue({
@@ -550,12 +550,7 @@ describe("addReply", () => {
 
         await addReply({ topicId: "t1", content: "Hello everyone" });
 
-        expect(mockedNotifyCommunityActivity).toHaveBeenCalledWith({
-            type: "NEW_REPLY",
-            actor: { id: "admin-1", name: "Admin One" },
-            topic: { id: "t1", title: "Topic Title", category: "General" },
-            preview: "Hello everyone",
-        });
+        expect(mockedNotifyCommunityActivity).not.toHaveBeenCalled();
     });
 
     it("rejects replies to closed topics", async () => {

@@ -115,7 +115,14 @@ export default function CommunityClient({
     const [showLinkInput, setShowLinkInput] = React.useState(false);
     const [isRecording, setIsRecording] = React.useState(false);
     const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+    const mediaStreamRef = useRef<MediaStream | null>(null);
     const audioChunksRef = useRef<Blob[]>([]);
+
+    React.useEffect(() => () => {
+        const recorder = mediaRecorderRef.current;
+        if (recorder && recorder.state !== "inactive") recorder.stop();
+        mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+    }, []);
     const [newTopic, setNewTopic] = React.useState<NewTopicState>({
         title: "",
         content: "",
@@ -191,6 +198,7 @@ export default function CommunityClient({
     ) => {
         setTopicUploading(true);
         try {
+            if (!file || file.size === 0) throw new Error("The selected file is empty.");
             if (type === "image") {
                 const normalizedFile = await prepareImageForUpload(file);
                 const result = await uploadFile(normalizedFile);
@@ -583,44 +591,80 @@ export default function CommunityClient({
     };
 
     const handleStartRecording = async () => {
+        if (typeof window === "undefined" || !window.isSecureContext) {
+            toast.error("Microphone access requires HTTPS. Open the community using a secure connection and try again.");
+            return;
+        }
+        if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+            toast.error("Voice recording is not supported by this browser. Update your browser or attach an audio file instead.");
+            return;
+        }
+
+        let stream: MediaStream | null = null;
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            const mediaRecorder = new MediaRecorder(stream);
-            mediaRecorderRef.current = mediaRecorder;
+            stream = await navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            });
+            mediaStreamRef.current = stream;
+            const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"]
+                .find((candidate) => MediaRecorder.isTypeSupported(candidate));
+            const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+            mediaRecorderRef.current = recorder;
             audioChunksRef.current = [];
 
-            mediaRecorder.ondataavailable = (event) => {
-                if (event.data.size > 0) {
-                    audioChunksRef.current.push(event.data);
-                }
+            recorder.ondataavailable = (event) => {
+                if (event.data.size > 0) audioChunksRef.current.push(event.data);
             };
-
-            mediaRecorder.onstop = async () => {
-                const audioBlob = new Blob(audioChunksRef.current, { type: "audio/webm" });
+            recorder.onerror = () => {
+                toast.error("Microphone recording failed. Check browser permissions and try again.");
+                stream?.getTracks().forEach((track) => track.stop());
+                mediaStreamRef.current = null;
+                setIsRecording(false);
+            };
+            recorder.onstop = async () => {
+                const recordedType = recorder.mimeType || "audio/webm";
+                const audioBlob = new Blob(audioChunksRef.current, { type: recordedType });
                 try {
-                    const audioFile = new File([audioBlob], "voice-note.webm", {
-                        type: "audio/webm",
-                    });
+                    if (!audioBlob.size) throw new Error("No audio was recorded. Please try again.");
+                    const extension = recordedType.includes("mp4") ? "mp4" : "webm";
+                    const audioFile = new File([audioBlob], `voice-note.${extension}`, { type: recordedType });
                     const result = await uploadFile(audioFile);
                     setPendingVoiceNote(result.url);
+                    toast.success("Voice note attached");
                 } catch (err) {
-                    toast.error(
-                        err instanceof Error ? err.message : "Failed to upload voice note",
-                    );
+                    toast.error(err instanceof Error ? err.message : "Failed to upload voice note");
+                } finally {
+                    stream?.getTracks().forEach((track) => track.stop());
+                    mediaStreamRef.current = null;
+                    mediaRecorderRef.current = null;
+                    audioChunksRef.current = [];
+                    setIsRecording(false);
                 }
-                stream.getTracks().forEach((track) => track.stop());
             };
-
-            mediaRecorder.start();
+            recorder.start(250);
             setIsRecording(true);
-        } catch {
-            toast.error("Microphone access denied");
+        } catch (error) {
+            stream?.getTracks().forEach((track) => track.stop());
+            mediaStreamRef.current = null;
+            const name = error instanceof DOMException ? error.name : "";
+            if (name === "NotAllowedError" || name === "SecurityError") {
+                toast.error("Microphone permission was blocked. Allow microphone access for this site in your browser's address-bar settings, then reload.");
+            } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+                toast.error("No microphone was found. Connect a microphone or attach an audio file.");
+            } else if (name === "NotReadableError") {
+                toast.error("The microphone is busy or unavailable. Close other apps using it and try again.");
+            } else {
+                toast.error(error instanceof Error ? error.message : "Unable to start microphone recording.");
+            }
         }
     };
 
     const handleStopRecording = () => {
-        if (mediaRecorderRef.current && isRecording) {
-            mediaRecorderRef.current.stop();
+        const recorder = mediaRecorderRef.current;
+        if (recorder && recorder.state !== "inactive") recorder.stop();
+        else {
+            mediaStreamRef.current?.getTracks().forEach((track) => track.stop());
+            mediaStreamRef.current = null;
             setIsRecording(false);
         }
     };
