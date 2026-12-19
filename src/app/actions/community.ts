@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { verifiedAuthSession } from "@/lib/auth-utils";
 import { db } from "@/lib/db";
 import { notifyCommunityActivity } from "@/lib/community-notifications";
+import { sendNotificationEmail } from "@/lib/send-notification-email";
 import { isAdminRole, canManageRole } from "@/lib/permissions";
 import { sanitizeText, sanitizeUrl } from "@/lib/sanitize";
 import { activeUserFilter } from "@/lib/user-filters";
@@ -14,7 +15,7 @@ const idSchema = z.string().trim().min(1).max(128);
 const pageSchema = z.number().int().min(1).max(1_000_000).catch(1);
 const limitSchema = z.number().int().min(1).max(50).catch(10);
 const shortText = z.string().trim().min(1).max(200).transform(sanitizeText);
-const contentText = z.string().trim().min(1).max(10_000).transform(sanitizeText);
+const contentText = z.string().trim().max(10_000).transform(sanitizeText);
 
 const EMOJI_RANGE_REGEX =
     /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{1F1E6}-\u{1F1FF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/u;
@@ -132,6 +133,7 @@ export async function createTopic(data: {
     const { session } = await requireCommunityAccess();
     const title = shortText.parse(data.title);
     const content = contentText.parse(data.content);
+    if (!content) throw new Error("A topic message is required.");
     const category = z.string().trim().min(1).max(80).transform(sanitizeText).parse(data.category);
     const image = cleanOptionalUrl(data.image);
     const images = cleanUrls(data.images, 10) ?? [];
@@ -299,6 +301,12 @@ export async function addReply(data: {
     const topicId = idSchema.parse(data.topicId);
     const parentId = data.parentId ? idSchema.parse(data.parentId) : undefined;
     const content = contentText.parse(data.content);
+    const hasAttachment = Boolean(
+        data.image || data.images?.length || data.video || data.videos?.length ||
+        data.audio || data.audios?.length || data.voiceNote || data.document ||
+        data.documents?.length || data.linkUrl || data.pollQuestion || data.eventTitle
+    );
+    if (!content && !hasAttachment) throw new Error("Add a message or an attachment before sending.");
     const topic = await db.communityTopic.findUnique({
         where: { id: topicId },
         select: { chatEnabled: true, deleted: true, title: true, category: true },
@@ -313,7 +321,7 @@ export async function addReply(data: {
                 userId: true,
                 topicId: true,
                 deleted: true,
-                user: { select: { email: true, name: true } },
+                user: { select: { email: true, name: true, emailVerified: true } },
             },
         })
         : null;
@@ -371,6 +379,7 @@ export async function addReply(data: {
         .catch((error) => console.error("[addReply] failed to bump topic cursor:", error));
 
     let mentionedUsersForEmail: Array<{ id: string; email: string | null; name: string | null; emailVerified: boolean }> = [];
+    let mentionedUsersForEmail: Array<{ id: string; email: string | null; name: string | null; emailVerified: boolean }> = [];
     try {
         const notifications: {
             type: "MENTION" | "COMMENT";
@@ -389,8 +398,9 @@ export async function addReply(data: {
                     id: { not: session.user.id },
                     ...activeUserFilter,
                 },
-                select: { id: true },
+                select: { id: true, email: true, name: true, emailVerified: true },
             });
+            mentionedUsersForEmail = mentionedUsers;
             notifications.push(
                 ...mentionedUsers.map((user) => ({
                     type: "MENTION" as const,
@@ -415,14 +425,35 @@ export async function addReply(data: {
         console.error("Error creating reply notifications:", error);
     }
 
-    void notifyCommunityActivity({
-        type: "NEW_REPLY",
-        actor: { id: session.user.id, name: session.user.name ?? null },
-        topic: { id: topicId, title: topic.title, category: topic.category },
-        preview: reply.content,
-    }).catch((error) => {
-        console.error("[addReply] community notification failed:", error);
-    });
+    // Email only direct, actionable events (mentions and replies), never every chat message.
+    const directRecipients = new Map<string, { email: string; name: string | null; type: "MENTION" | "COMMENT"; message: string }>();
+    for (const user of mentionedUsersForEmail) {
+        if (user.id !== session.user.id && user.emailVerified && user.email) {
+            directRecipients.set(user.id, {
+                email: user.email,
+                name: user.name,
+                type: "MENTION",
+                message: `${session.user.name || "Someone"} mentioned you in the community`,
+            });
+        }
+    }
+    if (parentReply && parentReply.userId !== session.user.id && parentReply.user?.emailVerified && parentReply.user.email) {
+        directRecipients.set(parentReply.userId, {
+            email: parentReply.user.email,
+            name: parentReply.user.name,
+            type: "COMMENT",
+            message: `${session.user.name || "Someone"} replied to your message in the community`,
+        });
+    }
+    void Promise.allSettled(Array.from(directRecipients.values()).map((recipient) =>
+        sendNotificationEmail({
+            to: recipient.email,
+            userName: recipient.name || "Community member",
+            notificationMessage: recipient.message,
+            notificationType: recipient.type,
+            actionUrl: `/community?topic=${topicId}`,
+        })
+    ));
 
     // New reply has no reactions yet; return the client-shaped field.
     return { ...reply, reactions: {} };
