@@ -35,6 +35,7 @@ export const ourFileRouter = {
         image: { maxFileSize: "16MB", maxFileCount: 1, acl: "public-read" },
         video: { maxFileSize: "64MB", maxFileCount: 1, acl: "public-read" },
         audio: { maxFileSize: "8MB", maxFileCount: 1, acl: "public-read" },
+        pdf: { maxFileSize: "16MB", maxFileCount: 1, acl: "public-read" },
     })
         .input(uploadInputSchema)
         .middleware(async ({ input }) => {
