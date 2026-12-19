@@ -370,6 +370,7 @@ export async function addReply(data: {
         })
         .catch((error) => console.error("[addReply] failed to bump topic cursor:", error));
 
+    let mentionedUsersForEmail: Array<{ id: string; email: string | null; name: string | null; emailVerified: boolean }> = [];
     try {
         const notifications: {
             type: "MENTION" | "COMMENT";
