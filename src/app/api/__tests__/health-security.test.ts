@@ -8,15 +8,17 @@
  */
 
 import { GET as health } from "@/app/api/health/route";
-import { db, uploadthingEnvSchema } from "@/lib/db";
+import { db } from "@/lib/db";
+import { uploadthingEnvSchema } from "@/lib/uploadthing";
 
 jest.mock("@/lib/db", () => ({
     db: {
         $queryRaw: jest.fn(),
     },
-    uploadthingEnvSchema: {
-        safeParse: jest.fn(),
-    },
+}));
+
+jest.mock("@/lib/uploadthing", () => ({
+    uploadthingEnvSchema: { safeParse: jest.fn() },
 }));
 
 const mockedDb = db as unknown as {
