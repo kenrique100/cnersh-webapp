@@ -315,6 +315,8 @@ export async function getPublicPosts(limit: number = 10) {
                 video: true,
                 images: true,
                 videos: true,
+                audio: true,
+                audios: true,
                 tags: true,
                 linkUrl: true,
                 linkType: true,
