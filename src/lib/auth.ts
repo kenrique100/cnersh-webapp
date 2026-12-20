@@ -152,6 +152,7 @@ export const auth = betterAuth({
     twoFactor({
       otpOptions: {
         period: 5 * 60,
+        allowedAttempts: 3,
         storeOTP: "hashed",
         async sendOTP({ user, otp }) {
           const allowed = await redis.setnx("auth:otp:send:" + user.id, "1", 5 * 60 * 60);
