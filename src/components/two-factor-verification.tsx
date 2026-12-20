@@ -12,6 +12,7 @@ import { Spinner } from "@/components/ui/spinner";
 
 const RESEND_COOLDOWN_SECONDS = 5 * 60 * 60;
 const CODE_LENGTH = 6;
+const OTP_COOLDOWN_STORAGE_KEY = "cnersh-otp-cooldown-until";
 
 export default function TwoFactorVerification() {
   const router = useRouter();
@@ -37,6 +38,7 @@ export default function TwoFactorVerification() {
       if (result.error) throw new Error(result.error.message || "Unable to send the verification code.");
       setSent(true);
       setCooldown(RESEND_COOLDOWN_SECONDS);
+      window.localStorage.setItem(OTP_COOLDOWN_STORAGE_KEY, String(Date.now() + RESEND_COOLDOWN_SECONDS * 1000));
       setDigits(Array(CODE_LENGTH).fill(""));
       submitted.current = false;
       if (resend) toast.success("A new verification code has been sent.");
@@ -44,7 +46,12 @@ export default function TwoFactorVerification() {
       inputs.current[0]?.focus();
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to send the verification code.";
-      if (/recently sent|wait 5 hours/i.test(message)) { setSent(true); setCooldown(RESEND_COOLDOWN_SECONDS); }
+      if (/recently sent|wait 5 hours/i.test(message)) {
+        setSent(true);
+        const existingUntil = Number(window.localStorage.getItem(OTP_COOLDOWN_STORAGE_KEY)) || Date.now() + RESEND_COOLDOWN_SECONDS * 1000;
+        window.localStorage.setItem(OTP_COOLDOWN_STORAGE_KEY, String(existingUntil));
+        setCooldown(Math.max(0, Math.ceil((existingUntil - Date.now()) / 1000)));
+      }
       toast.error(message);
     } finally {
       setSending(false);
@@ -52,13 +59,25 @@ export default function TwoFactorVerification() {
   }, [sending, cooldown]);
 
   useEffect(() => {
+    const cooldownUntil = Number(window.localStorage.getItem(OTP_COOLDOWN_STORAGE_KEY)) || 0;
+    const remaining = Math.ceil((cooldownUntil - Date.now()) / 1000);
+    if (remaining > 0) {
+      setSent(true);
+      setCooldown(remaining);
+      return;
+    }
+    window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY);
     void sendCode();
     // Send once when the challenge page is mounted.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (cooldown <= 0) { setLockedOut(false); return; }
+    if (cooldown <= 0) {
+      setLockedOut(false);
+      window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY);
+      return;
+    }
     const timer = window.setTimeout(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
     return () => window.clearTimeout(timer);
   }, [cooldown]);
@@ -80,7 +99,12 @@ export default function TwoFactorVerification() {
       setDigits(Array(CODE_LENGTH).fill(""));
       inputs.current[0]?.focus();
       const message = error instanceof Error ? error.message : "Verification failed. Please try again.";
-      if (/too many|attempts exceeded|rate limit|temporarily locked/i.test(message)) { setLockedOut(true); setCooldown(RESEND_COOLDOWN_SECONDS); }
+      if (/too many|attempts exceeded|rate limit|temporarily locked/i.test(message)) {
+        setLockedOut(true);
+        const until = Date.now() + RESEND_COOLDOWN_SECONDS * 1000;
+        window.localStorage.setItem(OTP_COOLDOWN_STORAGE_KEY, String(until));
+        setCooldown(RESEND_COOLDOWN_SECONDS);
+      }
       toast.error(message);
     } finally {
       setVerifying(false);
