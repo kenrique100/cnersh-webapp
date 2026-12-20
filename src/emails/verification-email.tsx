@@ -25,10 +25,10 @@ export const VerificationEmail = ({
     <Html>
         <Head />
         <Tailwind>
-            <Body className="bg-white font-sans">
+            <Body className="bg-white font-sans" style={{ backgroundImage: "linear-gradient(rgba(248,250,252,.78), rgba(248,250,252,.78)), url(" + (process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "https://cameroon-national-ethics-com.net") + "/background.png)", backgroundSize: "cover", backgroundPosition: "center" }}>
                 <Preview>Verify your email for {appName}</Preview>
                 <Container className="mx-auto py-5 pb-12 px-4 max-w-150">
-                    {/* Professional Email Navbar - Text Based */}
+                    <EmailBrandHeader appName={appName} />\n                    {/* Professional Email Navbar - Text Based */}
                     <Section className="mb-6">
                         <table className="w-full">
                             <tbody>
