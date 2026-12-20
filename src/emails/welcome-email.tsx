@@ -63,9 +63,6 @@ export const WelcomeEmail = ({
 
                     <Hr className="border border-solid border-gray-200 my-6" />
 
-                    <Text className="text-[#8898aa] text-[12px] text-center">
-                        © {new Date().getFullYear()} {appName}. All rights reserved.
-                    </Text>
                             <EmailBrandFooter appName={appName} unsubscribeUrl={unsubscribeUrl} />
         </Container>
             </Body>
