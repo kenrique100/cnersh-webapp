@@ -141,6 +141,7 @@ import {
   assignProjectReviewer,
   deleteProject,
   getProjectById,
+  getAllProjects,
   getProjectReviewAssignments,
   reassignProjectReviewer,
   resubmitProtocol,
@@ -325,6 +326,11 @@ test("auto-assign excludes the submitting user and creates a PENDING_COI assignm
       status: "PENDING_COI",
     },
   });
+  expect(mockDb.project.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ assignedToId: "admin-2" }),
+      })
+  );
 });
 
 test("submission falls back to SUBMITTED when no eligible reviewer exists", async () => {
@@ -455,6 +461,88 @@ test("only owners may edit or delete, and only before submission or after incomp
 
 // ── getProjectById ────────────────────────────────────────────────────
 
+test("an unassigned regular admin cannot open another admin's protocol", async () => {
+  login("admin-2", "admin");
+  mockDb.project.findUnique.mockResolvedValue(project({ reviewAssignments: [] }));
+
+  await expect(getProjectById("project-1")).rejects.toThrow(
+      "Forbidden: This protocol is assigned to another reviewer"
+  );
+});
+
+test("only the assigned reviewer can open a protocol detail", async () => {
+  login("reviewer-1", "admin");
+  const assigned = project({
+    reviewAssignments: [
+      {
+        reviewerId: "reviewer-1",
+        status: "ACTIVE",
+        reviewer: {},
+        coiDeclaration: { hasCOI: false },
+        evaluationReport: null,
+      },
+    ],
+  });
+  mockDb.project.findUnique.mockResolvedValue(assigned);
+
+  await expect(getProjectById("project-1")).resolves.toBe(assigned);
+});
+
+test("a reviewer awaiting COI sees no protocol content", async () => {
+  login("reviewer-1", "admin");
+  mockDb.project.findUnique.mockResolvedValue(
+      project({
+        description: "Confidential protocol details",
+        formData: { participantData: "private" },
+        reviewAssignments: [
+          {
+            reviewerId: "reviewer-1",
+            status: "PENDING_COI",
+            reviewer: {},
+            coiDeclaration: null,
+            evaluationReport: null,
+          },
+        ],
+      })
+  );
+
+  const result = await getProjectById("project-1");
+  expect(result).toEqual(expect.objectContaining({
+    description: "",
+    document: null,
+    formData: null,
+  }));
+});
+
+test("regular admin protocol queue is limited to protocols assigned to that admin", async () => {
+  login("admin-1", "admin");
+  await getAllProjects();
+
+  expect(mockDb.project.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          reviewAssignments: {
+            some: {
+              reviewerId: "admin-1",
+              status: { in: ["PENDING_COI", "ACTIVE", "COMPLETED"] },
+            },
+          },
+        }),
+      })
+  );
+});
+
+test("superadmin protocol queue includes all protocols", async () => {
+  login("super-1", "superadmin");
+  await getAllProjects();
+
+  expect(mockDb.project.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.not.objectContaining({ reviewAssignments: expect.anything() }),
+      })
+  );
+});
+
 test("an excluded reviewer cannot regain project access through the admin role", async () => {
   login("reviewer-1", "admin");
   mockDb.project.findUnique.mockResolvedValue(
@@ -551,6 +639,24 @@ test("manual assignment rejects the protocol owner and previously assigned revie
 
   await expect(assignProjectReviewer("project-1", "admin-2")).rejects.toThrow(
       "This reviewer was already assigned or excluded from this protocol"
+  );
+});
+
+test("manual assignment cannot target a superadmin account", async () => {
+  login("president", "superadmin");
+  mockDb.user.findUnique
+      .mockResolvedValueOnce({ role: "superadmin" })
+      .mockResolvedValueOnce({
+        id: "super-2",
+        name: "Another superadmin",
+        email: "super2@test.com",
+        role: "superadmin",
+        banned: false,
+      });
+  mockDb.project.findUnique.mockResolvedValue(project());
+
+  await expect(assignProjectReviewer("project-1", "super-2")).rejects.toThrow(
+      "Only an active regular admin can be assigned to review protocols"
   );
 });
 
