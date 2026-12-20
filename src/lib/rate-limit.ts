@@ -34,7 +34,7 @@ function sanitizeIpCandidate(value: string | null | undefined): string | null {
     return trimmed.slice(0, MAX_IP_LENGTH);
 }
 
-function getClientIp(req: NextRequest): string | null {
+export function getClientIp(req: NextRequest): string | null {
     switch (TRUST_MODE) {
         case "vercel":
             // Vercel strips and rewrites this header; x-real-ip is a fallback
