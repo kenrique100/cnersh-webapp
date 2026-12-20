@@ -160,10 +160,9 @@ describe('sendNotificationEmail', () => {
             }),
         ).resolves.toBeUndefined();
 
-        expect(consoleError).toHaveBeenCalledWith(
-            'Error sending notification email:',
-            expect.any(Error),
-        );
+        expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('"event":"email.notification.failed"'));
+        expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('"errorClass":"Error"'));
+        expect(consoleError).not.toHaveBeenCalledWith(expect.stringContaining('user@example.com'));
         consoleError.mockRestore();
     });
 
