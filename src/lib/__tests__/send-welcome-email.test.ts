@@ -48,6 +48,14 @@ describe('sendWelcomeEmail', () => {
         ).rejects.toThrow('RESEND_API_KEY environment variable is not set.');
     });
 
+    it('does not send a welcome email after the recipient unsubscribes', async () => {
+        const { db } = await import('@/lib/db');
+        (db.user.findUnique as jest.Mock).mockResolvedValueOnce({ optionalEmailsEnabled: false });
+        const { sendWelcomeEmail } = await import('@/lib/send-welcome-email');
+        await expect(sendWelcomeEmail({ to: 'user@example.com', userName: 'Ada' })).resolves.toBeUndefined();
+        expect(mockEmailsSend).not.toHaveBeenCalled();
+    });
+
     it('sends email using default FROM address', async () => {
         mockEmailsSend.mockResolvedValueOnce({ data: { id: 'email-1' }, error: null });
         const { sendWelcomeEmail } = await import('@/lib/send-welcome-email');
