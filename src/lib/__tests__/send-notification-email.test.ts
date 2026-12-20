@@ -51,6 +51,14 @@ describe('sendNotificationEmail', () => {
         consoleWarn.mockRestore();
     });
 
+    it('does not send optional notification after the recipient unsubscribes', async () => {
+        const { db } = await import('@/lib/db');
+        (db.user.findUnique as jest.Mock).mockResolvedValueOnce({ optionalEmailsEnabled: false });
+        const { sendNotificationEmail } = await import('@/lib/send-notification-email');
+        await sendNotificationEmail({ to: 'user@example.com', userName: 'Ada', notificationMessage: 'Hello', notificationType: 'SYSTEM' });
+        expect(mockSendEmail_EmailsSend).not.toHaveBeenCalled();
+    });
+
     it('sends email with correct subject and from address', async () => {
         mockSendEmail_EmailsSend.mockResolvedValueOnce({ data: { id: 'email-1' }, error: null });
         const { sendNotificationEmail } = await import('@/lib/send-notification-email');
