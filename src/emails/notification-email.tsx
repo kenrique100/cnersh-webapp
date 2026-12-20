@@ -107,9 +107,6 @@ export const NotificationEmail = ({
                         This is an automated notification from {appName}.
                     </Text>
 
-                    <Text className="text-[#8898aa] text-[12px] text-center mt-1">
-                        © {new Date().getFullYear()} {appName}. All rights reserved.
-                    </Text>
                             <EmailBrandFooter appName={appName} unsubscribeUrl={unsubscribeUrl} />
         </Container>
             </Body>
