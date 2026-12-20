@@ -25,6 +25,7 @@ export const sendWelcomeEmail = async ({ to, userName }: SendWelcomeEmailProps) 
     log(JSON.stringify({ event: "email.optional.skipped", category: "welcome", reason: "recipient_unsubscribed" }));
     return;
   }
+  const startedAt = Date.now();
   log(JSON.stringify({ event: "email.welcome.dispatch_started", provider: "resend" }));
   const response = await getResend().emails.send({
     from: process.env.EMAIL_FROM || DEFAULT_EMAIL_FROM,
@@ -33,9 +34,9 @@ export const sendWelcomeEmail = async ({ to, userName }: SendWelcomeEmailProps) 
     react: <WelcomeEmail userName={userName} unsubscribeUrl={getUnsubscribeUrl(to)} />,
   });
   if (response.error) {
-    warn("Resend API error");
+    warn(JSON.stringify({ event: "email.welcome.dispatch_failed", provider: "resend", reason: "provider_rejected", durationMs: Date.now() - startedAt }));
     throw new Error("Failed to send welcome email");
   }
-  log(JSON.stringify({ event: "email.welcome.dispatch_succeeded", provider: "resend", providerMessageId: response.data?.id }));
+  log(JSON.stringify({ event: "email.welcome.dispatch_succeeded", provider: "resend", providerMessageId: response.data?.id, durationMs: Date.now() - startedAt }));
   return response;
 };
