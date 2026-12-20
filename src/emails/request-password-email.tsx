@@ -108,7 +108,8 @@ export const RequestPasswordEmail = ({
                     <Text className="text-[#8898aa] text-[12px] text-center mt-2">
                         © {new Date().getFullYear()} {appName}. All rights reserved.
                     </Text>
-                </Container>
+                            <EmailBrandFooter appName={appName} />
+        </Container>
             </Body>
         </Tailwind>
     </Html>
