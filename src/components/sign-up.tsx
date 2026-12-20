@@ -80,13 +80,17 @@ const formSchema = z
         gender: z.enum(["male", "female"], {
             message: "Please select a gender",
         }),
-        profession: z.string().optional(),
+        profession: z.string().min(1, "Please select your profession"),
         professionOther: z.string().max(100).optional(),
         password: passwordSchema,
         confirmPassword: z.string().min(1, "Please confirm your password"),
         termsAccepted: z.boolean().refine((val) => val === true, {
             message: "You must accept the Terms and Conditions to sign up",
         }),
+    })
+    .refine((data) => data.profession !== "Other" || !!data.professionOther?.trim(), {
+        message: "Please specify your profession",
+        path: ["professionOther"],
     })
     .refine((data) => data.password === data.confirmPassword, {
         message: "Passwords do not match",
