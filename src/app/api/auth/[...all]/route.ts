@@ -29,6 +29,26 @@ function getAuthAction(pathname: string): AuthAction | null {
 
 export async function POST(req: NextRequest) {
     const action = getAuthAction(req.nextUrl.pathname);
+    // OAuth creates a provider-authenticated session before the app's
+    // email OTP challenge. Block other session-bearing Better Auth endpoints
+    // until the signed OTP-completion cookie is present; keep sign-out usable.
+    if (!action && !req.nextUrl.pathname.endsWith("/sign-out")) {
+        const session = await auth.api.getSession({ headers: req.headers });
+        if (session?.session?.id && session.session.expiresAt) {
+            const { LOGIN_OTP_COOKIE, verifyLoginOtpCookie } = await import("@/lib/login-otp-cookie");
+            const verified = verifyLoginOtpCookie(
+                req.cookies.get(LOGIN_OTP_COOKIE)?.value,
+                session.session.id,
+                new Date(session.session.expiresAt)
+            );
+            if (!verified) {
+                return NextResponse.json(
+                    { code: "LOGIN_OTP_REQUIRED", message: "Complete email verification before continuing." },
+                    { status: 403, headers: { "Cache-Control": "private, no-store" } }
+                );
+            }
+        }
+    }
 
     if (action === "sign-in") {
         const limited = await rateLimit(req, RATE_LIMITS.authSignIn, "auth-signin");
