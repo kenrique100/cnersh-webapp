@@ -1,4 +1,4 @@
-import { Img, Section, Text } from "@react-email/components";
+import { Button, Img, Section, Text } from "@react-email/components";
 import * as React from "react";
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "https://cameroon-national-ethics-com.net";
@@ -18,7 +18,7 @@ export function EmailBrandFooter({ appName = "CNERSH", unsubscribeUrl }: { appNa
   return (
     <Section style={{ textAlign: "center", paddingTop: "18px" }}>
       <Text style={{ color: "#8898aa", fontSize: "12px", margin: "0 0 8px" }}>© {new Date().getFullYear()} {appName}. All rights reserved.</Text>
-      {unsubscribeUrl ? <Text style={{ fontSize: "12px", margin: 0 }}><a href={unsubscribeUrl} style={{ color: "#475569", textDecoration: "underline" }}>Unsubscribe from optional emails</a></Text> : <Text style={{ color: "#8898aa", fontSize: "11px", margin: 0 }}>This is an essential account or security message. It cannot be unsubscribed from.</Text>}
+      {unsubscribeUrl ? <Text style={{ fontSize: "12px", margin: 0 }}><Button href={unsubscribeUrl} style={{ display: "inline-block", backgroundColor: "#eef2ff", color: "#334155", border: "1px solid #cbd5e1", borderRadius: "6px", padding: "9px 16px", fontSize: "12px", textDecoration: "none" }}>Unsubscribe from optional emails</Button></Text> : <Text style={{ color: "#8898aa", fontSize: "11px", margin: 0 }}>This is an essential account or security message. It cannot be unsubscribed from.</Text>}
     </Section>
   );
 }
