@@ -66,6 +66,7 @@ describe("TwoFactorVerification", () => {
     window.localStorage.setItem("cnersh-otp-cooldown-until", String(Date.now() + 4 * 60 * 60 * 1000));
     render(<TwoFactorVerification />);
     expect(mockSendOtp).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem("cnersh-otp-cooldown-until")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Resend Code" })).toBeDisabled();
     expect(screen.getByText(/04:00:/)).toBeInTheDocument();
   });
