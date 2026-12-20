@@ -164,8 +164,9 @@ describe("auth config", () => {
 
         it("sets a five-hour resend lock and emails the OTP immediately", async () => {
             const options = mockTwoFactor.mock.calls[0][0] as {
-                otpOptions: { sendOTP: (args: { user: { id: string; email: string; name: string }; otp: string }) => Promise<void> };
+                otpOptions: { period: number; sendOTP: (args: { user: { id: string; email: string; name: string }; otp: string }) => Promise<void> };
             };
+            expect(options.otpOptions.period).toBe(5 * 60);
             await options.otpOptions.sendOTP({ user: { id: "user-1", email: "user@example.com", name: "Ada" }, otp: "123456" });
             expect(redis.setnx).toHaveBeenCalledWith("auth:otp:send:user-1", "1", 5 * 60 * 60);
             expect(redis.set).toHaveBeenCalledWith("auth:otp:proof:user-1", "hashed-proof", 5 * 60 * 60);
@@ -175,7 +176,7 @@ describe("auth config", () => {
         it("rejects a resend while the five-hour lock is active", async () => {
             (redis.setnx as jest.Mock).mockResolvedValueOnce(false);
             const options = mockTwoFactor.mock.calls[0][0] as {
-                otpOptions: { sendOTP: (args: { user: { id: string; email: string; name: string }; otp: string }) => Promise<void> };
+                otpOptions: { period: number; sendOTP: (args: { user: { id: string; email: string; name: string }; otp: string }) => Promise<void> };
             };
             await expect(options.otpOptions.sendOTP({ user: { id: "user-1", email: "user@example.com", name: "Ada" }, otp: "123456" }))
                 .rejects.toThrow("Please wait 5 hours before requesting another.");
