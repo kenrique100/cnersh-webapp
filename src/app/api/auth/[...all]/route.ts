@@ -67,11 +67,11 @@ export async function POST(req: NextRequest) {
         if (limited) return limited;
     }
     if (action === "two-factor-send") {
-        const limited = await rateLimit(req, { windowMs: 60_000, maxRequests: 3 }, "auth-2fa-send");
+        const limited = await rateLimit(req, { windowMs: 5 * 60 * 60 * 1000, maxRequests: 1 }, "auth-2fa-send");
         if (limited) return limited;
     }
     if (action === "two-factor-verify") {
-        const limited = await rateLimit(req, { windowMs: 60_000, maxRequests: 10 }, "auth-2fa-verify");
+        const limited = await rateLimit(req, { windowMs: 5 * 60 * 60 * 1000, maxRequests: 3 }, "auth-2fa-verify");
         if (limited) return limited;
     }
 
