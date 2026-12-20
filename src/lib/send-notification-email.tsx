@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { canReceiveOptionalEmail, getUnsubscribeUrl } from "@/lib/email-preferences";
 import NotificationEmail, {
     type CommunityActivityEmailPayload,
 } from "@/emails/notification-email";
@@ -35,6 +36,10 @@ export async function sendNotificationEmail({
                                                 communityActivity,
                                             }: SendNotificationEmailProps) {
     try {
+        if (!(await canReceiveOptionalEmail(to))) {
+            console.info(JSON.stringify({ event: "email.optional.skipped", category: "notification", reason: "recipient_unsubscribed" }));
+            return;
+        }
         if (!process.env.RESEND_API_KEY) {
             console.warn(
                 "Resend API key not configured. Set RESEND_API_KEY environment variable to enable email notifications."
@@ -58,10 +63,11 @@ export async function sendNotificationEmail({
                     notificationType={notificationType}
                     actionUrl={fullActionUrl}
                     communityActivity={communityActivity}
+                    unsubscribeUrl={getUnsubscribeUrl(to)}
                 />
             ),
         });
     } catch (error) {
-        console.error("Error sending notification email:", error);
+        console.error(JSON.stringify({ event: "email.notification.failed", provider: "resend", errorClass: error instanceof Error ? error.name : "UnknownError" }));
     }
 }
