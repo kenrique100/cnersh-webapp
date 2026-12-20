@@ -39,7 +39,8 @@ export default function ProtocolRenewalReminder({
                 {`Action required: your protocol "${protocolTitle}" expires on ${expiresLabel}.`}
             </Preview>
             <Body style={{ ...main, backgroundImage: "linear-gradient(rgba(248,250,252,.78), rgba(248,250,252,.78)), url(" + (process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "https://cameroon-national-ethics-com.net") + "/background.png)", backgroundSize: "cover", backgroundPosition: "center" }}>
-                <Container style={container}>\n                    <EmailBrandHeader />
+                <Container style={container}>
+                    <EmailBrandHeader />
                     <Heading style={heading}>Protocol Renewal Reminder</Heading>
 
                     <Text style={paragraph}>Dear {ownerName},</Text>
