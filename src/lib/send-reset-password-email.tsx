@@ -4,16 +4,6 @@ import { Resend } from "resend";
 const DEFAULT_EMAIL_FROM = "CNERSH <info@cameroon-national-ethics-com.net>";
 const isProd = process.env.NODE_ENV === "production";
 
-/**
- * Removes a known secret (e.g. a password reset URL containing a token)
- * from any text before it is written to logs. Applied to error messages,
- * stacks, and SDK-returned error text.
- */
-function redact(text: string, secret: string): string {
-    if (!text || !secret) return text;
-    return text.split(secret).join("[REDACTED_URL]");
-}
-
 let resend: Resend | null = null;
 function getResend() {
     if (!resend) {
@@ -65,10 +55,7 @@ export const sendResetPasswordEmail = async ({
 
         if (response.error) {
             // Resend may echo parts of the request back; scrub the reset URL.
-            const safeResendError = redact(
-                response.error.message ?? "unknown error",
-                url
-            );
+
             console.error(JSON.stringify({ event: "email.password_reset.dispatch_failed", provider: "resend", reason: "provider_rejected" }));
             throw new Error("Failed to send email");
         }
@@ -76,12 +63,7 @@ export const sendResetPasswordEmail = async ({
         if (!isProd) console.info(JSON.stringify({ event: "email.password_reset.dispatch_succeeded", provider: "resend", providerMessageId: response.data?.id, durationMs: Date.now() - startedAt }));
         return response;
     } catch (error) {
-        // Never log a message that can contain the reset token.
-        const rawMessage =
-            error instanceof Error ? error.message : "Unknown error";
-        const safeMessage = redact(rawMessage, url);
         console.error(JSON.stringify({ event: "email.password_reset.dispatch_failed", provider: "resend", errorClass: error instanceof Error ? error.name : "UnknownError" }));
-
         throw error;
     }
 };
