@@ -164,7 +164,7 @@ export default function TwoFactorVerification() {
                 {verifying ? "Verifying…" : "Enter the code above"}
               </div>
               <div className="mt-5 text-center text-[12px] text-[#777]">
-                {cooldown > 0 ? `You can request another code in ${formatCooldown()}.` : "Didn't receive the code?"}
+                {lockedOut ? `Verification is locked. Try again in ${formatCooldown()}.` : cooldown > 0 ? `You can request another code in ${formatCooldown()}.` : "Didn't receive the code?"}
               </div>
               <button
                 type="button"
