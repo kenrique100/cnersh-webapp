@@ -78,7 +78,7 @@ export function SignInForm() {
                         const result = ctx.data as { twoFactorRedirect?: boolean };
                         if (result.twoFactorRedirect) { router.push(`/two-factor?next=${encodeURIComponent(nextPath)}`); return; }
                         toast.success("Signed in successfully");
-                        router.push("/dashboard");
+                        router.push(nextPath);
                     },
                     onError: (ctx) => {
                         const msg = ctx.error?.message ?? "Sign in failed";

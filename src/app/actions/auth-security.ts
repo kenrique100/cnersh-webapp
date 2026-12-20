@@ -1,7 +1,7 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
-import { randomUUID, timingSafeEqual } from "crypto";
+import { timingSafeEqual } from "crypto";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
@@ -14,8 +14,6 @@ export async function markLoginOtpVerified(otpCode: string): Promise<{ success: 
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.session?.id || !session.session.expiresAt) throw new Error("A completed authentication session is required.");
   if (!/^\d{6}$/.test(otpCode)) throw new Error("Enter the six-digit verification code.");
-  const attempt = await redis.slidingWindow("auth:otp:proof-attempt:" + session.user.id, Date.now(), 60_000, 5, randomUUID());
-  if (!attempt.allowed) throw new Error("Too many verification attempts. Please request a new code later.");
   const proofKey = "auth:otp:proof:" + session.user.id;
   const storedProof = await redis.get(proofKey);
   if (!storedProof) throw new Error("The verification code has expired. Please request a new one.");

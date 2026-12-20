@@ -75,6 +75,7 @@ describe("SignInForm", () => {
 
         expect(await screen.findByText("Email address is required")).toBeInTheDocument();
         expect(screen.getByText("Password is required")).toBeInTheDocument();
+        expect(mockSignInEmail).not.toHaveBeenCalled();
     });
 
     it("toggles password visibility when the eye icon is clicked", () => {
