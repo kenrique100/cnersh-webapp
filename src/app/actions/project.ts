@@ -1482,6 +1482,20 @@ export async function getProjectReviewAssignments(projectId: string) {
         throw new Error("Forbidden: Excluded reviewers cannot access review assignments");
     }
 
+    if (user.role !== "superadmin") {
+        const assigned = await db.reviewAssignment.findFirst({
+            where: {
+                projectId: validProjectId,
+                reviewerId: session.user.id,
+                status: { in: ["PENDING_COI", "ACTIVE", "COMPLETED"] },
+            },
+            select: { id: true },
+        });
+        if (!assigned) {
+            throw new Error("Forbidden: Only the assigned reviewer can access review assignments");
+        }
+    }
+
     return db.reviewAssignment.findMany({
         where: { projectId: validProjectId },
         include: {
