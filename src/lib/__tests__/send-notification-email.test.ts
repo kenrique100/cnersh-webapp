@@ -7,6 +7,7 @@ jest.mock('resend', () => ({
     Resend: mockSendEmail_ResendConstructor,
 }));
 
+jest.mock('@/lib/db', () => ({ db: { user: { findUnique: jest.fn().mockResolvedValue({ optionalEmailsEnabled: true }) } } }));
 jest.mock('@/emails/notification-email', () => ({
     default: () => null,
 }));
@@ -21,6 +22,7 @@ describe('sendNotificationEmail', () => {
             ...originalEnv,
             RESEND_API_KEY: 'test-resend-key',
             NEXT_PUBLIC_APP_URL: 'https://app.example.com',
+            EMAIL_PREFERENCES_SECRET: 'test-email-preferences-secret',
         };
         delete process.env.EMAIL_FROM;
         delete process.env.BETTER_AUTH_URL;
