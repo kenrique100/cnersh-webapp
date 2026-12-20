@@ -218,8 +218,18 @@ jest.mock('@/components/post-card', () => ({
 }));
 
 jest.mock('@/components/reactions-picker', () => ({
-    ReactionsPicker: ({ onReact, postId }: { onReact: (pid: string, r: string) => void; postId: string }) => (
-        <button data-testid="like-btn" onClick={() => onReact(postId, 'Like')}>Like</button>
+    ReactionsPicker: ({ onReact, onCountClick, postId, initialCount }: {
+        onReact: (pid: string, r: string) => void;
+        onCountClick?: () => void;
+        postId: string;
+        initialCount?: number;
+    }) => (
+        <div>
+            <button data-testid="like-btn" onClick={() => onReact(postId, 'Like')}>Like</button>
+            {Boolean(initialCount) && (
+                <button data-testid="like-count" onClick={onCountClick}>{initialCount} likes</button>
+            )}
+        </div>
     ),
 }));
 jest.mock('@/lib/utils', () => ({
@@ -275,7 +285,8 @@ function setup(props: Partial<typeof defaultProps> = {}) {
 }
 
 async function openComments(user: ReturnType<typeof userEvent.setup>) {
-    await user.click(screen.getByTestId('comment-count'));
+    // FeedClient renders the comment action as an accessible count-labelled button.
+    await user.click(screen.getByRole('button', { name: /^comment, \d+ comments$/i }));
     await waitFor(() => expect(screen.getByTestId('comments-section')).toBeInTheDocument());
 }
 

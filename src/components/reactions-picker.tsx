@@ -20,6 +20,7 @@ export interface ReactionsPickerProps {
     initialReaction?: string | null;
     initialCount?: number;
     onReact?: (postId: string, reactionType: string | null) => void;
+    onCountClick?: () => void;
     className?: string;
     compact?: boolean;
 }
@@ -29,6 +30,7 @@ export function ReactionsPicker({
                                     initialReaction,
                                     initialCount = 0,
                                     onReact,
+                                    onCountClick,
                                     className,
                                     compact = false,
                                 }: ReactionsPickerProps) {
@@ -145,26 +147,38 @@ export function ReactionsPicker({
                 </div>
             )}
 
-            <button
-                type="button"
-                onClick={handleMainClick}
-                aria-pressed={isActive}
-                className={cn(
-                    "flex min-w-0 items-center justify-center gap-1 px-1 py-2 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer",
-                    isActive
-                        ? "bg-transparent"
-                        : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
+            <div className="inline-flex min-w-0 items-center gap-1">
+                <button
+                    type="button"
+                    onClick={handleMainClick}
+                    aria-pressed={isActive}
+                    className={cn(
+                        "flex min-w-0 items-center justify-center gap-1 px-1 py-2 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer",
+                        isActive
+                            ? "bg-transparent"
+                            : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
+                    )}
+                    style={isActive ? { color: REACTION_COLORS[selectedReaction] } : undefined}
+                >
+                    {isActive ? (
+                        <ReactionIcon type={selectedReaction} size={18} />
+                    ) : (
+                        <ThumbsUp className="h-4 w-4" />
+                    )}
+                    {!compact && <span>{isActive ? selectedReaction : "Like"}</span>}
+                </button>
+                {count > 0 && (
+                    <button
+                        type="button"
+                        onClick={onCountClick}
+                        aria-label={count + " reactions"}
+                        title="View reactions"
+                        className="rounded px-1 py-1 text-xs font-normal text-gray-500 hover:text-blue-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                    >
+                        {count}
+                    </button>
                 )}
-                style={isActive ? { color: REACTION_COLORS[selectedReaction] } : undefined}
-            >
-                {isActive ? (
-                    <ReactionIcon type={selectedReaction} size={18} />
-                ) : (
-                    <ThumbsUp className="h-4 w-4" />
-                )}
-                {!compact && <span>{isActive ? selectedReaction : "Like"}</span>}
-                {count > 0 && <span className="text-xs text-gray-500 ml-1 font-normal">{count}</span>}
-            </button>
+            </div>
         </div>
     );
 }
