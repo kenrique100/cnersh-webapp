@@ -953,6 +953,7 @@ export async function resubmitProtocol(projectId: string) {
                 },
             });
 
+            let assignedReviewerId: string | null = null;
             if (sticky) {
                 // Sticky reviewer: reactivate the same reviewer.
                 // No new COI declaration needed - the reviewer already cleared it.
@@ -960,6 +961,7 @@ export async function resubmitProtocol(projectId: string) {
                     where: { id: sticky.id },
                     data: { status: "ACTIVE", reassignedAt: null },
                 });
+                assignedReviewerId = sticky.reviewerId;
             } else {
                 // No reviewer was ever assigned. Pick one now.
                 const assigned = await selectReviewerForProtocol({
@@ -974,8 +976,13 @@ export async function resubmitProtocol(projectId: string) {
                             status: "PENDING_COI",
                         },
                     });
+                    assignedReviewerId = assigned.id;
                 }
             }
+            await tx.project.update({
+                where: { id: validProjectId },
+                data: { assignedToId: assignedReviewerId },
+            });
 
             return tx.project.findUniqueOrThrow({
                 where: { id: validProjectId },
@@ -1645,6 +1652,7 @@ export async function renewProtocol(
                     status: nextStatus,
                     expiresAt: null,
                     reminderSentAt: null,
+                    assignedToId: sticky?.reviewerId ?? null,
                 },
             });
             if (claimed.count !== 1) {
@@ -1668,6 +1676,10 @@ export async function renewProtocol(
                             reviewerId: assigned.id,
                             status: "PENDING_COI",
                         },
+                    });
+                    await tx.project.update({
+                        where: { id: validProjectId },
+                        data: { assignedToId: assigned.id },
                     });
                 }
             }
