@@ -41,6 +41,7 @@ export const NotificationEmail = ({
                                       actionUrl,
                                       appName = "National Ethics Committee for Health Research on Humans",
                                       communityActivity,
+                                      unsubscribeUrl,
                                   }: NotificationEmailProps) => (
     <Html>
         <Head />
