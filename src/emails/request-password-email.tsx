@@ -82,9 +82,6 @@ export const RequestPasswordEmail = ({
                         This password reset link will expire in 1 hour.
                     </Text>
 
-                    <Text className="text-[#8898aa] text-[12px] text-center mt-2">
-                        © {new Date().getFullYear()} {appName}. All rights reserved.
-                    </Text>
                             <EmailBrandFooter appName={appName} />
         </Container>
             </Body>
