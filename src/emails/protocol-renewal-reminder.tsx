@@ -72,10 +72,6 @@ export default function ProtocolRenewalReminder({
 
                     <Hr style={hr} />
 
-                    <Text style={footer}>
-                        CNERSH &mdash; Commité National d&apos;Éthique de la Recherche pour la
-                        Santé Humaine
-                    </Text>
                             <EmailBrandFooter />
         </Container>
             </Body>
@@ -148,9 +144,3 @@ const hr: React.CSSProperties = {
     margin: "24px 0",
 };
 
-const footer: React.CSSProperties = {
-    fontSize: "12px",
-    color: "#9ca3af",
-    textAlign: "center",
-    margin: 0,
-};
