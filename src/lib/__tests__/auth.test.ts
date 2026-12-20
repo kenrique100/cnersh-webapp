@@ -101,6 +101,11 @@ beforeAll(async () => {
 });
 
 describe("auth config", () => {
+    beforeEach(() => {
+        (sendOTPEmail as jest.Mock).mockClear();
+        (redis.setnx as jest.Mock).mockClear();
+        (redis.set as jest.Mock).mockClear();
+    });
     it("is registered exactly once with betterAuth", () => {
         expect(mockBetterAuth).toHaveBeenCalledTimes(1);
     });
