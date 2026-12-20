@@ -102,10 +102,7 @@ describe('sendVerificationEmail', () => {
         ).rejects.toThrow('Failed to send email');
 
         // The implementation redacts the URL from the error message
-        expect(consoleError).toHaveBeenCalledWith(
-            '[sendVerificationEmail] Resend API error:',
-            'provider-failed'
-        );
+        expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('"event":"email.account_verification.dispatch_failed"'));
         consoleError.mockRestore();
     });
 
@@ -146,21 +143,9 @@ describe('sendVerificationEmail', () => {
             sendVerificationEmail({ to: 'user@example.com', verificationUrl: 'https://app.example.com/verify', userName: 'Ada' }),
         ).rejects.toThrow('smtp-down');
 
-        // Check that the generic failure log was called
-        expect(consoleError).toHaveBeenCalledWith(
-            '[sendVerificationEmail] failed:',
-            'smtp-down'
-        );
-
-        // Check that the detailed error log was called with redacted content
-        expect(consoleError).toHaveBeenCalledWith(
-            'Error details:',
-            expect.objectContaining({
-                message: 'smtp-down',
-                to: 'user@example.com',
-                userName: 'Ada'
-            })
-        );
+        expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('"event":"email.account_verification.dispatch_failed"'));
+        expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('"errorClass":"Error"'));
+        expect(consoleError).not.toHaveBeenCalledWith(expect.stringContaining('user@example.com'));
         consoleError.mockRestore();
     });
 });
