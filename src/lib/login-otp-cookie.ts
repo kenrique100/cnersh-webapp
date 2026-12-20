@@ -4,6 +4,11 @@ import { createHmac, timingSafeEqual } from "crypto";
 
 export const LOGIN_OTP_COOKIE = "cn_login_otp_verified";
 
+export function hashLoginOtpProof(userId: string, otp: string, secret = process.env.BETTER_AUTH_SECRET): string {
+  if (!secret) throw new Error("BETTER_AUTH_SECRET must be configured");
+  return createHmac("sha256", secret).update(userId + ":" + otp).digest("hex");
+}
+
 function signature(payload: string, secret: string): Buffer {
   return createHmac("sha256", secret).update(payload).digest();
 }

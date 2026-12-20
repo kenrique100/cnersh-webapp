@@ -1,16 +1,28 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
+import { randomUUID, timingSafeEqual } from "crypto";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { verifiedAuthSession, getDashboardPath } from "@/lib/auth-utils";
-import { LOGIN_OTP_COOKIE, signLoginOtpCookie } from "@/lib/login-otp-cookie";
+import { LOGIN_OTP_COOKIE, signLoginOtpCookie, hashLoginOtpProof } from "@/lib/login-otp-cookie";
+import { redis } from "@/lib/redis";
 import { PROFESSIONS } from "@/lib/user-display";
 
-export async function markLoginOtpVerified(): Promise<{ success: true; dashboardPath: string }> {
+export async function markLoginOtpVerified(otpCode: string): Promise<{ success: true; dashboardPath: string }> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.session?.id || !session.session.expiresAt) throw new Error("A completed authentication session is required.");
+  if (!/^\d{6}$/.test(otpCode)) throw new Error("Enter the six-digit verification code.");
+  const attempt = await redis.slidingWindow("auth:otp:proof-attempt:" + session.user.id, Date.now(), 60_000, 5, randomUUID());
+  if (!attempt.allowed) throw new Error("Too many verification attempts. Please request a new code later.");
+  const proofKey = "auth:otp:proof:" + session.user.id;
+  const storedProof = await redis.get(proofKey);
+  if (!storedProof) throw new Error("The verification code has expired. Please request a new one.");
+  const expectedProof = Buffer.from(hashLoginOtpProof(session.user.id, otpCode), "hex");
+  const actualProof = Buffer.from(storedProof, "hex");
+  if (actualProof.length !== expectedProof.length || !timingSafeEqual(actualProof, expectedProof)) throw new Error("The verification code is invalid or expired.");
+  if (!(await redis.compareAndDelete(proofKey, storedProof))) throw new Error("The verification code has already been used. Please request a new one.");
   const expiresAt = new Date(session.session.expiresAt);
   const maxAge = Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000));
   if (!maxAge) throw new Error("The authentication session has expired. Please sign in again.");

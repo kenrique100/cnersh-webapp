@@ -8,6 +8,7 @@ import { ac, roles } from "./permissions";
 import { admin, twoFactor } from "better-auth/plugins";
 import { sendOTPEmail } from "@/lib/send-otp-email";
 import { redis } from "@/lib/redis";
+import { hashLoginOtpProof } from "@/lib/login-otp-cookie";
 import { authSecondaryStorage } from "./auth-redis-storage";
 
 const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
@@ -154,6 +155,7 @@ export const auth = betterAuth({
         async sendOTP({ user, otp }) {
           const allowed = await redis.setnx("auth:otp:send:" + user.id, "1", 60);
           if (!allowed) throw new Error("A verification code was recently sent. Please wait 60 seconds before requesting another.");
+          await redis.set("auth:otp:proof:" + user.id, hashLoginOtpProof(user.id, otp), 60);
           await sendOTPEmail({ to: user.email, otpCode: otp, userName: user.name ?? undefined, expiresInMinutes: 1 });
         },
       },

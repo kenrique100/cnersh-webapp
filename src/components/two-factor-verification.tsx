@@ -48,7 +48,7 @@ export default function TwoFactorVerification() {
     try {
       const result = await authClient.twoFactor.verifyOtp({ code, trustDevice: false });
       if (result.error) throw new Error(result.error.message || "The verification code is invalid or expired.");
-      const verification = await markLoginOtpVerified();
+      const verification = await markLoginOtpVerified(code);
       toast.success("Your identity has been verified.");
       router.replace(nextPath === "/google-onboarding" ? nextPath : verification.dashboardPath);
       router.refresh();
