@@ -1071,11 +1071,14 @@ export async function getAdminUsers() {
 
     const loads = await getReviewerLoads({ reviewerIds: admins.map((a) => a.id) });
 
-    return admins.map((admin) => ({
-        ...admin,
-        isAvailable: true,
-        activeAssignmentCount: loads.get(admin.id) ?? 0,
-    }));
+    return admins
+        .map((admin) => ({
+            ...admin,
+            isAvailable: true,
+            activeAssignmentCount: loads.get(admin.id) ?? 0,
+        }))
+        // Put the least-loaded eligible reviewer first in the superadmin UI.
+        .sort((a, b) => a.activeAssignmentCount - b.activeAssignmentCount);
 }
 
 export async function assignProjectReviewer(projectId: string, adminId: string) {
