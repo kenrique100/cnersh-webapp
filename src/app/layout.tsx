@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import CookieConsentBanner from "@/components/cookie-consent-banner";
 import Script from "next/script";
+import { headers } from "next/headers";
 import { getLocaleFromCookie } from "@/lib/locale";
 
 export const metadata: Metadata = {
@@ -28,6 +29,7 @@ export default async function RootLayout({
                                              children,
                                          }: Readonly<{ children: React.ReactNode }>) {
     const locale = await getLocaleFromCookie();
+    const nonce = (await headers()).get("x-nonce") ?? undefined;
     return (
         <html lang={locale} className="antialiased" suppressHydrationWarning>
         <body>
@@ -57,11 +59,13 @@ export default async function RootLayout({
             }}
         />
         <Script
+            nonce={nonce}
             id="google-translate-init"
             src="/google-translate-init.js"
             strategy="afterInteractive"
         />
         <Script
+            nonce={nonce}
             id="google-translate-script"
             src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"
             strategy="afterInteractive"

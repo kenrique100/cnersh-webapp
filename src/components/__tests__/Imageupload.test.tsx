@@ -190,6 +190,25 @@ describe("ImageUpload", () => {
         });
     });
 
+    describe("profile picture replacement", () => {
+        it("opens the device file picker when the current profile picture is clicked", async () => {
+            render(<ImageUpload variant="profile" defaultUrl="https://cdn.test/profile.jpg" />);
+            const input = screen.getByTestId("image-file-input") as HTMLInputElement;
+            const clickSpy = jest.spyOn(input, "click");
+            await userEvent.setup().click(screen.getByRole("button", { name: "Change profile picture" }));
+            expect(clickSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it("provides a visible Change photo action for desktop and mobile file selection", async () => {
+            render(<ImageUpload variant="profile" defaultUrl="https://cdn.test/profile.jpg" />);
+            const input = screen.getByTestId("image-file-input") as HTMLInputElement;
+            const clickSpy = jest.spyOn(input, "click");
+            await userEvent.setup().click(screen.getByRole("button", { name: "Change photo" }));
+            expect(clickSpy).toHaveBeenCalledTimes(1);
+            expect(input).toHaveAttribute("accept", "image/*");
+        });
+    });
+
     describe("image already set - remove", () => {
         it("shows image preview and remove button", () => {
             render(<ImageUpload defaultUrl="https://cdn.test/photo.jpg" />);

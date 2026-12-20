@@ -80,9 +80,14 @@ export const sendOTPEmail = async ({
   });
 
   if (response.error) {
-    warn(JSON.stringify({ event: "auth.otp_email.dispatch_failed", provider: "resend", reason: "provider_rejected" }));
-
-    throw new Error("Failed to send OTP email");
+    warn(JSON.stringify({
+      event: "auth.otp_email.dispatch_failed",
+      provider: "resend",
+      reason: "provider_rejected",
+      providerCode: response.error.name ?? "unknown",
+      providerMessage: response.error.message ?? "No provider message",
+    }));
+    throw new Error("Failed to send OTP email. Please try again or contact support.");
   }
 
   log(JSON.stringify({ event: "auth.otp_email.dispatch_succeeded", provider: "resend", providerMessageId: response.data?.id, durationMs: Date.now() - startedAt }));

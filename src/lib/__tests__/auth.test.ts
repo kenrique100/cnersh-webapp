@@ -99,6 +99,7 @@ describe("auth config", () => {
         (sendOTPEmail as jest.Mock).mockClear();
         (redis.setnx as jest.Mock).mockClear();
         (redis.set as jest.Mock).mockClear();
+        (redis.del as jest.Mock).mockClear();
     });
 
     it("is registered exactly once with betterAuth", () => {

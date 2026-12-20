@@ -36,11 +36,11 @@ export const auth = betterAuth({
   secondaryStorage: authSecondaryStorage,
   secret: authSecret,
   baseURL: authBaseUrl,
-  trustedOrigins: process.env.BETTER_AUTH_TRUSTED_ORIGINS
-      ? process.env.BETTER_AUTH_TRUSTED_ORIGINS.split(",")
-          .map((origin) => origin.trim())
-          .filter(Boolean)
-      : [authBaseUrl],
+  trustedOrigins: Array.from(new Set([
+    authBaseUrl,
+    process.env.NEXT_PUBLIC_APP_URL,
+    ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "").split(","),
+  ].map((origin) => origin?.trim()).filter((origin): origin is string => Boolean(origin)))),
 
   session: { expiresIn: 60 * 60 * 24, updateAge: 60 * 60 * 24, cookieCache: { enabled: true, maxAge: 60 } },
 
