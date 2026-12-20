@@ -25,6 +25,7 @@ export default function TwoFactorVerification() {
   const [verifying, setVerifying] = useState(false);
   const [sent, setSent] = useState(false);
   const [cooldown, setCooldown] = useState(0)
+  const [lockedOut, setLockedOut] = useState(false);
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
   const submitted = useRef(false);
 
@@ -42,7 +43,9 @@ export default function TwoFactorVerification() {
       else toast.success("A verification code has been sent to your email address.");
       inputs.current[0]?.focus();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to send the verification code.");
+      const message = error instanceof Error ? error.message : "Unable to send the verification code.";
+      if (/recently sent|wait 5 hours/i.test(message)) { setSent(true); setCooldown(RESEND_COOLDOWN_SECONDS); }
+      toast.error(message);
     } finally {
       setSending(false);
     }
@@ -55,7 +58,7 @@ export default function TwoFactorVerification() {
   }, []);
 
   useEffect(() => {
-    if (cooldown <= 0) return;
+    if (cooldown <= 0) { setLockedOut(false); return; }
     const timer = window.setTimeout(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
     return () => window.clearTimeout(timer);
   }, [cooldown]);
@@ -68,6 +71,7 @@ export default function TwoFactorVerification() {
       const result = await authClient.twoFactor.verifyOtp({ code: value, trustDevice: false });
       if (result.error) throw new Error(result.error.message || "The verification code is invalid or expired.");
       const verification = await markLoginOtpVerified(value);
+      if (!verification?.success) throw new Error("The verification session could not be finalized.");
       toast.success("Your identity has been verified.");
       router.replace(nextPath);
       router.refresh();
@@ -75,7 +79,9 @@ export default function TwoFactorVerification() {
       submitted.current = false;
       setDigits(Array(CODE_LENGTH).fill(""));
       inputs.current[0]?.focus();
-      toast.error(error instanceof Error ? error.message : "Verification failed. Please try again.");
+      const message = error instanceof Error ? error.message : "Verification failed. Please try again.";
+      if (/too many|attempts exceeded|rate limit|temporarily locked/i.test(message)) { setLockedOut(true); setCooldown(RESEND_COOLDOWN_SECONDS); }
+      toast.error(message);
     } finally {
       setVerifying(false);
     }
@@ -144,7 +150,7 @@ export default function TwoFactorVerification() {
                     inputMode="numeric"
                     autoComplete={index === 0 ? "one-time-code" : "off"}
                     maxLength={CODE_LENGTH}
-                    disabled={verifying || !sent}
+                    disabled={verifying || !sent || lockedOut}
                     className="h-[58px] w-[48px] rounded-lg border border-[#dedede] bg-[#f4f4f4] p-0 text-center text-[22px] font-semibold text-[#303030] shadow-none focus-visible:border-[#e4b84c] focus-visible:ring-2 focus-visible:ring-[#e4b84c]/30 sm:h-[62px] sm:w-[58px]"
                   />
                 ))}
@@ -166,7 +172,7 @@ export default function TwoFactorVerification() {
                 disabled={sending || (sent && cooldown > 0)}
                 className="mx-auto mt-2 block text-[12px] font-medium text-[#333] underline underline-offset-2 disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline"
               >
-                {sending ? "Sending…" : sent ? "Resend Code" : "Send Verification Code"}
+                {sending ? "Sending…" : "Resend Code"}
               </button>
             </>
           )}
