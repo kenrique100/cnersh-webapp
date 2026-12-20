@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { randomUUID } from "crypto";
 import { toNextJsHandler } from "better-auth/next-js";
 import { auth } from "@/lib/auth";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { validateEmailAddress } from "@/lib/email-validation";
 import { PROFESSIONS } from "@/lib/user-display";
+import { redis } from "@/lib/redis";
 
 const handlers = toNextJsHandler(auth);
 
@@ -73,6 +75,22 @@ export async function POST(req: NextRequest) {
     if (action === "two-factor-verify") {
         const limited = await rateLimit(req, { windowMs: 5 * 60 * 60 * 1000, maxRequests: 3 }, "auth-2fa-verify");
         if (limited) return limited;
+        const session = await auth.api.getSession({ headers: req.headers });
+        if (session?.user?.id) {
+            const accountLimit = await redis.slidingWindow(
+                "auth:otp:account-attempts:" + session.user.id,
+                Date.now(),
+                5 * 60 * 60 * 1000,
+                3,
+                randomUUID()
+            );
+            if (!accountLimit.allowed) {
+                return NextResponse.json(
+                    { code: "OTP_ATTEMPTS_EXCEEDED", message: "Too many verification attempts. The security lockout lasts five hours." },
+                    { status: 429, headers: { "Cache-Control": "private, no-store", "Retry-After": String(Math.max(1, Math.ceil((accountLimit.resetTime - Date.now()) / 1000))) } }
+                );
+            }
+        }
     }
 
     // Email-shape validation. Only runs for actions we've mapped above,
