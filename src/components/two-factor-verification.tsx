@@ -195,7 +195,7 @@ export default function TwoFactorVerification() {
               {verifying && <div className="mt-4 flex items-center justify-center gap-2 text-sm text-gray-500"><Spinner className="size-4" /> Verifying code…</div>}
               <p className="mt-7 text-center text-[13px] text-[#555]">
                 Want to change your email address?{" "}
-                <button type="button" onClick={async () => { await authClient.signOut(); window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY); router.replace("/sign-in"); router.refresh(); }} className="font-medium text-[#176b4d] underline underline-offset-2">Change here</button>
+                <button type="button" onClick={async () => { try { await authClient.signOut(); } finally { window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY); router.replace("/sign-in"); router.refresh(); } }} className="font-medium text-[#176b4d] underline underline-offset-2">Change here</button>
               </p>
               <p className="mt-6 text-center text-[13px] font-medium text-[#666]">
                 {verifying ? "Verifying your code…" : "Your code will be verified automatically."}
