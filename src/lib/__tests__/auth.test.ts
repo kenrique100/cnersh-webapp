@@ -164,9 +164,10 @@ describe("auth config", () => {
 
         it("sets a five-hour resend lock and emails the OTP immediately", async () => {
             const options = mockTwoFactor.mock.calls[0][0] as {
-                otpOptions: { period: number; sendOTP: (args: { user: { id: string; email: string; name: string }; otp: string }) => Promise<void> };
+                otpOptions: { period: number; allowedAttempts: number; sendOTP: (args: { user: { id: string; email: string; name: string }; otp: string }) => Promise<void> };
             };
             expect(options.otpOptions.period).toBe(5 * 60);
+            expect(options.otpOptions.allowedAttempts).toBe(3);
             await options.otpOptions.sendOTP({ user: { id: "user-1", email: "user@example.com", name: "Ada" }, otp: "123456" });
             expect(redis.setnx).toHaveBeenCalledWith("auth:otp:send:user-1", "1", 5 * 60 * 60);
             expect(redis.set).toHaveBeenCalledWith("auth:otp:proof:user-1", "hashed-proof", 5 * 60 * 60);
