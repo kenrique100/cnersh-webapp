@@ -2,13 +2,16 @@
  * @jest-environment node
  */
 
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { POST } from "@/app/api/auth/[...all]/route";
 
 const mockAuthPost = jest.fn();
 const mockAuthGet = jest.fn();
 const mockGetSession = jest.fn();
 const mockRateLimit = jest.fn();
+const mockCheckAuthLockout = jest.fn();
+const mockRecordFailedOtpAttempt = jest.fn();
+const mockClearAuthLockout = jest.fn();
 
 jest.mock("better-auth/next-js", () => ({
   toNextJsHandler: () => ({
@@ -18,7 +21,11 @@ jest.mock("better-auth/next-js", () => ({
 }));
 
 jest.mock("@/lib/auth", () => ({
-  auth: { api: { getSession: (...args: unknown[]) => mockGetSession(...args) } },
+  auth: {
+    api: {
+      getSession: (...args: unknown[]) => mockGetSession(...args),
+    },
+  },
 }));
 
 jest.mock("@/lib/rate-limit", () => ({
@@ -29,41 +36,43 @@ jest.mock("@/lib/rate-limit", () => ({
     passwordReset: {},
     verifyEmailResend: {},
   },
+  getClientIp: jest.fn().mockReturnValue("127.0.0.1"),
 }));
 
-/**
- * ✅ FIX — build a NextRequest-shaped object that works in Jest.
- *
- * `NextRequest` from `next/server` does NOT initialize its `nextUrl`
- * property in Jest's runtime (it depends on Next.js internals that don't
- * behave as expected under Jest's vm). So `new NextRequest(url, init)`
- * yields an object where `req.nextUrl === undefined`, and the route's
- *
- *     const action = getAuthAction(req.nextUrl.pathname);
- *
- * throws:
- *
- *     TypeError: Cannot read properties of undefined (reading 'pathname')
- *
- * Fix: build a genuine Web `Request` (a real Node 18+ global — available
- * because this file now runs under `@jest-environment node`) and attach
- * the single property the route reads in these code paths: `nextUrl`.
- * The route passes `req` straight through to `rateLimit` and
- * `handlers.POST`, so the object identity is preserved for assertions.
- */
+jest.mock("@/lib/auth-otp-security", () => ({
+  checkAuthLockout: (...args: unknown[]) => mockCheckAuthLockout(...args),
+  recordFailedOtpAttempt: (...args: unknown[]) => mockRecordFailedOtpAttempt(...args),
+  clearAuthLockout: (...args: unknown[]) => mockClearAuthLockout(...args),
+}));
+
 function makeNextRequest(url: string, init?: RequestInit): NextRequest {
   const req = new Request(url, init);
   (req as unknown as { nextUrl: URL }).nextUrl = new URL(url);
   return req as unknown as NextRequest;
 }
 
+function jsonResponse(payload: unknown, init: ResponseInit = {}): Response {
+  return new Response(JSON.stringify(payload), {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init.headers ?? {}),
+    },
+  });
+}
+
 describe("auth OTP rate limits", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockRateLimit.mockResolvedValue(null);
-    mockAuthPost.mockResolvedValue(NextResponse.json({ ok: true }));
-    mockAuthGet.mockResolvedValue(NextResponse.json({ ok: true }));
-    mockGetSession.mockResolvedValue({ user: { id: "user-1" } });
+    mockAuthPost.mockResolvedValue(jsonResponse({ ok: true }));
+    mockAuthGet.mockResolvedValue(jsonResponse({ ok: true }));
+    mockGetSession.mockResolvedValue({
+      user: { id: "user-1", email: "user@example.com" },
+    });
+    mockCheckAuthLockout.mockResolvedValue(false);
+    mockRecordFailedOtpAttempt.mockResolvedValue(false);
+    mockClearAuthLockout.mockResolvedValue(undefined);
   });
 
   it("limits OTP sends to one request per five-hour window", async () => {
@@ -81,10 +90,8 @@ describe("auth OTP rate limits", () => {
     expect(mockAuthPost).toHaveBeenCalledTimes(1);
   });
 
-  it("blocks verification when the five-hour IP abuse ceiling is exhausted", async () => {
-    mockRateLimit.mockResolvedValueOnce(
-        NextResponse.json({ message: "Too many requests" }, { status: 429 }),
-    );
+  it("blocks verification when the account/IP lockout is active", async () => {
+    mockCheckAuthLockout.mockResolvedValueOnce(true);
     const request = makeNextRequest(
         "https://app.example.com/api/auth/two-factor/verify-otp",
         { method: "POST", body: JSON.stringify({ code: "000000" }) },
@@ -94,17 +101,33 @@ describe("auth OTP rate limits", () => {
     expect(mockAuthPost).not.toHaveBeenCalled();
   });
 
-  it("applies the broader five-hour IP abuse ceiling to verification", async () => {
+  it("records a failed OTP attempt when verification fails", async () => {
+    mockAuthPost.mockResolvedValueOnce(
+        jsonResponse({ error: "invalid_otp" }, { status: 400 }),
+    );
     const request = makeNextRequest(
         "https://app.example.com/api/auth/two-factor/verify-otp",
         { method: "POST", body: JSON.stringify({ code: "123456" }) },
     );
     await POST(request);
-    expect(mockRateLimit).toHaveBeenCalledWith(
+    expect(mockRecordFailedOtpAttempt).toHaveBeenCalledWith(
         request,
-        { windowMs: 5 * 60 * 60 * 1000, maxRequests: 30 },
-        "auth-2fa-verify",
+        "user@example.com",
     );
-    expect(mockAuthPost).toHaveBeenCalledTimes(1);
+    expect(mockClearAuthLockout).not.toHaveBeenCalled();
+  });
+
+  it("clears the lockout when verification succeeds", async () => {
+    mockAuthPost.mockResolvedValueOnce(jsonResponse({ ok: true }));
+    const request = makeNextRequest(
+        "https://app.example.com/api/auth/two-factor/verify-otp",
+        { method: "POST", body: JSON.stringify({ code: "123456" }) },
+    );
+    await POST(request);
+    expect(mockClearAuthLockout).toHaveBeenCalledWith(
+        request,
+        "user@example.com",
+    );
+    expect(mockRecordFailedOtpAttempt).not.toHaveBeenCalled();
   });
 });

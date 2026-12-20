@@ -91,6 +91,13 @@ describe("SignInForm", () => {
         expect(passwordInput).toHaveAttribute("type", "password");
     });
 
+    // ✅ FIX: the default post-login landing page is now `/feeds`, not
+    // `/dashboard`. The component computes:
+    //   nextPath = requestedNext?.startsWith("/") && !requestedNext.startsWith("//")
+    //              ? requestedNext
+    //              : "/feeds"
+    // With no `next`/`callbackURL` search param (mockSearchParamsGet → null),
+    // nextPath resolves to "/feeds".
     it("handles successful login via email/password", async () => {
         mockSignInEmail.mockImplementation((_data, options) => {
             options.onSuccess({ data: {} });
@@ -105,7 +112,7 @@ describe("SignInForm", () => {
 
         await waitFor(() => {
             expect(mockToastSuccess).toHaveBeenCalledWith("Signed in successfully");
-            expect(mockPush).toHaveBeenCalledWith("/dashboard");
+            expect(mockPush).toHaveBeenCalledWith("/feeds");
         });
     });
 
