@@ -6,6 +6,7 @@ import Navbar from "@/components/navbar";
 import DashboardShell from "@/components/dashboard-shell";
 import React from "react";
 import UserStorageGuard from "@/components/user-storage-guard";
+import SessionExpiryGuard from "@/components/session-expiry-guard";
 
 export default async function DashboardLayout({
                                                   children,
@@ -48,6 +49,7 @@ export default async function DashboardLayout({
     return (
         <div className="w-full min-h-dvh bg-gray-50 dark:bg-gray-900">
             <UserStorageGuard userId={session.user.id} />
+            <SessionExpiryGuard expiresAt={session.session.expiresAt.toISOString()} />
             <Navbar
                 user={{
                     name: user.name,

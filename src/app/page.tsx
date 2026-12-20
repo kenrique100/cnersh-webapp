@@ -3,7 +3,7 @@ import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SearchIcon } from "lucide-react";
-import { authSession } from "@/lib/auth-utils";
+import { verifiedAuthSession } from "@/lib/auth-utils";
 import {
     getCachedPublicPosts,
     getPosts,
@@ -20,8 +20,8 @@ import FeedRightSidebar from "@/components/feed-right-sidebar";
 import ProjectTracker from "@/components/project-tracker";
 
 export default async function Home() {
-    const session = await authSession();
-    const isVerifiedSession = Boolean(session?.user?.cnershVerified);
+    const session = await verifiedAuthSession().catch(() => null);
+    const isVerifiedSession = Boolean(session);
 
     let navUser: {
         name: string | null;

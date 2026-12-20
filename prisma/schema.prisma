@@ -20,6 +20,8 @@ model User {
   emailVerified              Boolean                    @default(false)
   welcomeEmailSent           Boolean                    @default(false)
   cnershVerified             Boolean                    @default(false)
+  twoFactorEnabled            Boolean                    @default(true)
+  onboardingCompleted         Boolean                    @default(false)
   image                      String?
   gender                     Gender?
   profession                 String?
@@ -35,6 +37,7 @@ model User {
   postReadStatuses           PostReadStatus[]
   communityTopicReadStatuses CommunityTopicReadStatus[]
 
+  twoFactor               TwoFactor?
   sessions                Session[]
   accounts                Account[]
   posts                   Post[]
@@ -80,6 +83,19 @@ model Session {
 
   @@index([userId])
   @@map("session")
+}
+
+model TwoFactor {
+  id                      String   @id
+  secret                  String
+  backupCodes             String
+  userId                  String   @unique
+  verified                Boolean  @default(false)
+  failedVerificationCount Int      @default(0)
+  lockedUntil             DateTime?
+  user                    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("twoFactor")
 }
 
 model Account {

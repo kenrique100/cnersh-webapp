@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeftIcon, BuildingIcon } from "lucide-react";
-import { authSession } from "@/lib/auth-utils";
+import { verifiedAuthSession } from "@/lib/auth-utils";
 import { db } from "@/lib/db";
 import { getUnreadNotificationCount } from "@/app/actions/notification";
 import Navbar from "@/components/navbar";
@@ -9,7 +9,7 @@ import Navbar from "@/components/navbar";
 export const dynamic = "force-dynamic";
 
 export default async function ContractRexPage() {
-    const session = await authSession();
+    const session = await verifiedAuthSession().catch(() => null);
 
     let navUser = null;
     let notificationCount = 0;

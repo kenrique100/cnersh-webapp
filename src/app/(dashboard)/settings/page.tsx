@@ -52,6 +52,7 @@ export default async function SettingsPage() {
                                 name={user.name ?? ""}
                                 image={user.image ?? ""}
                                 profession={user.profession ?? ""}
+                                professionOther={user.professionOther ?? ""}
                             />
                         </CardContent>
                     </Card>

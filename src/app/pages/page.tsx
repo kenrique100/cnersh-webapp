@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileTextIcon, ExternalLinkIcon, DownloadIcon, ChevronRightIcon, ArrowLeftIcon, BuildingIcon, UsersIcon } from "lucide-react";
-import { authSession } from "@/lib/auth-utils";
+import { verifiedAuthSession } from "@/lib/auth-utils";
 import { db } from "@/lib/db";
 import { getUnreadNotificationCount } from "@/app/actions/notification";
 import Navbar from "@/components/navbar";
@@ -95,7 +95,7 @@ function PageSection({ page, depth = 0 }: { page: Page; depth?: number }) {
 }
 
 export default async function OurPagesPage() {
-    const session = await authSession();
+    const session = await verifiedAuthSession().catch(() => null);
 
     let navUser = null;
     let notificationCount = 0;

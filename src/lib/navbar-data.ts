@@ -1,4 +1,4 @@
-import { authSession } from "@/lib/auth-utils";
+import { verifiedAuthSession } from "@/lib/auth-utils";
 import { db } from "@/lib/db";
 import { getUnreadNotificationCount } from "@/app/actions/notification";
 import { getPages } from "@/app/actions/page-actions";
@@ -25,7 +25,7 @@ export async function getNavbarData() {
     try {
         pages = await getPages().catch(() => []);
 
-        const session = await authSession();
+        const session = await verifiedAuthSession().catch(() => null);
 
         if (session) {
             const [dbUser, unread] = await Promise.all([

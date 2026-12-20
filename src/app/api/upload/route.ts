@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authSession } from "@/lib/auth-utils";
+import { verifiedAuthSession } from "@/lib/auth-utils";
 import { performBasicMalwareCheck, validateMimeType } from "@/lib/file-validation";
 import { sanitizeFilename } from "@/lib/sanitize-filename";
 import { withRateLimit, RATE_LIMITS } from "@/lib/rate-limit";
@@ -17,12 +17,12 @@ export const maxDuration = 60;
 export const runtime = "nodejs";
 
 const MAX_REQUEST_BYTES = UPLOAD_POLICY.video.maxBytes + 5 * 1024 * 1024;
-const requestSessions = new WeakMap<NextRequest, ReturnType<typeof authSession>>();
+const requestSessions = new WeakMap<NextRequest, ReturnType<typeof verifiedAuthSession>>();
 
-function getRequestSession(req: NextRequest): ReturnType<typeof authSession> {
+function getRequestSession(req: NextRequest): ReturnType<typeof verifiedAuthSession> {
   const existing = requestSessions.get(req);
   if (existing) return existing;
-  const pending = authSession();
+  const pending = verifiedAuthSession();
   requestSessions.set(req, pending);
   return pending;
 }
@@ -47,12 +47,11 @@ function resolveFileType(mimeType: string): FileType {
 
 
 async function uploadHandler(req: NextRequest): Promise<NextResponse> {
-  const session = await getRequestSession(req);
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-  if (!session.user.emailVerified) {
-    return NextResponse.json({ error: "Email not verified" }, { status: 403 });
+  let session;
+  try {
+    session = await getRequestSession(req);
+  } catch {
+    return NextResponse.json({ error: "Unauthorized or email OTP verification required" }, { status: 401 });
   }
 
   if (!process.env.UPLOADTHING_TOKEN) {
@@ -203,8 +202,12 @@ async function uploadHandler(req: NextRequest): Promise<NextResponse> {
 const rateLimitedHandler = withRateLimit(uploadHandler, RATE_LIMITS.fileUpload, {
   keyPrefix: "upload",
   getUserId: async (req) => {
-    const session = await getRequestSession(req);
-    return session?.user?.id;
+    try {
+      const session = await getRequestSession(req);
+      return session.user.id;
+    } catch {
+      return undefined;
+    }
   },
 });
 
@@ -212,8 +215,12 @@ const idempotentHandler = withIdempotency(rateLimitedHandler, {
   lockTtlSeconds: 120,
   responseTtlSeconds: 86_400,
   getScope: async (req) => {
-    const session = await getRequestSession(req);
-    return session?.user?.id;
+    try {
+      const session = await getRequestSession(req);
+      return session.user.id;
+    } catch {
+      return undefined;
+    }
   },
 });
 

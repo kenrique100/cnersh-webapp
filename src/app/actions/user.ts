@@ -13,6 +13,7 @@ export async function getProfile() {
         gender: session.user.gender ?? null,
         role: session.user.role ?? null,
         profession: session.user.profession ?? null,
+        professionOther: session.user.professionOther ?? null,
         title: session.user.title ?? null,
     };
 }

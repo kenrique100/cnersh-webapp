@@ -27,6 +27,7 @@ jest.mock("better-auth/next-js", () => ({
 
 jest.mock("better-auth/plugins", () => ({
     admin: jest.fn(() => "admin-plugin"),
+    twoFactor: jest.fn(() => "two-factor-plugin"),
 }));
 
 jest.mock("@/lib/db", () => ({
@@ -125,6 +126,7 @@ describe("auth", () => {
 
         expect(config.session.expiresIn).toBe(60 * 60 * 24);
         expect(config.session.updateAge).toBe(60 * 60 * 24);
+        expect(config.session.cookieCache).toEqual({ enabled: true, maxAge: 60 });
     });
 
     it("sets emailAndPassword config correctly", async () => {
@@ -198,6 +200,8 @@ describe("auth", () => {
 
         const { admin } = await import("better-auth/plugins");
         const { nextCookies } = await import("better-auth/next-js");
+        const { twoFactor } = await import("better-auth/plugins");
+        expect(twoFactor).toHaveBeenCalledWith(expect.objectContaining({ otpOptions: expect.objectContaining({ period: 1, storeOTP: "hashed", sendOTP: expect.any(Function) }) }));
 
         expect(admin).toHaveBeenCalledWith({
             ac: { tag: "ac" },
@@ -212,6 +216,7 @@ describe("auth", () => {
         expect(nextCookies).toHaveBeenCalledTimes(1);
         expect(config.plugins).toEqual([
             "admin-plugin",
+            "two-factor-plugin",
             "next-cookies-plugin",
         ]);
     });
