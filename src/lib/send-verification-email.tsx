@@ -44,9 +44,8 @@ export const sendVerificationEmail = async ({
             throw new Error("Invalid recipient email address");
         }
 
-        if (!isProd) {
-            console.log(`Sending verification email to: ${to}`);
-        }
+        const startedAt = Date.now();
+        if (!isProd) console.info(JSON.stringify({ event: "email.account_verification.dispatch_started", provider: "resend" }));
 
         const response = await getResend().emails.send({
             from: process.env.EMAIL_FROM || DEFAULT_EMAIL_FROM,
@@ -66,18 +65,11 @@ export const sendVerificationEmail = async ({
                 response.error.message ?? "unknown error",
                 verificationUrl
             );
-            console.error(
-                "[sendVerificationEmail] Resend API error:",
-                safeResendError
-            );
+            console.error(JSON.stringify({ event: "email.account_verification.dispatch_failed", provider: "resend", reason: "provider_rejected", providerMessage: safeResendError }));
             throw new Error("Failed to send email");
         }
 
-        if (!isProd) {
-            console.log(
-                `Verification email sent successfully to ${to}. Email ID: ${response.data?.id}`
-            );
-        }
+        if (!isProd) console.info(JSON.stringify({ event: "email.account_verification.dispatch_succeeded", provider: "resend", providerMessageId: response.data?.id, durationMs: Date.now() - startedAt }));
         return response;
     } catch (error) {
         // Never log a message that can contain the verification token.
