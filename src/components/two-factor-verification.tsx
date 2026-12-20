@@ -195,9 +195,9 @@ export default function TwoFactorVerification() {
                 Want to change your email address?{" "}
                 <a href="/verify-email" className="font-medium text-[#333] underline underline-offset-2">Change here</a>
               </p>
-              <div className="mt-6 rounded-full bg-[#f39a19] px-6 py-3.5 text-center text-[15px] font-semibold text-white shadow-sm">
-                {verifying ? "Verifying…" : "Enter the code above"}
-              </div>
+              <p className="mt-6 text-center text-[13px] font-medium text-[#666]">
+                {verifying ? "Verifying your code…" : "Your code will be verified automatically."}
+              </p>
               <div className="mt-5 text-center text-[12px] text-[#777]">
                 {lockedOut ? `Verification is locked. Try again in ${formatCooldown()}.` : cooldown > 0 ? `You can request another code in ${formatCooldown()}.` : "Didn't receive the code?"}
               </div>
