@@ -33,6 +33,7 @@ jest.mock("sonner", () => ({
 
 describe("TwoFactorVerification", () => {
   beforeEach(() => {
+    window.localStorage.clear();
     jest.clearAllMocks();
     mockSendOtp.mockResolvedValue({});
     mockVerifyOtp.mockResolvedValue({});
@@ -57,6 +58,14 @@ describe("TwoFactorVerification", () => {
     expect(mockMarkVerified).toHaveBeenCalledWith("123456");
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
     expect(mockRefresh).toHaveBeenCalled();
+  });
+
+  it("restores the five-hour resend cooldown after a page reload", () => {
+    window.localStorage.setItem("cnersh-otp-cooldown-until", String(Date.now() + 4 * 60 * 60 * 1000));
+    render(<TwoFactorVerification />);
+    expect(mockSendOtp).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Resend Code" })).toBeDisabled();
+    expect(screen.getByText(/04:00:/)).toBeInTheDocument();
   });
 
   it("locks verification after the server reports too many attempts", async () => {
