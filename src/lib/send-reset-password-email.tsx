@@ -69,7 +69,7 @@ export const sendResetPasswordEmail = async ({
                 response.error.message ?? "unknown error",
                 url
             );
-            console.error(JSON.stringify({ event: "email.password_reset.dispatch_failed", provider: "resend", reason: "provider_rejected", providerMessage: safeResendError }));
+            console.error(JSON.stringify({ event: "email.password_reset.dispatch_failed", provider: "resend", reason: "provider_rejected" }));
             throw new Error("Failed to send email");
         }
 
@@ -80,7 +80,7 @@ export const sendResetPasswordEmail = async ({
         const rawMessage =
             error instanceof Error ? error.message : "Unknown error";
         const safeMessage = redact(rawMessage, url);
-        console.error(JSON.stringify({ event: "email.password_reset.dispatch_failed", provider: "resend", errorClass: error instanceof Error ? error.name : "UnknownError", message: safeMessage }));
+        console.error(JSON.stringify({ event: "email.password_reset.dispatch_failed", provider: "resend", errorClass: error instanceof Error ? error.name : "UnknownError" }));
 
         throw error;
     }
