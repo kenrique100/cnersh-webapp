@@ -618,7 +618,7 @@ export async function getAllProjects(status?: ProjectStatus) {
 
     const validStatus =
         status === undefined ? undefined : parseInput(projectStatusSchema, status);
-    return db.project.findMany({
+    const projects = await db.project.findMany({
         where: {
             deleted: false,
             ...(validStatus ? { status: validStatus } : {}),
@@ -636,9 +636,22 @@ export async function getAllProjects(status?: ProjectStatus) {
         include: {
             user: { select: { id: true, name: true, email: true, image: true } },
             statusHistory: { orderBy: { createdAt: "desc" } },
+            // Derive the current reviewer from the assignment history so older
+            // records with a missing assignedToId still render correctly.
+            reviewAssignments: {
+                where: { status: { in: ["PENDING_COI", "ACTIVE"] } },
+                select: { reviewerId: true },
+                orderBy: { createdAt: "desc" },
+                take: 1,
+            },
         },
         orderBy: { createdAt: "desc" },
     });
+
+    return projects.map(({ reviewAssignments, ...project }) => ({
+        ...project,
+        assignedToId: reviewAssignments[0]?.reviewerId ?? project.assignedToId,
+    }));
 }
 
 /**
