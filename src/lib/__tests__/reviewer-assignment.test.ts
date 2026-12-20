@@ -38,7 +38,7 @@ const mockDb = db as unknown as {
         create: jest.Mock;
         update: jest.Mock;
     };
-    project: { findUnique: jest.Mock };
+    project: { findUnique: jest.Mock; update: jest.Mock };
     auditLog: { create: jest.Mock };
 };
 
@@ -415,7 +415,10 @@ describe("autoReassignReviewer", () => {
 
     function buildTx() {
         const tx = {
-            project: { findUnique: jest.fn().mockResolvedValue(project) },
+            project: {
+            findUnique: jest.fn().mockResolvedValue(project),
+            update: jest.fn().mockResolvedValue(project),
+        },
             reviewAssignment: {
                 findFirst: jest.fn(),
                 findMany: jest.fn().mockResolvedValue([]),
@@ -489,6 +492,10 @@ describe("autoReassignReviewer", () => {
                 status: "PENDING_COI",
                 reassignedFromId: "old-reviewer",
             },
+        });
+        expect(tx.project.update).toHaveBeenCalledWith({
+            where: { id: "project-1" },
+            data: { assignedToId: "new-reviewer" },
         });
 
         expect(result.assignedReviewer?.id).toBe("new-reviewer");
