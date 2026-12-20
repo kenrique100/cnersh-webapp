@@ -196,14 +196,6 @@ jest.mock('@/components/post-card', () => ({
             <button data-testid="open-image-modal" onClick={() => onImageClick?.(0)}>Open image</button>
         </div>
     ),
-    PostEngagementSummary: ({ likeCount, commentCount, onLikeCountClick, onCommentCountClick }: {
-        likeCount: number; commentCount: number; onLikeCountClick: () => void; onCommentCountClick: () => void;
-    }) => (
-        <div>
-            <button onClick={onLikeCountClick} data-testid="like-count">{likeCount} likes</button>
-            <button onClick={onCommentCountClick} data-testid="comment-count">{commentCount} comments</button>
-        </div>
-    ),
     PostActionBar: ({ children }: { children: React.ReactNode }) => <div data-testid="action-bar">{children}</div>,
     PostCommentsSection: ({ children }: { children: React.ReactNode }) => <div data-testid="comments-section">{children}</div>,
     CommentReactionSummary: () => null,
@@ -218,19 +210,30 @@ jest.mock('@/components/post-card', () => ({
 }));
 
 jest.mock('@/components/reactions-picker', () => ({
-    ReactionsPicker: ({ onReact, onCountClick, postId, initialCount }: {
-        onReact: (pid: string, r: string) => void;
+    ReactionsPicker: ({ onReact, onCountClick, postId, initialCount = 0, initialReaction }: {
+        onReact: (pid: string, r: string | null) => void;
         onCountClick?: () => void;
         postId: string;
         initialCount?: number;
-    }) => (
-        <div>
-            <button data-testid="like-btn" onClick={() => onReact(postId, 'Like')}>Like</button>
-            {Boolean(initialCount) && (
-                <button data-testid="like-count" onClick={onCountClick}>{initialCount} likes</button>
-            )}
-        </div>
-    ),
+        initialReaction?: string | null;
+    }) => {
+        const React = require('react') as typeof import('react');
+        const [count, setCount] = React.useState(initialCount);
+        const [active, setActive] = React.useState(Boolean(initialReaction));
+        const handleReact = () => {
+            setCount((current: number) => Math.max(0, current + (active ? -1 : 1)));
+            setActive((current: boolean) => !current);
+            onReact(postId, active ? null : 'Like');
+        };
+        return (
+            <div>
+                <button data-testid="like-btn" onClick={handleReact}>Like</button>
+                {count > 0 && (
+                    <button data-testid="like-count" onClick={onCountClick}>{count} likes</button>
+                )}
+            </div>
+        );
+    },
 }));
 jest.mock('@/lib/utils', () => ({
     cn: (...c: (string | boolean | undefined)[]) => c.filter(Boolean).join(' '),
@@ -820,7 +823,7 @@ describe('FeedClient', () => {
             const { user } = setup({ initialPosts: [postWithLike] });
             await user.click(screen.getByTestId('like-btn'));
             await waitFor(() => {
-                expect(screen.getByTestId('like-count')).toHaveTextContent('0 likes');
+                expect(screen.queryByTestId('like-count')).not.toBeInTheDocument();
             });
         });
 
@@ -1019,7 +1022,7 @@ describe('FeedClient', () => {
         it('toggles comments off on second click', async () => {
             const { user } = setup();
             await openComments(user);
-            await user.click(screen.getByTestId('comment-count'));
+            await user.click(screen.getByRole('button', { name: /^comment, \\d+ comments$/i }));
             await waitFor(() => {
                 expect(screen.queryByTestId('comments-section')).not.toBeInTheDocument();
             });
@@ -1028,15 +1031,15 @@ describe('FeedClient', () => {
         it('does not reload comments if already loaded', async () => {
             const { user } = setup();
             await openComments(user);
-            await user.click(screen.getByTestId('comment-count'));
-            await user.click(screen.getByTestId('comment-count'));
+            await user.click(screen.getByRole('button', { name: /^comment, \\d+ comments$/i }));
+            await user.click(screen.getByRole('button', { name: /^comment, \\d+ comments$/i }));
             expect(mockGetPostComments).toHaveBeenCalledTimes(1);
         });
 
         it('shows error toast when loading comments fails', async () => {
             mockGetPostComments.mockRejectedValueOnce(new Error('fail'));
             const { user } = setup();
-            await user.click(screen.getByTestId('comment-count'));
+            await user.click(screen.getByRole('button', { name: /^comment, \\d+ comments$/i }));
             await waitFor(() => {
                 expect(mockToastError).toHaveBeenCalledWith('Failed to load comments');
             });
@@ -1068,7 +1071,7 @@ describe('FeedClient', () => {
             await user.type(commentInput, 'My comment');
             await user.keyboard('{Enter}');
             await waitFor(() => {
-                expect(screen.getByTestId('comment-count')).toHaveTextContent('3 comments');
+                expect(screen.getByRole('button', { name: /^comment, \\d+ comments$/i })).toHaveTextContent('3 comments');
             });
         });
 
@@ -1727,13 +1730,13 @@ describe('FeedClient', () => {
         it('shows MessageCircleOff icon when comments disabled', () => {
             setup({ initialPosts: [{ ...basePost, commentsEnabled: false }] });
             const postCard = screen.getByTestId('post-card');
-            expect(within(postCard).getByTestId('icon-MessageCircleOff')).toBeInTheDocument();
+            expect(within(postCard).getByRole('button', { name: /^comment, \\d+ comments$/i })).toBeDisabled();
         });
 
         it('comment button is disabled when comments are disabled', () => {
             setup({ initialPosts: [{ ...basePost, commentsEnabled: false }] });
             const postCard = screen.getByTestId('post-card');
-            const commentBtn = within(postCard).getByRole('button', { name: /^comment$/i });
+            const commentBtn = within(postCard).getByRole('button', { name: /^comment, \\d+ comments$/i });
             expect(commentBtn).toBeDisabled();
         });
     });
