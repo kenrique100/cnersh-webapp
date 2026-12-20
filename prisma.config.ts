@@ -1,5 +1,5 @@
-import { defineConfig } from "prisma/config";
 import "dotenv/config";
+import { defineConfig, env } from "prisma/config";
 
 export default defineConfig({
   schema: "./prisma/schema.prisma",
@@ -7,14 +7,15 @@ export default defineConfig({
   migrations: {
     path: "prisma/migrations",
     // Registering the seed here is what lets `prisma migrate reset` (npm run
-    // db:reset) leave a usable database behind. Without it the reset replays
+    // db:reset) leave a usable database behind. Without this the reset replays
     // every migration and stops, leaving no accounts to sign in with.
     seed: "tsx prisma/seed.ts",
   },
 
   datasource: {
-    // Use the direct (non-pooled) connection for migrations so Prisma
-    // doesn't time out waiting for a pooler slot.
-    url: process.env.DIRECT_URL || process.env.DATABASE_URL,
+    // Prisma CLI operations (migrations, introspection, and Studio) must use
+    // Neon's direct endpoint. Fail fast if DIRECT_URL is missing instead of
+    // silently routing schema operations through the pooled runtime endpoint.
+    url: env("DIRECT_URL"),
   },
 });
