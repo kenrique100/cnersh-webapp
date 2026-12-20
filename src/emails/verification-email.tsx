@@ -30,33 +30,7 @@ export const VerificationEmail = ({
                 <Preview>Verify your email for {appName}</Preview>
                 <Container className="mx-auto py-5 pb-12 px-4 max-w-150">
                     <EmailBrandHeader appName={appName} />
-                    {/* Professional Email Navbar - Text Based */}
-                    <Section className="mb-6">
-                        <table className="w-full">
-                            <tbody>
-                            <tr>
-                                <td className="pb-4">
-                                    <table className="w-full">
-                                        <tbody>
-                                        <tr>
-                                            <td className="text-center">
-                                                <div style={{ display: 'inline-block', background: 'linear-gradient(135deg, #5F51E8 0%, #7C6CF0 100%)', padding: '12px 24px', borderRadius: '8px' }}>
-                                                    <Text className="text-[22px] font-bold text-white m-0 tracking-wide">
-                                                        {appName}
-                                                    </Text>
-                                                </div>
-                                                <Text className="text-[14px] text-gray-500 mt-2 m-0">
-                                                    Ethics • Integrity • Community
-                                                </Text>
-                                            </td>
-                                        </tr>
-                                        </tbody>
-                                    </table>
-                                </td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </Section>
+
 
                     <Hr className="border border-solid border-gray-200 my-6" />
 
