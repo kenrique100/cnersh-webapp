@@ -198,6 +198,10 @@ export async function autoReassignReviewer(params: {
 
     const candidates = await getEligibleReviewers({ excludeUserIds: excluded, tx });
     if (candidates.length === 0) {
+        await tx.project.update({
+            where: { id: projectId },
+            data: { assignedToId: null },
+        });
         return {
             assignedReviewer: null,
             previousReviewerId: current?.reviewerId ?? null,
@@ -209,6 +213,10 @@ export async function autoReassignReviewer(params: {
     });
     const next = pickLowestLoadReviewer(candidates, loads);
     if (!next) {
+        await tx.project.update({
+            where: { id: projectId },
+            data: { assignedToId: null },
+        });
         return {
             assignedReviewer: null,
             previousReviewerId: current?.reviewerId ?? null,
@@ -222,6 +230,10 @@ export async function autoReassignReviewer(params: {
             status: "PENDING_COI",
             reassignedFromId: current?.reviewerId ?? null,
         },
+    });
+    await tx.project.update({
+        where: { id: projectId },
+        data: { assignedToId: next.id },
     });
 
     if (actorUserId) {
