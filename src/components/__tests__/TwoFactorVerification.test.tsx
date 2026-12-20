@@ -1,0 +1,78 @@
+import React from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import TwoFactorVerification from "@/components/two-factor-verification";
+
+const mockReplace = jest.fn();
+const mockRefresh = jest.fn();
+const mockSendOtp = jest.fn();
+const mockVerifyOtp = jest.fn();
+const mockMarkVerified = jest.fn();
+const mockToastSuccess = jest.fn();
+const mockToastError = jest.fn();
+
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: mockReplace, refresh: mockRefresh }),
+  useSearchParams: () => ({ get: (key: string) => key === "next" ? "/" : null }),
+}));
+jest.mock("next/image", () => ({
+  __esModule: true,
+  default: (props: Record<string, unknown>) => {
+    const { priority: _priority, ...rest } = props;
+    return <img {...rest} />;
+  },
+}));
+jest.mock("@/lib/auth-client", () => ({
+  authClient: { twoFactor: { sendOtp: (...args: unknown[]) => mockSendOtp(...args), verifyOtp: (...args: unknown[]) => mockVerifyOtp(...args) } },
+}));
+jest.mock("@/app/actions/auth-security", () => ({
+  markLoginOtpVerified: (...args: unknown[]) => mockMarkVerified(...args),
+}));
+jest.mock("sonner", () => ({
+  toast: { success: (...args: unknown[]) => mockToastSuccess(...args), error: (...args: unknown[]) => mockToastError(...args) },
+}));
+
+describe("TwoFactorVerification", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockSendOtp.mockResolvedValue({});
+    mockVerifyOtp.mockResolvedValue({});
+    mockMarkVerified.mockResolvedValue({ success: true, dashboardPath: "/feeds" });
+  });
+
+  it("automatically sends an OTP when the challenge page mounts", async () => {
+    render(<TwoFactorVerification />);
+    await waitFor(() => expect(mockSendOtp).toHaveBeenCalledTimes(1));
+    expect(screen.getByText("Verify Your Email Address")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /send verification code/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Resend Code" })).toBeDisabled();
+  });
+
+  it("automatically verifies all six digits and returns to the requested page", async () => {
+    render(<TwoFactorVerification />);
+    await waitFor(() => expect(mockSendOtp).toHaveBeenCalledTimes(1));
+    for (let index = 0; index < 6; index += 1) {
+      fireEvent.change(screen.getByLabelText(`Verification digit ${index + 1}`), { target: { value: String(index + 1) } });
+    }
+    await waitFor(() => expect(mockVerifyOtp).toHaveBeenCalledWith({ code: "123456", trustDevice: false }));
+    expect(mockMarkVerified).toHaveBeenCalledWith("123456");
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
+    expect(mockRefresh).toHaveBeenCalled();
+  });
+
+  it("locks verification after the server reports too many attempts", async () => {
+    mockVerifyOtp.mockResolvedValueOnce({ error: { message: "Too many verification attempts. The security lockout lasts five hours." } });
+    render(<TwoFactorVerification />);
+    await waitFor(() => expect(mockSendOtp).toHaveBeenCalledTimes(1));
+    for (let index = 0; index < 6; index += 1) {
+      fireEvent.change(screen.getByLabelText(`Verification digit ${index + 1}`), { target: { value: String(index + 1) } });
+    }
+    await waitFor(() => expect(screen.getByText(/Verification is locked/)).toBeInTheDocument());
+    expect(screen.getByLabelText("Verification digit 1")).toBeDisabled();
+  });
+
+  it("starts the five-hour resend cooldown after the initial email is sent", async () => {
+    render(<TwoFactorVerification />);
+    await waitFor(() => expect(screen.getByText(/05:00:00/)).toBeInTheDocument());
+    expect(screen.getByRole("button", { name: "Resend Code" })).toBeDisabled();
+  });
+});
