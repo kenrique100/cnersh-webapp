@@ -78,10 +78,18 @@ export default function TwoFactorVerification() {
   useEffect(() => {
     if (cooldown <= 0) {
       setLockedOut(false);
-      window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY);
       return;
     }
-    const timer = window.setTimeout(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
+    const timer = window.setTimeout(() => {
+      setCooldown((value) => {
+        if (value <= 1) {
+          window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY);
+          setLockedOut(false);
+          return 0;
+        }
+        return value - 1;
+      });
+    }, 1000);
     return () => window.clearTimeout(timer);
   }, [cooldown]);
 
