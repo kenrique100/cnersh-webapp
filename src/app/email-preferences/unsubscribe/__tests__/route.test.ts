@@ -1,3 +1,5 @@
+import { NextRequest } from "next/server";
+
 jest.mock("@/lib/db", () => ({
   db: { user: { updateMany: jest.fn() } },
 }));
