@@ -377,10 +377,10 @@ describe('authIsNotRequired', () => {
         expect(mockRedirect).toHaveBeenCalledWith('/dashboard');
     });
 
-    it('does not redirect when session user is unverified', async () => {
+    it('redirects authenticated but unverified users to email verification', async () => {
         mockGetSession.mockResolvedValueOnce({ session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'user-1', role: 'user', emailVerified: false } });
 
-        await expect(authIsNotRequired()).resolves.toBeUndefined();
-        expect(mockRedirect).not.toHaveBeenCalled();
+        await expect(authIsNotRequired()).rejects.toThrow('NEXT_REDIRECT:/verify-email');
+        expect(mockRedirect).toHaveBeenCalledWith('/verify-email');
     });
 });
