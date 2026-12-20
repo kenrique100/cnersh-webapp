@@ -11,6 +11,7 @@ import {
     Text,
 } from "@react-email/components";
 import * as React from "react";
+import { EmailBrandHeader, EmailBrandFooter } from "@/emails/email-branding";
 
 export interface ProtocolRenewalReminderProps {
     ownerName: string;
@@ -38,7 +39,7 @@ export default function ProtocolRenewalReminder({
                 {`Action required: your protocol "${protocolTitle}" expires on ${expiresLabel}.`}
             </Preview>
             <Body style={main}>
-                <Container style={container}>
+                <Container style={container}>\n                    <EmailBrandHeader />
                     <Heading style={heading}>Protocol Renewal Reminder</Heading>
 
                     <Text style={paragraph}>Dear {ownerName},</Text>
