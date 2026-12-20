@@ -19,6 +19,7 @@ model User {
   updatedAt                  DateTime                   @updatedAt
   emailVerified              Boolean                    @default(false)
   welcomeEmailSent           Boolean                    @default(false)
+  optionalEmailsEnabled      Boolean                    @default(true)
   cnershVerified             Boolean                    @default(false)
   twoFactorEnabled            Boolean                    @default(true)
   onboardingCompleted         Boolean                    @default(false)

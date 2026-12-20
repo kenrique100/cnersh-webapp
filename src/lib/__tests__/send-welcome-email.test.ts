@@ -7,6 +7,7 @@ jest.mock('resend', () => ({
     Resend: mockResendConstructor,
 }));
 
+jest.mock('@/lib/db', () => ({ db: { user: { findUnique: jest.fn().mockResolvedValue({ optionalEmailsEnabled: true }) } } }));
 jest.mock('@/emails/welcome-email', () => ({
     default: () => null,
 }));
@@ -17,7 +18,7 @@ describe('sendWelcomeEmail', () => {
     beforeEach(() => {
         jest.resetModules();
         jest.clearAllMocks();
-        process.env = { ...originalEnv, RESEND_API_KEY: 'test-resend-key' };
+        process.env = { ...originalEnv, RESEND_API_KEY: 'test-resend-key', NEXT_PUBLIC_APP_URL: 'https://app.example.com', EMAIL_PREFERENCES_SECRET: 'test-email-preferences-secret' };
         delete process.env.EMAIL_FROM;
 
         // Suppress console output during tests
@@ -45,6 +46,14 @@ describe('sendWelcomeEmail', () => {
         await expect(
             sendWelcomeEmail({ to: 'user@example.com', userName: 'Ada' }),
         ).rejects.toThrow('RESEND_API_KEY environment variable is not set.');
+    });
+
+    it('does not send a welcome email after the recipient unsubscribes', async () => {
+        const { db } = await import('@/lib/db');
+        (db.user.findUnique as jest.Mock).mockResolvedValueOnce({ optionalEmailsEnabled: false });
+        const { sendWelcomeEmail } = await import('@/lib/send-welcome-email');
+        await expect(sendWelcomeEmail({ to: 'user@example.com', userName: 'Ada' })).resolves.toBeUndefined();
+        expect(mockEmailsSend).not.toHaveBeenCalled();
     });
 
     it('sends email using default FROM address', async () => {

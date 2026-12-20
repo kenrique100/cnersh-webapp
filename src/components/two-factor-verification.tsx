@@ -1,91 +1,215 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Image from "next/image";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { markLoginOtpVerified } from "@/app/actions/auth-security";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
+
+const RESEND_COOLDOWN_SECONDS = 5 * 60 * 60;
+const CODE_LENGTH = 6;
+const OTP_COOLDOWN_STORAGE_KEY = "cnersh-otp-cooldown-until";
 
 export default function TwoFactorVerification() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next") === "/google-onboarding" ? "/google-onboarding" : "/dashboard";
-  const [code, setCode] = useState("");
-  const [sent, setSent] = useState(false);
-  const [cooldown, setCooldown] = useState(0);
+  const nextParam = searchParams.get("next");
+  const nextPath = nextParam?.startsWith("/") && !nextParam.startsWith("//")
+    ? nextParam
+    : "/feeds";
+  const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(""));
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [cooldown, setCooldown] = useState(0)
+  const [lockedOut, setLockedOut] = useState(false);
+  const inputs = useRef<Array<HTMLInputElement | null>>([]);
+  const submitted = useRef(false);
+  const autoSendStarted = useRef(false);
 
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = window.setTimeout(() => setCooldown((value) => Math.max(0, value - 1)), 1000);
-    return () => window.clearTimeout(timer);
-  }, [cooldown]);
-
-  const sendCode = async () => {
+  const sendCode = useCallback(async (resend = false) => {
+    if (sending || (resend && cooldown > 0)) return;
     setSending(true);
     try {
       const result = await authClient.twoFactor.sendOtp({ trustDevice: false });
-      if (result.error) throw new Error(result.error.message || "Unable to send verification code.");
+      if (result.error) throw new Error(result.error.message || "Unable to send the verification code.");
       setSent(true);
-      setCooldown(60);
-      toast.success("A verification code has been sent to your registered email.");
+      setCooldown(RESEND_COOLDOWN_SECONDS);
+      window.localStorage.setItem(OTP_COOLDOWN_STORAGE_KEY, String(Date.now() + RESEND_COOLDOWN_SECONDS * 1000));
+      setDigits(Array(CODE_LENGTH).fill(""));
+      submitted.current = false;
+      if (resend) toast.success("A new verification code has been sent.");
+      else toast.success("A verification code has been sent to your email address.");
+      inputs.current[0]?.focus();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to send verification code.");
+      const message = error instanceof Error ? error.message : "Unable to send the verification code.";
+      if (/recently sent|wait 5 hours/i.test(message)) {
+        setSent(true);
+        const existingUntil = Number(window.localStorage.getItem(OTP_COOLDOWN_STORAGE_KEY)) || Date.now() + RESEND_COOLDOWN_SECONDS * 1000;
+        window.localStorage.setItem(OTP_COOLDOWN_STORAGE_KEY, String(existingUntil));
+        setCooldown(Math.max(0, Math.ceil((existingUntil - Date.now()) / 1000)));
+      }
+      toast.error(message);
     } finally {
       setSending(false);
     }
-  };
+  }, [sending, cooldown]);
 
-  const verifyCode = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!/^\d{6}$/.test(code)) { toast.error("Enter the six-digit verification code."); return; }
+  useEffect(() => {
+    if (autoSendStarted.current) return;
+    autoSendStarted.current = true;
+    const cooldownUntil = Number(window.localStorage.getItem(OTP_COOLDOWN_STORAGE_KEY)) || 0;
+    const remaining = Math.ceil((cooldownUntil - Date.now()) / 1000);
+    if (remaining > 0) {
+      setSent(true);
+      setCooldown(remaining);
+      return;
+    }
+    window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY);
+    void sendCode();
+    // Send once when the challenge page is mounted.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (cooldown <= 0) {
+      setLockedOut(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setCooldown((value) => {
+        if (value <= 1) {
+          window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY);
+          setLockedOut(false);
+          return 0;
+        }
+        return value - 1;
+      });
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldown]);
+
+  const verifyCode = useCallback(async (value: string) => {
+    if (submitted.current || value.length !== CODE_LENGTH) return;
+    submitted.current = true;
     setVerifying(true);
     try {
-      const result = await authClient.twoFactor.verifyOtp({ code, trustDevice: false });
+      const result = await authClient.twoFactor.verifyOtp({ code: value, trustDevice: false });
       if (result.error) throw new Error(result.error.message || "The verification code is invalid or expired.");
-      const verification = await markLoginOtpVerified(code);
+      const verification = await markLoginOtpVerified(value);
+      if (!verification?.success) throw new Error("The verification session could not be finalized.");
+      window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY);
       toast.success("Your identity has been verified.");
-      router.replace(nextPath === "/google-onboarding" ? nextPath : verification.dashboardPath);
+      router.replace(nextPath);
       router.refresh();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Verification failed. Please try again.");
+      submitted.current = false;
+      setDigits(Array(CODE_LENGTH).fill(""));
+      inputs.current[0]?.focus();
+      const message = error instanceof Error ? error.message : "Verification failed. Please try again.";
+      if (/too many|attempts exceeded|rate limit|temporarily locked/i.test(message)) {
+        setLockedOut(true);
+        const until = Date.now() + RESEND_COOLDOWN_SECONDS * 1000;
+        window.localStorage.setItem(OTP_COOLDOWN_STORAGE_KEY, String(until));
+        setCooldown(RESEND_COOLDOWN_SECONDS);
+      }
+      toast.error(message);
     } finally {
       setVerifying(false);
     }
+  }, [nextPath, router]);
+
+  const updateDigit = (index: number, raw: string) => {
+    const numeric = raw.replace(/\D/g, "");
+    if (!numeric) {
+      setDigits((current) => current.map((digit, i) => i === index ? "" : digit));
+      return;
+    }
+    const chars = numeric.slice(-CODE_LENGTH).split("");
+    const next = [...digits];
+    chars.forEach((char, offset) => {
+      if (index + offset < CODE_LENGTH) next[index + offset] = char;
+    });
+    setDigits(next);
+    const focusIndex = Math.min(index + chars.length, CODE_LENGTH - 1);
+    inputs.current[focusIndex]?.focus();
+    const complete = next.join("");
+    if (complete.length === CODE_LENGTH && next.every(Boolean)) void verifyCode(complete);
+  };
+
+  const handleKeyDown = (index: number, event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Backspace" && !digits[index] && index > 0) inputs.current[index - 1]?.focus();
+    if (event.key === "ArrowLeft" && index > 0) inputs.current[index - 1]?.focus();
+    if (event.key === "ArrowRight" && index < CODE_LENGTH - 1) inputs.current[index + 1]?.focus();
+  };
+
+  const formatCooldown = () => {
+    const hours = Math.floor(cooldown / 3600);
+    const minutes = Math.floor((cooldown % 3600) / 60);
+    const seconds = cooldown % 60;
+    return [hours, minutes, seconds].map((v) => String(v).padStart(2, "0")).join(":");
   };
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-gray-50 px-4 py-10 dark:bg-gray-900">
-      <Card className="w-full max-w-md border-gray-200 shadow-lg dark:border-gray-800 dark:bg-gray-950">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl">Verify your sign-in</CardTitle>
-          <CardDescription>Enter the one-time code sent to your registered email address. The code expires after 60 seconds.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-5">
-          {!sent ? (
-            <Button className="w-full" onClick={sendCode} disabled={sending}>
-              {sending ? <Spinner className="size-4" /> : "Send verification code"}
-            </Button>
+    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#e9e3c9] px-4 py-10">
+      <div className="pointer-events-none absolute inset-0 bg-[url('/background.png')] bg-cover bg-center opacity-[0.12]" />
+      <Card className="relative z-10 w-full max-w-[500px] rounded-[28px] border-0 bg-white/95 shadow-[0_20px_55px_rgba(35,32,20,0.14)] backdrop-blur-sm">
+        <CardContent className="px-7 pb-8 pt-9 sm:px-12 sm:pb-10">
+          <div className="mb-7 flex justify-center">
+            <Image src="/logo.png" alt="CNERSH" width={112} height={72} className="h-[68px] w-auto object-contain" priority />
+          </div>
+          <h1 className="text-center text-[24px] font-bold tracking-tight text-[#202124]">Verify Your Email Address</h1>
+          <p className="mx-auto mt-2 max-w-[340px] text-center text-[12px] leading-5 text-[#858585]">
+            Enter the six-digit security code sent to your registered email address to complete sign-in.
+          </p>
+          {sending && !sent ? (
+            <div className="flex justify-center py-10"><Spinner className="size-6" /></div>
           ) : (
             <>
-              <form onSubmit={verifyCode} className="space-y-4">
-                <label htmlFor="login-otp" className="text-sm font-medium">Six-digit email code</label>
-                <Input id="login-otp" value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" className="h-12 text-center text-xl tracking-[0.5em]" />
-                <Button type="submit" className="w-full" disabled={verifying || code.length !== 6}>
-                  {verifying ? <Spinner className="size-4" /> : "Verify and continue"}
-                </Button>
-              </form>
-              <div className="text-center text-sm text-muted-foreground">
-                {cooldown > 0 ? "You can request another code in " + cooldown + "s." : "Didn't receive the code?"}
+              <div className="mt-9 flex justify-center gap-2 sm:gap-3" aria-label="Six-digit verification code">
+                {digits.map((digit, index) => (
+                  <Input
+                    key={index}
+                    ref={(element) => { inputs.current[index] = element; }}
+                    aria-label={`Verification digit ${index + 1}`}
+                    value={digit}
+                    onChange={(event) => updateDigit(index, event.target.value)}
+                    onKeyDown={(event) => handleKeyDown(index, event)}
+                    onPaste={(event) => {
+                      event.preventDefault();
+                      updateDigit(index, event.clipboardData.getData("text"));
+                    }}
+                    inputMode="numeric"
+                    autoComplete={index === 0 ? "one-time-code" : "off"}
+                    maxLength={CODE_LENGTH}
+                    disabled={verifying || !sent || lockedOut}
+                    className="h-[58px] w-[48px] rounded-lg border border-[#dedede] bg-[#f4f4f4] p-0 text-center text-[22px] font-semibold text-[#303030] shadow-none focus-visible:border-[#e4b84c] focus-visible:ring-2 focus-visible:ring-[#e4b84c]/30 sm:h-[62px] sm:w-[58px]"
+                  />
+                ))}
               </div>
-              <Button variant="outline" className="w-full" onClick={sendCode} disabled={sending || cooldown > 0}>
-                {sending ? <Spinner className="size-4" /> : "Resend code"}
-              </Button>
+              {verifying && <div className="mt-4 flex items-center justify-center gap-2 text-sm text-gray-500"><Spinner className="size-4" /> Verifying code…</div>}
+              <p className="mt-7 text-center text-[13px] text-[#555]">
+                Want to change your email address?{" "}
+                <a href="/verify-email" className="font-medium text-[#333] underline underline-offset-2">Change here</a>
+              </p>
+              <p className="mt-6 text-center text-[13px] font-medium text-[#666]">
+                {verifying ? "Verifying your code…" : "Your code will be verified automatically."}
+              </p>
+              <div className="mt-5 text-center text-[12px] text-[#777]">
+                {lockedOut ? `Verification is locked. Try again in ${formatCooldown()}.` : cooldown > 0 ? `You can request another code in ${formatCooldown()}.` : "Didn't receive the code?"}
+              </div>
+              <button
+                type="button"
+                onClick={() => void sendCode(true)}
+                disabled={sending || (sent && cooldown > 0)}
+                className="mx-auto mt-2 block text-[12px] font-medium text-[#333] underline underline-offset-2 disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline"
+              >
+                {sending ? "Sending…" : "Resend Code"}
+              </button>
             </>
           )}
         </CardContent>

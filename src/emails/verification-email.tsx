@@ -1,3 +1,4 @@
+import { EmailBrandHeader, EmailBrandFooter } from "@/emails/email-branding";
 import {
     Body,
     Button,
@@ -25,36 +26,11 @@ export const VerificationEmail = ({
     <Html>
         <Head />
         <Tailwind>
-            <Body className="bg-white font-sans">
+            <Body className="bg-white font-sans" style={{ backgroundImage: "linear-gradient(rgba(248,250,252,.78), rgba(248,250,252,.78)), url(" + (process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "https://cameroon-national-ethics-com.net") + "/background.png)", backgroundSize: "cover", backgroundPosition: "center" }}>
                 <Preview>Verify your email for {appName}</Preview>
                 <Container className="mx-auto py-5 pb-12 px-4 max-w-150">
-                    {/* Professional Email Navbar - Text Based */}
-                    <Section className="mb-6">
-                        <table className="w-full">
-                            <tbody>
-                            <tr>
-                                <td className="pb-4">
-                                    <table className="w-full">
-                                        <tbody>
-                                        <tr>
-                                            <td className="text-center">
-                                                <div style={{ display: 'inline-block', background: 'linear-gradient(135deg, #5F51E8 0%, #7C6CF0 100%)', padding: '12px 24px', borderRadius: '8px' }}>
-                                                    <Text className="text-[22px] font-bold text-white m-0 tracking-wide">
-                                                        {appName}
-                                                    </Text>
-                                                </div>
-                                                <Text className="text-[14px] text-gray-500 mt-2 m-0">
-                                                    Ethics • Integrity • Community
-                                                </Text>
-                                            </td>
-                                        </tr>
-                                        </tbody>
-                                    </table>
-                                </td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </Section>
+                    <EmailBrandHeader appName={appName} />
+
 
                     <Hr className="border border-solid border-gray-200 my-6" />
 
@@ -91,10 +67,8 @@ export const VerificationEmail = ({
                         you can safely ignore this email.
                     </Text>
 
-                    <Text className="text-[#8898aa] text-[12px] text-center mt-2">
-                        © {new Date().getFullYear()} {appName}. All rights reserved.
-                    </Text>
-                </Container>
+                            <EmailBrandFooter appName={appName} />
+        </Container>
             </Body>
         </Tailwind>
     </Html>

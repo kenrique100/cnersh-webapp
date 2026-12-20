@@ -43,6 +43,8 @@ type FormValues = z.infer<typeof formSchema>;
 export function SignInForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const requestedNext = searchParams.get("next") ?? searchParams.get("callbackURL");
+    const nextPath = requestedNext?.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/feeds";
     const [showPassword, setShowPassword] = useState(false);
 
     const form = useForm<FormValues>({
@@ -74,7 +76,7 @@ export function SignInForm() {
                 {
                     onSuccess: (ctx) => {
                         const result = ctx.data as { twoFactorRedirect?: boolean };
-                        if (result.twoFactorRedirect) { router.push("/two-factor"); return; }
+                        if (result.twoFactorRedirect) { router.push(`/two-factor?next=${encodeURIComponent(nextPath)}`); return; }
                         toast.success("Signed in successfully");
                         router.push("/dashboard");
                     },

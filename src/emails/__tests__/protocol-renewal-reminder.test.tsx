@@ -196,9 +196,16 @@ describe("ProtocolRenewalReminder", () => {
         });
     });
 
-    describe("Snapshot", () => {
-        it("matches the stored snapshot", () => {
-            expect(renderHtml()).toMatchSnapshot();
+    describe("Branding and preferences", () => {
+        it("renders the CNERSH logo and branded background", () => {
+            const html = renderHtml();
+            expect(html).toContain('alt="CNERSH"');
+            expect(html).toContain("background.png");
         });
-    });
+
+        it("keeps protocol renewal as an essential service message", () => {
+            const html = renderHtml();
+            expect(html).not.toMatch(/unsubscribe from optional emails/i);
+        });
+    });;
 });

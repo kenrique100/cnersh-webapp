@@ -116,6 +116,12 @@ describe('RequestPasswordEmail', () => {
         expect(matches.length).toBeGreaterThan(0);
     });
 
+    it('does not offer unsubscribe for essential password reset messages', async () => {
+        render(<RequestPasswordEmail url="https://app.example.com/reset" to="user@example.com" />);
+        expect(screen.queryByRole('link', { name: /unsubscribe/i })).not.toBeInTheDocument();
+        expect(screen.getByAltText('CNERSH')).toBeInTheDocument();
+    });
+
     it('renders current year in copyright', async () => {
         await act(async () => {
             render(

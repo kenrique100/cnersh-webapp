@@ -7,6 +7,7 @@ jest.mock('resend', () => ({
     Resend: mockSendEmail_ResendConstructor,
 }));
 
+jest.mock('@/lib/db', () => ({ db: { user: { findUnique: jest.fn().mockResolvedValue({ optionalEmailsEnabled: true }) } } }));
 jest.mock('@/emails/notification-email', () => ({
     default: () => null,
 }));
@@ -21,6 +22,7 @@ describe('sendNotificationEmail', () => {
             ...originalEnv,
             RESEND_API_KEY: 'test-resend-key',
             NEXT_PUBLIC_APP_URL: 'https://app.example.com',
+            EMAIL_PREFERENCES_SECRET: 'test-email-preferences-secret',
         };
         delete process.env.EMAIL_FROM;
         delete process.env.BETTER_AUTH_URL;
@@ -47,6 +49,14 @@ describe('sendNotificationEmail', () => {
         );
         expect(mockSendEmail_EmailsSend).not.toHaveBeenCalled();
         consoleWarn.mockRestore();
+    });
+
+    it('does not send optional notification after the recipient unsubscribes', async () => {
+        const { db } = await import('@/lib/db');
+        (db.user.findUnique as jest.Mock).mockResolvedValueOnce({ optionalEmailsEnabled: false });
+        const { sendNotificationEmail } = await import('@/lib/send-notification-email');
+        await sendNotificationEmail({ to: 'user@example.com', userName: 'Ada', notificationMessage: 'Hello', notificationType: 'SYSTEM' });
+        expect(mockSendEmail_EmailsSend).not.toHaveBeenCalled();
     });
 
     it('sends email with correct subject and from address', async () => {
@@ -150,10 +160,9 @@ describe('sendNotificationEmail', () => {
             }),
         ).resolves.toBeUndefined();
 
-        expect(consoleError).toHaveBeenCalledWith(
-            'Error sending notification email:',
-            expect.any(Error),
-        );
+        expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('"event":"email.notification.failed"'));
+        expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('"errorClass":"Error"'));
+        expect(consoleError).not.toHaveBeenCalledWith(expect.stringContaining('user@example.com'));
         consoleError.mockRestore();
     });
 

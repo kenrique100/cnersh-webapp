@@ -121,9 +121,21 @@ describe("SignInForm", () => {
         fireEvent.submit(form!);
 
         await waitFor(() => {
-            expect(mockPush).toHaveBeenCalledWith("/two-factor");
+            expect(mockPush).toHaveBeenCalledWith("/two-factor?next=%2Ffeeds");
         });
         expect(mockToastSuccess).not.toHaveBeenCalled();
+    });
+
+    it("preserves the requested homepage destination through the OTP challenge", async () => {
+        mockSearchParamsGet.mockImplementation((key: string) => key === "next" ? "/" : null);
+        mockSignInEmail.mockImplementation((_data, options) => {
+            options.onSuccess({ data: { twoFactorRedirect: true } });
+            return Promise.resolve();
+        });
+        const { container } = render(<SignInForm />);
+        fillForm("valid.user@gov.cm", "password12345");
+        fireEvent.submit(container.querySelector("#signin-form")!);
+        await waitFor(() => expect(mockPush).toHaveBeenCalledWith("/two-factor?next=%2F"));
     });
 
     it("shows error toast when server returns an auth error", async () => {

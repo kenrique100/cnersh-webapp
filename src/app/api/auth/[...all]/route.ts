@@ -67,11 +67,14 @@ export async function POST(req: NextRequest) {
         if (limited) return limited;
     }
     if (action === "two-factor-send") {
-        const limited = await rateLimit(req, { windowMs: 60_000, maxRequests: 3 }, "auth-2fa-send");
+        const limited = await rateLimit(req, { windowMs: 5 * 60 * 60 * 1000, maxRequests: 20 }, "auth-2fa-send");
         if (limited) return limited;
     }
     if (action === "two-factor-verify") {
-        const limited = await rateLimit(req, { windowMs: 60_000, maxRequests: 10 }, "auth-2fa-verify");
+        // Better Auth enforces three failed guesses per OTP. Keep a broader
+        // IP-level ceiling as a secondary abuse control without penalizing
+        // successful logins or shared institutional networks.
+        const limited = await rateLimit(req, { windowMs: 5 * 60 * 60 * 1000, maxRequests: 30 }, "auth-2fa-verify");
         if (limited) return limited;
     }
 

@@ -11,6 +11,7 @@ import {
     Text,
 } from "@react-email/components";
 import * as React from "react";
+import { EmailBrandHeader, EmailBrandFooter } from "@/emails/email-branding";
 
 export interface ProtocolRenewalReminderProps {
     ownerName: string;
@@ -37,8 +38,9 @@ export default function ProtocolRenewalReminder({
             <Preview>
                 {`Action required: your protocol "${protocolTitle}" expires on ${expiresLabel}.`}
             </Preview>
-            <Body style={main}>
+            <Body style={{ ...main, backgroundImage: "linear-gradient(rgba(248,250,252,.78), rgba(248,250,252,.78)), url(" + (process.env.NEXT_PUBLIC_APP_URL || process.env.BETTER_AUTH_URL || "https://cameroon-national-ethics-com.net") + "/background.png)", backgroundSize: "cover", backgroundPosition: "center" }}>
                 <Container style={container}>
+                    <EmailBrandHeader />
                     <Heading style={heading}>Protocol Renewal Reminder</Heading>
 
                     <Text style={paragraph}>Dear {ownerName},</Text>
@@ -70,11 +72,8 @@ export default function ProtocolRenewalReminder({
 
                     <Hr style={hr} />
 
-                    <Text style={footer}>
-                        CNERSH &mdash; Commité National d&apos;Éthique de la Recherche pour la
-                        Santé Humaine
-                    </Text>
-                </Container>
+                            <EmailBrandFooter />
+        </Container>
             </Body>
         </Html>
     );
@@ -145,9 +144,3 @@ const hr: React.CSSProperties = {
     margin: "24px 0",
 };
 
-const footer: React.CSSProperties = {
-    fontSize: "12px",
-    color: "#9ca3af",
-    textAlign: "center",
-    margin: 0,
-};

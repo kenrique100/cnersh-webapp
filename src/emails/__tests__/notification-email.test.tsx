@@ -33,10 +33,16 @@ describe('NotificationEmail', () => {
                     userName="Ada"
                     notificationMessage="Your protocol was approved."
                     notificationType="PROJECT_STATUS"
+                    unsubscribeUrl="https://app.example.com/unsubscribe"
                 />,
             );
         });
         expect(screen.getByText(/Hi\s+Ada/)).toBeInTheDocument();
+    });
+
+    it('renders the CNERSH profile logo', async () => {
+        render(<NotificationEmail userName="Ada" notificationMessage="Hello" notificationType="SYSTEM" unsubscribeUrl="https://app.example.com/unsubscribe" />);
+        expect(screen.getByAltText("CNERSH")).toBeInTheDocument();
     });
 
     it('renders notificationMessage', async () => {
@@ -46,6 +52,7 @@ describe('NotificationEmail', () => {
                     userName="Ada"
                     notificationMessage="Your protocol was approved."
                     notificationType="PROJECT_STATUS"
+                    unsubscribeUrl="https://app.example.com/unsubscribe"
                 />,
             );
         });
@@ -59,6 +66,7 @@ describe('NotificationEmail', () => {
                     userName="Ada"
                     notificationMessage="Hello"
                     notificationType="PROJECT_STATUS"
+                    unsubscribeUrl="https://app.example.com/unsubscribe"
                 />,
             );
         });
@@ -72,6 +80,7 @@ describe('NotificationEmail', () => {
                     userName="Ada"
                     notificationMessage="Hello"
                     notificationType="SYSTEM"
+                    unsubscribeUrl="https://app.example.com/unsubscribe"
                     actionUrl="https://app.example.com/dashboard"
                 />,
             );
@@ -86,10 +95,17 @@ describe('NotificationEmail', () => {
                     userName="Ada"
                     notificationMessage="Hello"
                     notificationType="SYSTEM"
+                    unsubscribeUrl="https://app.example.com/unsubscribe"
                 />,
             );
         });
         expect(screen.queryByText('View Details')).not.toBeInTheDocument();
+    });
+
+    it('renders unsubscribe link for optional notifications', async () => {
+        render(<NotificationEmail userName="Ada" notificationMessage="Hello" notificationType="SYSTEM" unsubscribeUrl="https://app.example.com/unsubscribe" />);
+                    unsubscribeUrl="https://app.example.com/unsubscribe"
+        expect(screen.getByRole('link', { name: /unsubscribe from optional emails/i })).toHaveAttribute('href', 'https://app.example.com/unsubscribe');
     });
 
     it('renders default appName', async () => {
@@ -99,6 +115,7 @@ describe('NotificationEmail', () => {
                     userName="Ada"
                     notificationMessage="Hello"
                     notificationType="SYSTEM"
+                    unsubscribeUrl="https://app.example.com/unsubscribe"
                 />,
             );
         });
@@ -113,6 +130,7 @@ describe('NotificationEmail', () => {
                     userName="Ada"
                     notificationMessage="Hello"
                     notificationType="SYSTEM"
+                    unsubscribeUrl="https://app.example.com/unsubscribe"
                     appName="My App"
                 />,
             );
@@ -128,6 +146,7 @@ describe('NotificationEmail', () => {
                     userName="Ada"
                     notificationMessage="Hello"
                     notificationType="SYSTEM"
+                    unsubscribeUrl="https://app.example.com/unsubscribe"
                 />,
             );
         });
@@ -142,6 +161,7 @@ describe('NotificationEmail', () => {
                     notificationMessage="Dr. John posted a reply"
                     notificationType="COMMENT"
                     actionUrl="https://app.example.com/community?topic=t1"
+                    unsubscribeUrl="https://app.example.com/unsubscribe"
                     communityActivity={{
                         activityType: "New Reply",
                         actorName: "Dr. John",

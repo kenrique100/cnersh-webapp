@@ -109,10 +109,7 @@ describe('sendResetPasswordEmail', () => {
         ).rejects.toThrow('Failed to send email');
 
         // The implementation redacts the URL from the error message
-        expect(consoleError).toHaveBeenCalledWith(
-            '[sendResetPasswordEmail] Resend API error:',
-            'provider-failed'
-        );
+        expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('"event":"email.password_reset.dispatch_failed"'));
         consoleError.mockRestore();
     });
 
@@ -153,20 +150,9 @@ describe('sendResetPasswordEmail', () => {
             sendResetPasswordEmail({ to: 'user@example.com', subject: 'Reset', url: 'https://app.example.com/reset' }),
         ).rejects.toThrow('smtp-down');
 
-        // Check that the generic failure log was called
-        expect(consoleError).toHaveBeenCalledWith(
-            '[sendResetPasswordEmail] failed:',
-            'smtp-down'
-        );
-
-        // Check that the detailed error log was called with redacted content
-        expect(consoleError).toHaveBeenCalledWith(
-            'Error details:',
-            expect.objectContaining({
-                message: 'smtp-down',
-                to: 'user@example.com'
-            })
-        );
+        expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('"event":"email.password_reset.dispatch_failed"'));
+        expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('"errorClass":"Error"'));
+        expect(consoleError).not.toHaveBeenCalledWith(expect.stringContaining('user@example.com'));
         consoleError.mockRestore();
     });
 

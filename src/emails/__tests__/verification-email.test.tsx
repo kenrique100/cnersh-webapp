@@ -81,6 +81,12 @@ describe('VerificationEmail', () => {
         expect(matches.length).toBeGreaterThan(0);
     });
 
+    it('does not offer unsubscribe for essential account verification', async () => {
+        render(<VerificationEmail verificationUrl="https://app.example.com/verify" userName="Ada" />);
+        expect(screen.queryByRole('link', { name: /unsubscribe/i })).not.toBeInTheDocument();
+        expect(screen.getByAltText('CNERSH')).toBeInTheDocument();
+    });
+
     it('renders current year in copyright', async () => {
         await act(async () => {
             render(

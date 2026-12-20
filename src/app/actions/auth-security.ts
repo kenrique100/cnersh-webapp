@@ -23,6 +23,9 @@ export async function markLoginOtpVerified(otpCode: string): Promise<{ success: 
   const actualProof = Buffer.from(storedProof, "hex");
   if (actualProof.length !== expectedProof.length || !timingSafeEqual(actualProof, expectedProof)) throw new Error("The verification code is invalid or expired.");
   if (!(await redis.compareAndDelete(proofKey, storedProof))) throw new Error("The verification code has already been used. Please request a new one.");
+  // A successful sign-in consumes the resend lock so the user can request a
+  // fresh challenge during a later login instead of waiting five hours.
+  await redis.del("auth:otp:send:" + session.user.id);
   const expiresAt = new Date(session.session.expiresAt);
   const maxAge = Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000));
   if (!maxAge) throw new Error("The authentication session has expired. Please sign in again.");

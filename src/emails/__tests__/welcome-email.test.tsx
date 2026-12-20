@@ -27,14 +27,14 @@ describe('WelcomeEmail', () => {
 
     it('renders userName', async () => {
         await act(async () => {
-            render(<WelcomeEmail userName="Ada" />);
+            render(<WelcomeEmail userName="Ada" unsubscribeUrl="https://app.example.com/unsubscribe" />);
         });
         expect(await screen.findByText(/Hi Ada/)).toBeInTheDocument();
     });
 
     it('renders default appName', async () => {
         await act(async () => {
-            render(<WelcomeEmail userName="Ada" />);
+            render(<WelcomeEmail userName="Ada" unsubscribeUrl="https://app.example.com/unsubscribe" />);
         });
         const matches = await screen.findAllByText(/National Ethics Committee/);
         expect(matches.length).toBeGreaterThan(0);
@@ -42,26 +42,32 @@ describe('WelcomeEmail', () => {
 
     it('renders custom appName', async () => {
         await act(async () => {
-            render(<WelcomeEmail userName="Ada" appName="My App" />);
+            render(<WelcomeEmail userName="Ada" appName="My App" unsubscribeUrl="https://app.example.com/unsubscribe" />);
         });
         const matches = await screen.findAllByText(/My App/);
         expect(matches.length).toBeGreaterThan(0);
     });
 
+    it('renders the CNERSH profile logo', async () => {
+        render(<WelcomeEmail userName="Ada" unsubscribeUrl="https://app.example.com/unsubscribe" />);
+        expect(screen.getByAltText("CNERSH")).toBeInTheDocument();
+    });
+
     it('renders the welcome message', async () => {
         await act(async () => {
-            render(<WelcomeEmail userName="Ada" />);
+            render(<WelcomeEmail userName="Ada" unsubscribeUrl="https://app.example.com/unsubscribe" />);
         });
         expect(await screen.findByText(/thrilled to have you/)).toBeInTheDocument();
     });
 
-    // REMOVED: 'renders unsubscribe link' — there is no unsubscribe link in
-    // welcome-email.tsx. If the product requirement is to add one, add it to
-    // the template first, then re-add the test.
+    it('renders the optional-email unsubscribe link', async () => {
+        render(<WelcomeEmail userName="Ada" unsubscribeUrl="https://app.example.com/unsubscribe" />);
+        expect(screen.getByRole('link', { name: /unsubscribe from optional emails/i })).toHaveAttribute('href', 'https://app.example.com/unsubscribe');
+    });
 
     it('renders current year in copyright', async () => {
         await act(async () => {
-            render(<WelcomeEmail userName="Ada" />);
+            render(<WelcomeEmail userName="Ada" unsubscribeUrl="https://app.example.com/unsubscribe" />);
         });
         expect(
             await screen.findByText(new RegExp(String(new Date().getFullYear()))),
@@ -70,7 +76,7 @@ describe('WelcomeEmail', () => {
 
     it('renders the bullet points list', async () => {
         await act(async () => {
-            render(<WelcomeEmail userName="Ada" />);
+            render(<WelcomeEmail userName="Ada" unsubscribeUrl="https://app.example.com/unsubscribe" />);
         });
         expect(await screen.findByText(/Submit research protocols/)).toBeInTheDocument();
         expect(await screen.findByText(/Track the status/)).toBeInTheDocument();
