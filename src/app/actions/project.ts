@@ -298,6 +298,9 @@ export async function submitProject(
                         document: input.document || null,
                         formData: sanitizedFormData,
                         status: projectStatus,
+                        // Keep the denormalized project pointer in sync with the
+                        // authoritative review assignment created below.
+                        assignedToId: availableAdmin?.id ?? null,
                         userId,
                         statusHistory: {
                             create: {
@@ -493,18 +496,36 @@ export async function getProjectById(projectId: string) {
         throw new Error("Forbidden: Excluded reviewers cannot access this protocol");
     }
     const isAssignedReviewer = project.reviewAssignments.some(
-        (a) => a.reviewerId === session.user.id && a.status === "ACTIVE"
+        (a) =>
+            a.reviewerId === session.user.id &&
+            ["ACTIVE", "COMPLETED"].includes(a.status)
+    );
+    const isPendingCOIReviewer = project.reviewAssignments.some(
+        (a) => a.reviewerId === session.user.id && a.status === "PENDING_COI"
     );
 
-    if (!isOwner && !isSuperAdmin && !isAssignedReviewer && !isRegularAdmin) {
-        throw new Error("Forbidden");
+    // A regular admin must be the reviewer assigned to this exact protocol.
+    // Superadmins retain oversight access; applicants retain owner access.
+    if (
+        !isOwner &&
+        !isSuperAdmin &&
+        !isAssignedReviewer &&
+        !isPendingCOIReviewer
+    ) {
+        throw new Error("Forbidden: This protocol is assigned to another reviewer");
     }
 
-    // Non-reviewer admins should not see evaluation reports before they are
-    // assigned. Superadmins see everything.
-    if (isRegularAdmin && !isAssignedReviewer && !isSuperAdmin) {
+    // The assigned reviewer must declare COI before seeing protocol content.
+    if (isPendingCOIReviewer && !isSuperAdmin) {
         return {
             ...project,
+            description: "",
+            objectives: null,
+            location: null,
+            timeline: null,
+            budget: null,
+            document: null,
+            formData: null,
             reviewAssignments: project.reviewAssignments.map((a) => ({
                 ...a,
                 evaluationReport: null,
@@ -598,7 +619,20 @@ export async function getAllProjects(status?: ProjectStatus) {
     const validStatus =
         status === undefined ? undefined : parseInput(projectStatusSchema, status);
     return db.project.findMany({
-        where: { deleted: false, ...(validStatus ? { status: validStatus } : {}) },
+        where: {
+            deleted: false,
+            ...(validStatus ? { status: validStatus } : {}),
+            ...(user.role === "superadmin"
+                ? {}
+                : {
+                    reviewAssignments: {
+                        some: {
+                            reviewerId: session.user.id,
+                            status: { in: ["PENDING_COI", "ACTIVE", "COMPLETED"] },
+                        },
+                    },
+                }),
+        },
         include: {
             user: { select: { id: true, name: true, email: true, image: true } },
             statusHistory: { orderBy: { createdAt: "desc" } },
@@ -1017,9 +1051,11 @@ export async function getAdminUsers() {
     if (user?.role !== "superadmin")
         throw new Error("Forbidden: Only super admins can list admin users");
 
+    // Superadmins manage assignments; only active regular admins may receive
+    // review work. This keeps the receiving pool consistent with auto-routing.
     const admins = await db.user.findMany({
         where: {
-            role: { in: ["admin", "superadmin"] },
+            role: "admin",
             ...activeUserFilter,
         },
         select: {
@@ -1037,6 +1073,7 @@ export async function getAdminUsers() {
 
     return admins.map((admin) => ({
         ...admin,
+        isAvailable: true,
         activeAssignmentCount: loads.get(admin.id) ?? 0,
     }));
 }
@@ -1067,8 +1104,8 @@ export async function assignProjectReviewer(projectId: string, adminId: string) 
         }),
     ]);
 
-    if (!admin || admin.banned || (admin.role !== "admin" && admin.role !== "superadmin")) {
-        throw new Error("Selected user is not an admin");
+    if (!admin || admin.banned || admin.role !== "admin") {
+        throw new Error("Only an active regular admin can be assigned to review protocols");
     }
     if (!project) throw new Error("Protocol not found");
     if (!ASSIGNABLE_PROJECT_STATUSES.includes(project.status)) {
@@ -1084,12 +1121,6 @@ export async function assignProjectReviewer(projectId: string, adminId: string) 
         throw new Error("This reviewer was already assigned or excluded from this protocol");
     }
 
-    // Only one active assignment at a time; exit existing ones as EXCLUDED.
-    const existingActive = await db.reviewAssignment.findFirst({
-        where: { projectId: validProjectId, status: { in: ["PENDING_COI", "ACTIVE"] } },
-        select: { id: true },
-    });
-
     const updatedProject = await db.$transaction(
         async (tx) => {
             const freshProject = await tx.project.findUnique({
@@ -1102,6 +1133,25 @@ export async function assignProjectReviewer(projectId: string, adminId: string) 
             if (freshProject.userId === validAdminId) {
                 throw new Error("Protocol owners cannot review their own protocols");
             }
+
+            // A reviewer may only ever be assigned this protocol once, even
+            // after being excluded. Enforce this inside the transaction too.
+            const priorAssignment = await tx.reviewAssignment.findFirst({
+                where: { projectId: validProjectId, reviewerId: validAdminId },
+                select: { id: true },
+            });
+            if (priorAssignment) {
+                throw new Error("This reviewer was already assigned or excluded from this protocol");
+            }
+
+            // Replace the current reviewer atomically with the new reviewer.
+            const existingActive = await tx.reviewAssignment.findFirst({
+                where: {
+                    projectId: validProjectId,
+                    status: { in: ["PENDING_COI", "ACTIVE"] },
+                },
+                select: { id: true },
+            });
             if (existingActive) {
                 await tx.reviewAssignment.update({
                     where: { id: existingActive.id },
@@ -1129,7 +1179,10 @@ export async function assignProjectReviewer(projectId: string, adminId: string) 
                     status: freshProject.status,
                     userId: freshProject.userId,
                 },
-                data: { status: nextStatus },
+                data: {
+                    status: nextStatus,
+                    assignedToId: validAdminId,
+                },
             });
             if (projectChanged.count !== 1) {
                 throw new Error("Protocol changed concurrently; please retry");
@@ -1237,7 +1290,10 @@ export async function autoAssignProjectReviewer(projectId: string) {
                     status: freshProject.status,
                     userId: freshProject.userId,
                 },
-                data: { status: "PENDING_REVIEW" },
+                data: {
+                    status: "PENDING_REVIEW",
+                    assignedToId: availableAdmin.id,
+                },
             });
             if (projectChanged.count !== 1) {
                 throw new Error("Protocol changed concurrently; please retry");
@@ -1354,6 +1410,11 @@ export async function reassignProjectReviewer(projectId: string, reason?: string
                     status: "PENDING_COI",
                     reassignedFromId: currentAssignment.reviewerId,
                 },
+            });
+
+            await tx.project.update({
+                where: { id: validProjectId },
+                data: { assignedToId: nextAdmin.id },
             });
 
             await tx.auditLog.create({
