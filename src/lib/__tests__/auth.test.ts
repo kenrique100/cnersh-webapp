@@ -59,6 +59,8 @@ jest.mock("@/lib/auth-redis-storage", () => ({
 
 import { betterAuth } from "better-auth";
 import { admin, twoFactor } from "better-auth/plugins";
+import { redis } from "@/lib/redis";
+import { sendOTPEmail } from "@/lib/send-otp-email";
 
 const mockBetterAuth = betterAuth as unknown as jest.Mock;
 const mockAdmin = admin as unknown as jest.Mock;
@@ -153,6 +155,26 @@ describe("auth config", () => {
                     adminRoles: ["admin", "superadmin"],
                 }),
             );
+        });
+
+        it("sets a five-hour resend lock and emails the OTP immediately", async () => {
+            const options = mockTwoFactor.mock.calls[0][0] as {
+                otpOptions: { sendOTP: (args: { user: { id: string; email: string; name: string }; otp: string }) => Promise<void> };
+            };
+            await options.otpOptions.sendOTP({ user: { id: "user-1", email: "user@example.com", name: "Ada" }, otp: "123456" });
+            expect(redis.setnx).toHaveBeenCalledWith("auth:otp:send:user-1", "1", 5 * 60 * 60);
+            expect(redis.set).toHaveBeenCalledWith("auth:otp:proof:user-1", "hashed-proof", 5 * 60 * 60);
+            expect(sendOTPEmail).toHaveBeenCalledWith({ to: "user@example.com", otpCode: "123456", userName: "Ada", expiresInMinutes: 5 });
+        });
+
+        it("rejects a resend while the five-hour lock is active", async () => {
+            (redis.setnx as jest.Mock).mockResolvedValueOnce(false);
+            const options = mockTwoFactor.mock.calls[0][0] as {
+                otpOptions: { sendOTP: (args: { user: { id: string; email: string; name: string }; otp: string }) => Promise<void> };
+            };
+            await expect(options.otpOptions.sendOTP({ user: { id: "user-1", email: "user@example.com", name: "Ada" }, otp: "123456" }))
+                .rejects.toThrow("Please wait 5 hours before requesting another.");
+            expect(sendOTPEmail).not.toHaveBeenCalled();
         });
 
         it("registers the twoFactor plugin", () => {
