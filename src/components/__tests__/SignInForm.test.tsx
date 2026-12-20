@@ -270,6 +270,18 @@ describe("SignInForm", () => {
         });
     });
 
+    it("shows the provider error when Google sign-in returns an error result", async () => {
+        mockSignInSocial.mockResolvedValue({ error: { message: "Google OAuth is not configured" } });
+        render(<SignInForm />);
+        fireEvent.click(screen.getByText("Continue with Google"));
+        await waitFor(() => {
+            expect(mockToastError).toHaveBeenCalledWith(
+                "Google OAuth is not configured",
+                undefined
+            );
+        });
+    });
+
     it("shows an error if Google sign-in request fails", async () => {
         mockSignInSocial.mockRejectedValue(new Error("Provider Unreachable"));
 
@@ -278,7 +290,7 @@ describe("SignInForm", () => {
 
         await waitFor(() => {
             expect(mockToastError).toHaveBeenCalledWith(
-                "Unable to sign in with Google. Please try again.",
+                "Provider Unreachable",
                 undefined
             );
         });

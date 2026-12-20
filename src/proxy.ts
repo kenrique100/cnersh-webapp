@@ -17,6 +17,7 @@ const PROTECTED_PREFIXES = [
     "/pages/support",
     "/community",
     "/admin",
+    "/google-onboarding",
 ] as const;
 const AUTH_PREFIXES = [
     "/sign-in",
@@ -24,6 +25,7 @@ const AUTH_PREFIXES = [
     "/verify-email",
     "/request-password",
     "/reset-password",
+    "/two-factor",
 ] as const;
 
 function isProtectedPath(pathname: string): boolean {

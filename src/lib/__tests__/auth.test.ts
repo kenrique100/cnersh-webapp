@@ -39,6 +39,7 @@ jest.mock("@/lib/redis", () => ({
     redis: {
         setnx: jest.fn().mockResolvedValue(true),
         set: jest.fn().mockResolvedValue(undefined),
+        del: jest.fn().mockResolvedValue(undefined),
     },
 }));
 
@@ -99,6 +100,8 @@ describe("auth config", () => {
         (sendOTPEmail as jest.Mock).mockClear();
         (redis.setnx as jest.Mock).mockClear();
         (redis.set as jest.Mock).mockClear();
+        (redis.del as jest.Mock).mockClear();
+        (redis.del as jest.Mock).mockClear();
     });
 
     it("is registered exactly once with betterAuth", () => {
@@ -142,6 +145,16 @@ describe("auth config", () => {
             expect(ev.sendOnSignUp).toBe(true);
             expect(ev.autoSignInAfterVerification).toBe(true);
             expect(ev.expiresIn).toBe(60 * 60);
+        });
+    });
+
+
+    describe("Google OAuth", () => {
+        it("uses the canonical Better Auth callback URI", () => {
+            const providers = config.socialProviders as {
+                google: { clientId: string; clientSecret: string; redirectURI: string };
+            };
+            expect(providers.google.redirectURI).toBe("http://localhost:3000/api/auth/callback/google");
         });
     });
 
@@ -215,6 +228,20 @@ describe("auth config", () => {
                 "A verification code was recently sent. Please wait 2 minutes before requesting another.",
             );
             expect(sendOTPEmail).not.toHaveBeenCalled();
+        });
+
+
+        it("clears the OTP resend lock and proof if email delivery fails", async () => {
+            (sendOTPEmail as jest.Mock).mockRejectedValueOnce(new Error("Resend unavailable"));
+            const options = mockTwoFactor.mock.calls[0][0] as {
+                otpOptions: { sendOTP: (args: { user: { id: string; email: string; name: string }; otp: string }) => Promise<void> };
+            };
+            await expect(options.otpOptions.sendOTP({
+                user: { id: "user-1", email: "user@example.com", name: "Ada" },
+                otp: "123456",
+            })).rejects.toThrow("Resend unavailable");
+            expect(redis.del).toHaveBeenCalledWith("auth:otp:send:user-1");
+            expect(redis.del).toHaveBeenCalledWith("auth:otp:proof:user-1");
         });
 
         it("registers the twoFactor plugin", () => {

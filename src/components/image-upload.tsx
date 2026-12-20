@@ -229,7 +229,12 @@ export default function ImageUpload({
                 />
                 <div className="flex flex-col items-center gap-2">
                     {variant === "profile" ? (
-                        <div className="relative w-32 h-32 rounded-full overflow-hidden border-2 border-gray-200 dark:border-gray-700 shadow-sm">
+                        <button
+                            type="button"
+                            onClick={openFilePicker}
+                            aria-label="Change profile picture"
+                            className="relative block h-32 w-32 overflow-hidden rounded-full border-2 border-gray-200 shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:border-gray-700"
+                        >
                             <Image
                                 src={imageUrl}
                                 alt="Uploaded profile picture"
@@ -237,7 +242,7 @@ export default function ImageUpload({
                                 className="object-cover"
                                 unoptimized
                             />
-                        </div>
+                        </button>
                     ) : (
                         <div className="relative w-full max-w-md rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700">
                             <Image
@@ -249,6 +254,15 @@ export default function ImageUpload({
                                 unoptimized
                             />
                         </div>
+                    )}
+                    {variant === "profile" && (
+                        <button
+                            type="button"
+                            onClick={openFilePicker}
+                            className="text-xs font-medium text-emerald-700 hover:text-emerald-800 hover:underline"
+                        >
+                            Change photo
+                        </button>
                     )}
                     <button
                         type="button"

@@ -112,12 +112,15 @@ export function SignInForm() {
 
     const signInWithGoogle = async () => {
         try {
-            await authClient.signIn.social({
+            const result = await authClient.signIn.social({
                 provider: "google",
                 callbackURL: "/two-factor?next=%2Fgoogle-onboarding",
             });
-        } catch {
-            toast.error("Unable to sign in with Google. Please try again.");
+            if (result?.error) {
+                throw new Error(result.error.message || "Google sign-in was rejected.");
+            }
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Unable to sign in with Google. Please try again.");
         }
     };
 

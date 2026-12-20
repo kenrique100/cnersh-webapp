@@ -47,7 +47,7 @@ export const sendOTPEmail = async ({
                                      to,
                                      otpCode,
                                      userName,
-                                     expiresInMinutes = 10,
+                                     expiresInMinutes = 2,
                                    }: OTPEmailProps) => {
   if (!to || !to.includes("@")) {
     throw new Error("Invalid email address");
@@ -77,12 +77,25 @@ export const sendOTPEmail = async ({
             expiresInMinutes={expiresInMinutes}
         />
     ),
+  }).catch((error: unknown) => {
+    console.error(JSON.stringify({
+      event: "auth.otp_email.dispatch_failed",
+      provider: "resend",
+      reason: "provider_unavailable",
+      errorClass: error instanceof Error ? error.constructor.name : "UnknownError",
+    }));
+    throw new Error("Unable to send OTP email. Please try again or contact support.");
   });
 
   if (response.error) {
-    warn(JSON.stringify({ event: "auth.otp_email.dispatch_failed", provider: "resend", reason: "provider_rejected" }));
-
-    throw new Error("Failed to send OTP email");
+    console.error(JSON.stringify({
+      event: "auth.otp_email.dispatch_failed",
+      provider: "resend",
+      reason: "provider_rejected",
+      providerCode: response.error.name ?? "unknown",
+      providerMessage: response.error.message ?? "No provider message",
+    }));
+    throw new Error("Failed to send OTP email. Please try again or contact support.");
   }
 
   log(JSON.stringify({ event: "auth.otp_email.dispatch_succeeded", provider: "resend", providerMessageId: response.data?.id, durationMs: Date.now() - startedAt }));

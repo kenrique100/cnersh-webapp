@@ -36,11 +36,11 @@ export const auth = betterAuth({
   secondaryStorage: authSecondaryStorage,
   secret: authSecret,
   baseURL: authBaseUrl,
-  trustedOrigins: process.env.BETTER_AUTH_TRUSTED_ORIGINS
-      ? process.env.BETTER_AUTH_TRUSTED_ORIGINS.split(",")
-          .map((origin) => origin.trim())
-          .filter(Boolean)
-      : [authBaseUrl],
+  trustedOrigins: Array.from(new Set([
+    authBaseUrl,
+    process.env.NEXT_PUBLIC_APP_URL,
+    ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "").split(","),
+  ].map((origin) => origin?.trim()).filter((origin): origin is string => Boolean(origin)))),
 
   session: { expiresIn: 60 * 60 * 24, updateAge: 60 * 60 * 24, cookieCache: { enabled: true, maxAge: 60 } },
 
@@ -108,7 +108,7 @@ export const auth = betterAuth({
       clientId: googleClientId,
       clientSecret: googleClientSecret,
       prompt: "select_account",
-      redirectUri: `${authBaseUrl}/api/auth/callback/google`,
+      redirectURI: `${authBaseUrl}/api/auth/callback/google`,
     },
   },
 
@@ -157,8 +157,19 @@ export const auth = betterAuth({
         async sendOTP({ user, otp }) {
           const allowed = await redis.setnx("auth:otp:send:" + user.id, "1", 2 * 60);
           if (!allowed) throw new Error("A verification code was recently sent. Please wait 2 minutes before requesting another.");
-          await redis.set("auth:otp:proof:" + user.id, hashLoginOtpProof(user.id, otp), 2 * 60);
-          await sendOTPEmail({ to: user.email, otpCode: otp, userName: user.name ?? undefined, expiresInMinutes: 2 });
+          const proofKey = "auth:otp:proof:" + user.id;
+          try {
+            await redis.set(proofKey, hashLoginOtpProof(user.id, otp), 2 * 60);
+            await sendOTPEmail({ to: user.email, otpCode: otp, userName: user.name ?? undefined, expiresInMinutes: 2 });
+          } catch (error) {
+            // A failed provider dispatch must not leave a stale resend lock or
+            // a proof for a code the user never received.
+            await Promise.all([
+              redis.del("auth:otp:send:" + user.id),
+              redis.del(proofKey),
+            ]);
+            throw error;
+          }
         },
       },
     }),
