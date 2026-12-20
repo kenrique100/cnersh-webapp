@@ -40,6 +40,11 @@ describe('NotificationEmail', () => {
         expect(screen.getByText(/Hi\s+Ada/)).toBeInTheDocument();
     });
 
+    it('renders the CNERSH profile logo', async () => {
+        render(<NotificationEmail userName="Ada" notificationMessage="Hello" notificationType="SYSTEM" unsubscribeUrl="https://app.example.com/unsubscribe" />);
+        expect(screen.getByAltText("CNERSH")).toBeInTheDocument();
+    });
+
     it('renders notificationMessage', async () => {
         await act(async () => {
             render(
