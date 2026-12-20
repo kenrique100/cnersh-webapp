@@ -1,11 +1,8 @@
-import crypto from "crypto";
 import { Resend } from "resend";
 import { OTPEmail } from "@/emails/otp-email";
 
 const DEFAULT_EMAIL_FROM =
     "CNERSH <info@cameroon-national-ethics-com.net>";
-
-const MAX_OTP_ATTEMPTS = 5;
 
 let resend: Resend | null = null;
 
@@ -45,25 +42,6 @@ export type OTPEmailProps = {
   userName?: string;
   expiresInMinutes?: number;
 };
-
-export function generateOTP(length: number = 6): string {
-  const digits = "0123456789";
-
-  const maxUnbiased =
-      Math.floor(256 / digits.length) * digits.length;
-
-  let otp = "";
-
-  while (otp.length < length) {
-    const randomByte = crypto.randomBytes(1)[0];
-
-    if (randomByte < maxUnbiased) {
-      otp += digits[randomByte % digits.length];
-    }
-  }
-
-  return otp;
-}
 
 export const sendOTPEmail = async ({
                                      to,
