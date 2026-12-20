@@ -3,10 +3,11 @@ import { toNextJsHandler } from "better-auth/next-js";
 import { auth } from "@/lib/auth";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { validateEmailAddress } from "@/lib/email-validation";
+import { PROFESSIONS } from "@/lib/user-display";
 
 const handlers = toNextJsHandler(auth);
 
-type AuthAction = "sign-in" | "sign-up" | "password-reset" | "verify-email";
+type AuthAction = "sign-in" | "sign-up" | "password-reset" | "verify-email" | "two-factor-send" | "two-factor-verify";
 
 /**
  * Resolves the logical action for a Better Auth route.
@@ -21,6 +22,8 @@ function getAuthAction(pathname: string): AuthAction | null {
     if (pathname.includes("/sign-up/email")) return "sign-up";
     if (pathname.includes("/forget-password")) return "password-reset";
     if (pathname.includes("/send-verification-email")) return "verify-email";
+    if (pathname.includes("/two-factor/send-otp")) return "two-factor-send";
+    if (pathname.includes("/two-factor/verify-otp")) return "two-factor-verify";
     return null;
 }
 
@@ -43,13 +46,21 @@ export async function POST(req: NextRequest) {
         const limited = await rateLimit(req, RATE_LIMITS.verifyEmailResend, "auth-verify");
         if (limited) return limited;
     }
+    if (action === "two-factor-send") {
+        const limited = await rateLimit(req, { windowMs: 60_000, maxRequests: 3 }, "auth-2fa-send");
+        if (limited) return limited;
+    }
+    if (action === "two-factor-verify") {
+        const limited = await rateLimit(req, { windowMs: 60_000, maxRequests: 10 }, "auth-2fa-verify");
+        if (limited) return limited;
+    }
 
     // Email-shape validation. Only runs for actions we've mapped above,
     // and every one of those endpoints accepts an `email` field in the body.
     // The POST `/verify-email` token endpoint (if your version of Better Auth
     // exposes one) is intentionally NOT mapped here, so this block does not
     // run against a `{ token }` body.
-    if (action) {
+    if (action === "sign-in" || action === "sign-up" || action === "password-reset" || action === "verify-email") {
         const body = await req.clone().json().catch(() => null);
         const rawEmail = typeof body?.email === "string" ? body.email : "";
         const emailValidation = validateEmailAddress(rawEmail);
@@ -59,12 +70,36 @@ export async function POST(req: NextRequest) {
                 { status: 400 }
             );
         }
+        if (action === "sign-up") {
+            const profession = typeof body?.profession === "string" ? body.profession.trim() : "";
+            const professionOther = typeof body?.professionOther === "string" ? body.professionOther.trim() : "";
+            if (!PROFESSIONS.includes(profession) || profession.length > 100 || (profession === "Other" && !professionOther)) {
+                return NextResponse.json({ code: "PROFESSION_REQUIRED", message: "Please select a profession and specify it when Other is selected." }, { status: 400 });
+            }
+        }
+    }
+
+    if (action === "sign-in") {
+        const body = await req.clone().json().catch(() => null);
+        if (body && typeof body === "object" && body.rememberMe !== false) {
+            const headers = new Headers(req.headers);
+            headers.delete("content-length");
+            req = new NextRequest(req.url, { method: "POST", headers, body: JSON.stringify({ ...body, rememberMe: false }) });
+        }
     }
 
     return handlers.POST(req);
 }
 
 export async function GET(req: NextRequest) {
+    if (req.nextUrl.pathname.endsWith("/get-session")) {
+        const session = await auth.api.getSession({ headers: req.headers });
+        if (session?.session?.id && session.session.expiresAt) {
+            const { LOGIN_OTP_COOKIE, verifyLoginOtpCookie } = await import("@/lib/login-otp-cookie");
+            const verified = verifyLoginOtpCookie(req.cookies.get(LOGIN_OTP_COOKIE)?.value, session.session.id, new Date(session.session.expiresAt));
+            if (!verified) return NextResponse.json(null, { headers: { "Cache-Control": "private, no-store" } });
+        }
+    }
     // Verification emails contain a link that, when clicked, issues a GET
     // to `/api/auth/verify-email?token=...`. Apply the same bucket as the
     // resend endpoint so a single link cannot be hammered and so all

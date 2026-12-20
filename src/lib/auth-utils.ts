@@ -1,5 +1,6 @@
 import { cache } from "react";
-import { headers } from "next/headers";
+import { headers, cookies } from "next/headers";
+import { LOGIN_OTP_COOKIE, verifyLoginOtpCookie } from "@/lib/login-otp-cookie";
 import { redirect } from "next/navigation";
 import { auth } from "./auth";
 import { db } from "./db";
@@ -7,6 +8,15 @@ import { sendWelcomeEmail } from "./send-welcome-email";
 
 /** Canonical error code thrown by verifiedAuthSession() for unverified users. */
 export const EMAIL_NOT_VERIFIED = "EMAIL_NOT_VERIFIED" as const;
+export const LOGIN_OTP_REQUIRED = "LOGIN_OTP_REQUIRED" as const;
+
+async function hasVerifiedLoginOtp(session: { session?: { id?: string; expiresAt?: Date } }): Promise<boolean> {
+    const id = session.session?.id;
+    const expiresAt = session.session?.expiresAt;
+    if (!id || !expiresAt) return false;
+    const cookie = (await cookies()).get(LOGIN_OTP_COOKIE)?.value;
+    return verifyLoginOtpCookie(cookie, id, expiresAt);
+}
 
 const isDynamicServerUsageError = (error: unknown): boolean =>
     !!error &&
@@ -37,10 +47,8 @@ export const verifiedAuthSession = cache(async () => {
         throw new Error("Unauthorized");
     }
 
-    if (!session.user.emailVerified) {
-        throw new Error(EMAIL_NOT_VERIFIED);
-    }
-
+    if (!(await hasVerifiedLoginOtp(session))) throw new Error(LOGIN_OTP_REQUIRED);
+    if (!session.user.emailVerified) throw new Error(EMAIL_NOT_VERIFIED);
     return session;
 });
 
@@ -51,9 +59,8 @@ export const authIsRequired = async () => {
         redirect("/sign-in");
     }
 
-    if (!session.user.emailVerified) {
-        redirect("/verify-email");
-    }
+    if (!(await hasVerifiedLoginOtp(session))) redirect("/two-factor");
+    if (!session.user.emailVerified) redirect("/verify-email");
 
     await sendWelcomeEmailIfNeeded(session.user.id);
 
@@ -66,7 +73,9 @@ export const getDashboardPath = (role?: string | null): string =>
 
 export const authIsNotRequired = async () => {
     const session = await authSession();
-    if (session?.user?.emailVerified) {
+    if (session) {
+        if (!(await hasVerifiedLoginOtp(session))) redirect("/two-factor");
+        if (!session.user.emailVerified) redirect("/verify-email");
         redirect(getDashboardPath(session.user?.role));
     }
 };

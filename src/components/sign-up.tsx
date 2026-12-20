@@ -210,7 +210,7 @@ export function SignUpForm() {
         try {
             await authClient.signIn.social({
                 provider: "google",
-                callbackURL: "/dashboard",
+                callbackURL: "/two-factor?next=%2Fgoogle-onboarding",
             });
         } catch {
             toast.error("Unable to sign in with Google. Please try again.");

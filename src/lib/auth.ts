@@ -5,8 +5,9 @@ import { nextCookies } from "better-auth/next-js";
 import { sendVerificationEmail } from "@/lib/send-verification-email";
 import { sendResetPasswordEmail } from "./send-reset-password-email";
 import { ac, roles } from "./permissions";
-import { admin } from "better-auth/plugins";
-import { sendCnershVerificationEmail } from "@/lib/cnersh-verification";
+import { admin, twoFactor } from "better-auth/plugins";
+import { sendOTPEmail } from "@/lib/send-otp-email";
+import { redis } from "@/lib/redis";
 import { authSecondaryStorage } from "./auth-redis-storage";
 
 const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
@@ -40,7 +41,7 @@ export const auth = betterAuth({
           .filter(Boolean)
       : [authBaseUrl],
 
-  session: { expiresIn: 60 * 60 * 24, updateAge: 60 * 60 * 24 },
+  session: { expiresIn: 60 * 60 * 24, updateAge: 60 * 60 * 24, cookieCache: { enabled: true, maxAge: 60 } },
 
   emailAndPassword: {
     enabled: true,
@@ -91,6 +92,7 @@ export const auth = betterAuth({
       },
       profession: { type: "string", required: false, input: true },
       professionOther: { type: "string", required: false, input: true },
+      onboardingCompleted: { type: "boolean", required: false, defaultValue: false, input: false },
       title: { type: "string", required: false, input: true },
       welcomeEmailSent: { type: "boolean", default: false },
       // The CNERSH gate. Every account — including Google — starts at
@@ -114,42 +116,25 @@ export const auth = betterAuth({
     user: {
       create: {
         after: async (user) => {
-          // Google users arrive with emailVerified: true but
-          // cnershVerified: false. Send the CNERSH email now.
-          // Email/password users are handled by sendOnSignUp.
-          if (user.emailVerified && !(user as { cnershVerified?: boolean }).cnershVerified) {
-            try {
-              await sendCnershVerificationEmail({
-                id: user.id,
-                email: user.email,
-                name: user.name ?? null,
-              });
-            } catch (err) {
-              console.error(
-                  "[auth.user.create.after] CNERSH send failed:",
-                  err
-              );
-            }
+          // Google OAuth has already verified ownership of the email address.
+          // Treat that trusted provider verification as the CNERSH email gate.
+          if (user.emailVerified) {
+            await db.user.update({
+              where: { id: user.id },
+              data: { cnershVerified: true },
+            });
           }
         },
       },
       update: {
         after: async (user) => {
-          // Email/password users flip emailVerified → true via Better
-          // Auth's built-in verify flow. Mirror that into
-          // cnershVerified. Skip Google users: they already have
-          // emailVerified: true and must complete the CNERSH flow.
+          // Mirror Better Auth's verified email state into the application gate.
+          // This covers email/password verification and verified OAuth identities.
           if (user.emailVerified && !(user as { cnershVerified?: boolean }).cnershVerified) {
-            const googleAccount = await db.account.findFirst({
-              where: { userId: user.id, providerId: "google" },
-              select: { id: true },
+            await db.user.update({
+              where: { id: user.id },
+              data: { cnershVerified: true },
             });
-            if (!googleAccount) {
-              await db.user.update({
-                where: { id: user.id },
-                data: { cnershVerified: true },
-              });
-            }
           }
         },
       },
@@ -162,6 +147,16 @@ export const auth = betterAuth({
       roles,
       defaultRole: "user",
       adminRoles: ["admin", "superadmin"],
+    }),
+    twoFactor({
+      otpOptions: {
+        period: 60,
+        async sendOTP({ user, otp }) {
+          const allowed = await redis.setnx("auth:otp:send:" + user.id, "1", 60);
+          if (!allowed) throw new Error("A verification code was recently sent. Please wait 60 seconds before requesting another.");
+          await sendOTPEmail({ to: user.email, otpCode: otp, userName: user.name ?? undefined, expiresInMinutes: 1 });
+        },
+      },
     }),
     nextCookies(),
   ],

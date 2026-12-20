@@ -69,10 +69,12 @@ export function SignInForm() {
                 {
                     email: data.email,
                     password: data.password,
-                    rememberMe: data.rememberMe ?? false,
+                    rememberMe: false,
                 },
                 {
-                    onSuccess: () => {
+                    onSuccess: (ctx) => {
+                        const result = ctx.data as { twoFactorRedirect?: boolean };
+                        if (result.twoFactorRedirect) { router.push("/two-factor"); return; }
                         toast.success("Signed in successfully");
                         router.push("/dashboard");
                     },
@@ -110,7 +112,7 @@ export function SignInForm() {
         try {
             await authClient.signIn.social({
                 provider: "google",
-                callbackURL: "/verify-email",
+                callbackURL: "/two-factor?next=%2Fgoogle-onboarding",
             });
         } catch {
             toast.error("Unable to sign in with Google. Please try again.");
@@ -211,22 +213,7 @@ export function SignInForm() {
                             )}
                         </Field>
 
-                        <div className="mt-2 flex items-center justify-between">
-                            <label className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
-                                <input
-                                    type="checkbox"
-                                    {...form.register("rememberMe")}
-                                    className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                                />
-                                Remember me for 24 hours
-                            </label>
-                            <Link
-                                href="/request-password"
-                                className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400"
-                            >
-                                Forgot password?
-                            </Link>
-                        </div>
+                        <div className="mt-2 flex items-center justify-between"><p className="text-xs text-gray-500 dark:text-gray-400">Sessions expire automatically after 24 hours.</p><Link href="/request-password" className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400">Forgot password?</Link></div>
                     </FieldGroup>
                 </form>
             </CardContent>
