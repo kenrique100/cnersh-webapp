@@ -25,7 +25,7 @@ const profileSchema = z.object({
   profession: z.string().trim().min(1).max(100),
   professionOther: z.string().trim().max(100).optional(),
   image: z.string().url().max(2048),
-}).refine((value) => PROFESSIONS.includes(value.profession) && (value.profession !== "Other" || !!value.professionOther), {
+}).refine((value) => PROFESSIONS.some((allowedProfession) => allowedProfession === value.profession) && (value.profession !== "Other" || !!value.professionOther), {
   message: "Please specify your profession.", path: ["professionOther"],
 });
 

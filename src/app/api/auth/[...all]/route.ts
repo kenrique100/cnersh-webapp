@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
         if (action === "sign-up") {
             const profession = typeof body?.profession === "string" ? body.profession.trim() : "";
             const professionOther = typeof body?.professionOther === "string" ? body.professionOther.trim() : "";
-            if (!PROFESSIONS.includes(profession) || profession.length > 100 || (profession === "Other" && !professionOther)) {
+            if (!PROFESSIONS.some((allowedProfession) => allowedProfession === profession) || profession.length > 100 || (profession === "Other" && !professionOther)) {
                 return NextResponse.json({ code: "PROFESSION_REQUIRED", message: "Please select a profession and specify it when Other is selected." }, { status: 400 });
             }
         }
