@@ -63,7 +63,8 @@ export const sendOTPEmail = async ({
     );
   }
 
-  log("Sending OTP email");
+  const startedAt = Date.now();
+  log(JSON.stringify({ event: "auth.otp_email.dispatch_started", provider: "resend", recipientDomain: to.split("@")[1]?.toLowerCase() ?? "unknown" }));
 
   const response = await getResend().emails.send({
     from: process.env.EMAIL_FROM || DEFAULT_EMAIL_FROM,
@@ -79,12 +80,12 @@ export const sendOTPEmail = async ({
   });
 
   if (response.error) {
-    warn("Resend API error");
+    warn(JSON.stringify({ event: "auth.otp_email.dispatch_failed", provider: "resend", reason: "provider_rejected" }));
 
     throw new Error("Failed to send OTP email");
   }
 
-  log("OTP email sent successfully");
+  log(JSON.stringify({ event: "auth.otp_email.dispatch_succeeded", provider: "resend", providerMessageId: response.data?.id, durationMs: Date.now() - startedAt }));
 
   return response;
 };
