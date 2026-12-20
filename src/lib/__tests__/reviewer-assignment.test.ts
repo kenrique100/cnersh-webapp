@@ -38,7 +38,7 @@ const mockDb = db as unknown as {
         create: jest.Mock;
         update: jest.Mock;
     };
-    project: { findUnique: jest.Mock };
+    project: { findUnique: jest.Mock; update: jest.Mock };
     auditLog: { create: jest.Mock };
 };
 
@@ -272,6 +272,23 @@ describe("selectReviewerForProtocol", () => {
         expect(picked?.id).toBe("a2");
     });
 
+    it("assigns the next protocol to the least-loaded admin (3, 3, 2 → third admin)", async () => {
+        mockDb.user.findMany.mockResolvedValue([
+            { id: "admin-a", name: "A", email: "a@x", role: "admin" },
+            { id: "admin-b", name: "B", email: "b@x", role: "admin" },
+            { id: "admin-c", name: "C", email: "c@x", role: "admin" },
+        ]);
+        mockDb.reviewAssignment.groupBy.mockResolvedValue([
+            { reviewerId: "admin-a", _count: { _all: 3 } },
+            { reviewerId: "admin-b", _count: { _all: 3 } },
+            { reviewerId: "admin-c", _count: { _all: 2 } },
+        ]);
+
+        const picked = await selectReviewerForProtocol();
+
+        expect(picked?.id).toBe("admin-c");
+    });
+
     it("passes excludeUserIds to getEligibleReviewers", async () => {
         mockDb.user.findMany.mockResolvedValue([]);
         mockDb.reviewAssignment.groupBy.mockResolvedValue([]);
@@ -415,7 +432,10 @@ describe("autoReassignReviewer", () => {
 
     function buildTx() {
         const tx = {
-            project: { findUnique: jest.fn().mockResolvedValue(project) },
+            project: {
+            findUnique: jest.fn().mockResolvedValue(project),
+            update: jest.fn().mockResolvedValue(project),
+        },
             reviewAssignment: {
                 findFirst: jest.fn(),
                 findMany: jest.fn().mockResolvedValue([]),
@@ -489,6 +509,10 @@ describe("autoReassignReviewer", () => {
                 status: "PENDING_COI",
                 reassignedFromId: "old-reviewer",
             },
+        });
+        expect(tx.project.update).toHaveBeenCalledWith({
+            where: { id: "project-1" },
+            data: { assignedToId: "new-reviewer" },
         });
 
         expect(result.assignedReviewer?.id).toBe("new-reviewer");
