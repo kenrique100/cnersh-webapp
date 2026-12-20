@@ -1,0 +1,2 @@
+ALTER TABLE "user"
+ADD COLUMN "optionalEmailsEnabled" BOOLEAN NOT NULL DEFAULT TRUE;
