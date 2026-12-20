@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { validateEmailAddress } from "@/lib/email-validation";
 import { PROFESSIONS } from "@/lib/user-display";
+import { checkAuthLockout, recordFailedOtpAttempt, clearAuthLockout } from "@/lib/auth-otp-security";
 
 const handlers = toNextJsHandler(auth);
 
@@ -50,6 +51,15 @@ export async function POST(req: NextRequest) {
         }
     }
 
+    if (action === "sign-in" || action === "sign-up") {
+        const body = await req.clone().json().catch(() => null);
+        const email = typeof body?.email === "string" ? body.email : "";
+        if (await checkAuthLockout(req, email)) return NextResponse.json(
+            { code: "AUTH_TEMPORARILY_BLOCKED", message: "Sign-in and account creation are temporarily blocked for this email address or network. Try again in 5 hours." },
+            { status: 429, headers: { "Retry-After": String(5 * 60 * 60), "Cache-Control": "private, no-store" } }
+        );
+    }
+
     if (action === "sign-in") {
         const limited = await rateLimit(req, RATE_LIMITS.authSignIn, "auth-signin");
         if (limited) return limited;
@@ -70,12 +80,14 @@ export async function POST(req: NextRequest) {
         const limited = await rateLimit(req, { windowMs: 5 * 60 * 60 * 1000, maxRequests: 20 }, "auth-2fa-send");
         if (limited) return limited;
     }
+    let otpSessionEmail = "";
     if (action === "two-factor-verify") {
-        // Better Auth enforces three failed guesses per OTP. Keep a broader
-        // IP-level ceiling as a secondary abuse control without penalizing
-        // successful logins or shared institutional networks.
-        const limited = await rateLimit(req, { windowMs: 5 * 60 * 60 * 1000, maxRequests: 30 }, "auth-2fa-verify");
-        if (limited) return limited;
+        const session = await auth.api.getSession({ headers: req.headers });
+        otpSessionEmail = session?.user?.email ?? "";
+        if (await checkAuthLockout(req, otpSessionEmail)) return NextResponse.json(
+            { code: "AUTH_TEMPORARILY_BLOCKED", message: "Too many incorrect verification codes. Sign-in and sign-up are blocked for 5 hours." },
+            { status: 429, headers: { "Retry-After": String(5 * 60 * 60), "Cache-Control": "private, no-store" } }
+        );
     }
 
     // Email-shape validation. Only runs for actions we've mapped above,
@@ -111,7 +123,18 @@ export async function POST(req: NextRequest) {
         }
     }
 
-    return handlers.POST(req);
+    const response = await handlers.POST(req);
+    if (action === "two-factor-verify" && otpSessionEmail) {
+        const payload = await response.clone().json().catch(() => null);
+        const failed = !response.ok || Boolean(payload?.error) || Boolean(payload?.code && payload.code !== "OK");
+        if (failed) {
+            if (await recordFailedOtpAttempt(req, otpSessionEmail)) return NextResponse.json(
+                { code: "AUTH_TEMPORARILY_BLOCKED", message: "Three incorrect verification attempts. Sign-in and sign-up are blocked for 5 hours." },
+                { status: 429, headers: { "Retry-After": String(5 * 60 * 60), "Cache-Control": "private, no-store" } }
+            );
+        } else await clearAuthLockout(req, otpSessionEmail);
+    }
+    return response;
 }
 
 export async function GET(req: NextRequest) {

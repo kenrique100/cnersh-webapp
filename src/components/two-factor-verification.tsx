@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 
-const RESEND_COOLDOWN_SECONDS = 5 * 60 * 60;
+const RESEND_COOLDOWN_SECONDS = 2 * 60;
 const CODE_LENGTH = 6;
 const OTP_COOLDOWN_STORAGE_KEY = "cnersh-otp-cooldown-until";
 
@@ -47,7 +47,7 @@ export default function TwoFactorVerification() {
       inputs.current[0]?.focus();
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to send the verification code.";
-      if (/recently sent|wait 5 hours/i.test(message)) {
+      if (/recently sent|wait 2 minutes/i.test(message)) {
         setSent(true);
         const existingUntil = Number(window.localStorage.getItem(OTP_COOLDOWN_STORAGE_KEY)) || Date.now() + RESEND_COOLDOWN_SECONDS * 1000;
         window.localStorage.setItem(OTP_COOLDOWN_STORAGE_KEY, String(existingUntil));
@@ -113,9 +113,10 @@ export default function TwoFactorVerification() {
       const message = error instanceof Error ? error.message : "Verification failed. Please try again.";
       if (/too many|attempts exceeded|rate limit|temporarily locked/i.test(message)) {
         setLockedOut(true);
-        const until = Date.now() + RESEND_COOLDOWN_SECONDS * 1000;
+        const until = Date.now() + 5 * 60 * 60 * 1000;
         window.localStorage.setItem(OTP_COOLDOWN_STORAGE_KEY, String(until));
-        setCooldown(RESEND_COOLDOWN_SECONDS);
+        setCooldown(5 * 60 * 60);
+        setLockedOut(true);
       }
       toast.error(message);
     } finally {
@@ -155,8 +156,8 @@ export default function TwoFactorVerification() {
   };
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#e9e3c9] px-4 py-10">
-      <div className="pointer-events-none absolute inset-0 bg-[url('/background.png')] bg-cover bg-center opacity-[0.12]" />
+    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#f4f8f5] px-4 py-10">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[url('/background.png')] bg-no-repeat bg-center opacity-[0.07]" style={{ backgroundSize: "min(62vw, 520px) auto" }} />
       <Card className="relative z-10 w-full max-w-[500px] rounded-[28px] border-0 bg-white/95 shadow-[0_20px_55px_rgba(35,32,20,0.14)] backdrop-blur-sm">
         <CardContent className="px-7 pb-8 pt-9 sm:px-12 sm:pb-10">
           <div className="mb-7 flex justify-center">
@@ -194,7 +195,7 @@ export default function TwoFactorVerification() {
               {verifying && <div className="mt-4 flex items-center justify-center gap-2 text-sm text-gray-500"><Spinner className="size-4" /> Verifying code…</div>}
               <p className="mt-7 text-center text-[13px] text-[#555]">
                 Want to change your email address?{" "}
-                <a href="/verify-email" className="font-medium text-[#333] underline underline-offset-2">Change here</a>
+                <button type="button" onClick={async () => { await authClient.signOut(); window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY); router.replace("/sign-in"); router.refresh(); }} className="font-medium text-[#176b4d] underline underline-offset-2">Change here</button>
               </p>
               <p className="mt-6 text-center text-[13px] font-medium text-[#666]">
                 {verifying ? "Verifying your code…" : "Your code will be verified automatically."}

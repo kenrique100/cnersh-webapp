@@ -6,7 +6,7 @@ const asset = (name: string) => new URL("/" + name, APP_URL).toString();
 
 export function EmailBrandHeader({ appName = "CNERSH" }: { appName?: string }) {
   return (
-    <Section style={{ textAlign: "center", padding: "8px 0 22px", backgroundImage: `linear-gradient(rgba(255,255,255,.82), rgba(255,255,255,.82)), url(${asset("background.png")})`, backgroundSize: "cover", backgroundPosition: "center" }}>
+    <Section style={{ textAlign: "center", padding: "18px 16px 22px", backgroundColor: "#eaf5ef", borderRadius: "10px", border: "1px solid #d8e9df" }}>
       <Img src={asset("logo.png")} alt="CNERSH" width="64" height="64" style={{ display: "block", margin: "0 auto 10px", borderRadius: "50%", objectFit: "contain" }} />
       <Text style={{ color: "#25324b", fontSize: "18px", fontWeight: 700, margin: 0 }}>{appName}</Text>
       <Text style={{ color: "#64748b", fontSize: "12px", margin: "5px 0 0" }}>Ethics • Integrity • Community</Text>

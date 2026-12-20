@@ -73,8 +73,7 @@ export const getDashboardPath = (role?: string | null): string =>
 
 export const authIsNotRequired = async () => {
     const session = await authSession();
-    if (session) {
-        if (!(await hasVerifiedLoginOtp(session))) redirect("/two-factor");
+    if (session && await hasVerifiedLoginOtp(session)) {
         if (!session.user.emailVerified) redirect("/verify-email");
         redirect(getDashboardPath(session.user?.role));
     }
