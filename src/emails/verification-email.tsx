@@ -67,9 +67,6 @@ export const VerificationEmail = ({
                         you can safely ignore this email.
                     </Text>
 
-                    <Text className="text-[#8898aa] text-[12px] text-center mt-2">
-                        © {new Date().getFullYear()} {appName}. All rights reserved.
-                    </Text>
                             <EmailBrandFooter appName={appName} />
         </Container>
             </Body>
