@@ -98,9 +98,6 @@ export const OTPEmail = ({
 
                     <Hr className="border border-solid border-gray-200 my-6" />
 
-                    <Text className="text-[#8898aa] text-[12px] text-center">
-                        © {new Date().getFullYear()} {appName}. All rights reserved.
-                    </Text>
                             <EmailBrandFooter appName={appName} />
         </Container>
             </Body>
