@@ -201,7 +201,7 @@ describe("auth", () => {
         const { admin } = await import("better-auth/plugins");
         const { nextCookies } = await import("better-auth/next-js");
         const { twoFactor } = await import("better-auth/plugins");
-        expect(twoFactor).toHaveBeenCalledWith(expect.objectContaining({ otpOptions: expect.objectContaining({ period: 60, sendOTP: expect.any(Function) }) }));
+        expect(twoFactor).toHaveBeenCalledWith(expect.objectContaining({ otpOptions: expect.objectContaining({ period: 1, storeOTP: "hashed", sendOTP: expect.any(Function) }) }));
 
         expect(admin).toHaveBeenCalledWith({
             ac: { tag: "ac" },
