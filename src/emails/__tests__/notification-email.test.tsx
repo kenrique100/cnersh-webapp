@@ -102,10 +102,25 @@ describe('NotificationEmail', () => {
         expect(screen.queryByText('View Details')).not.toBeInTheDocument();
     });
 
+    // ✅ FIX: removed the stray `unsubscribeUrl="..."` line that sat between
+    // `render(...)` and the `expect(...)`. That line was outside JSX, so JS
+    // parsed it as an assignment to an undeclared variable, throwing
+    //   ReferenceError: unsubscribeUrl is not defined
+    // The render is now wrapped in act() like the other tests for consistency.
     it('renders unsubscribe link for optional notifications', async () => {
-        render(<NotificationEmail userName="Ada" notificationMessage="Hello" notificationType="SYSTEM" unsubscribeUrl="https://app.example.com/unsubscribe" />);
+        await act(async () => {
+            render(
+                <NotificationEmail
+                    userName="Ada"
+                    notificationMessage="Hello"
+                    notificationType="SYSTEM"
                     unsubscribeUrl="https://app.example.com/unsubscribe"
-        expect(screen.getByRole('link', { name: /unsubscribe from optional emails/i })).toHaveAttribute('href', 'https://app.example.com/unsubscribe');
+                />,
+            );
+        });
+        expect(
+            screen.getByRole('link', { name: /unsubscribe from optional emails/i }),
+        ).toHaveAttribute('href', 'https://app.example.com/unsubscribe');
     });
 
     it('renders default appName', async () => {

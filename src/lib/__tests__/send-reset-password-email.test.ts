@@ -17,11 +17,10 @@ describe('sendResetPasswordEmail', () => {
     beforeEach(() => {
         jest.resetModules();
         jest.clearAllMocks();
-        // Reset process.env to a clean state with necessary defaults
         process.env = {
             ...originalEnv,
             RESEND_API_KEY: 'test-resend-key',
-            NODE_ENV: 'test', // Ensure we are in a non-prod environment for logging checks
+            NODE_ENV: 'test',
         };
         delete process.env.EMAIL_FROM;
     });
@@ -51,7 +50,7 @@ describe('sendResetPasswordEmail', () => {
         ).rejects.toThrow('Email service not configured. Please contact support.');
 
         expect(consoleError).toHaveBeenCalledWith(
-            '[sendResetPasswordEmail] RESEND_API_KEY is not configured'
+            '[sendResetPasswordEmail] RESEND_API_KEY is not configured',
         );
         consoleError.mockRestore();
     });
@@ -59,7 +58,6 @@ describe('sendResetPasswordEmail', () => {
     it('sends email using default FROM address', async () => {
         mockReset_EmailsSend.mockResolvedValueOnce({ data: { id: 'email-1' }, error: null });
         const { sendResetPasswordEmail } = await import('@/lib/send-reset-password-email');
-        const consoleLog = jest.spyOn(console, 'log').mockImplementation(() => {});
 
         await sendResetPasswordEmail({
             to: 'user@example.com',
@@ -75,14 +73,12 @@ describe('sendResetPasswordEmail', () => {
                 subject: 'Reset your password',
             }),
         );
-        consoleLog.mockRestore();
     });
 
     it('uses EMAIL_FROM when configured', async () => {
         process.env.EMAIL_FROM = 'Custom <custom@example.com>';
         mockReset_EmailsSend.mockResolvedValueOnce({ data: { id: 'email-1' }, error: null });
         const { sendResetPasswordEmail } = await import('@/lib/send-reset-password-email');
-        const consoleLog = jest.spyOn(console, 'log').mockImplementation(() => {});
 
         await sendResetPasswordEmail({
             to: 'user@example.com',
@@ -93,7 +89,6 @@ describe('sendResetPasswordEmail', () => {
         expect(mockReset_EmailsSend).toHaveBeenCalledWith(
             expect.objectContaining({ from: 'Custom <custom@example.com>' }),
         );
-        consoleLog.mockRestore();
     });
 
     it('throws when Resend returns an error object', async () => {
@@ -108,8 +103,9 @@ describe('sendResetPasswordEmail', () => {
             sendResetPasswordEmail({ to: 'user@example.com', subject: 'Reset', url: 'https://app.example.com/reset' }),
         ).rejects.toThrow('Failed to send email');
 
-        // The implementation redacts the URL from the error message
-        expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('"event":"email.password_reset.dispatch_failed"'));
+        expect(consoleError).toHaveBeenCalledWith(
+            expect.stringContaining('"event":"email.password_reset.dispatch_failed"'),
+        );
         consoleError.mockRestore();
     });
 
@@ -117,7 +113,6 @@ describe('sendResetPasswordEmail', () => {
         const mockResponse = { data: { id: 'email-1' }, error: null };
         mockReset_EmailsSend.mockResolvedValueOnce(mockResponse);
         const { sendResetPasswordEmail } = await import('@/lib/send-reset-password-email');
-        const consoleLog = jest.spyOn(console, 'log').mockImplementation(() => {});
 
         const result = await sendResetPasswordEmail({
             to: 'user@example.com',
@@ -126,19 +121,16 @@ describe('sendResetPasswordEmail', () => {
         });
 
         expect(result).toBe(mockResponse);
-        consoleLog.mockRestore();
     });
 
     it('reuses the same Resend instance across calls', async () => {
         mockReset_EmailsSend.mockResolvedValue({ data: { id: 'email-1' }, error: null });
         const { sendResetPasswordEmail } = await import('@/lib/send-reset-password-email');
-        const consoleLog = jest.spyOn(console, 'log').mockImplementation(() => {});
 
         await sendResetPasswordEmail({ to: 'one@example.com', subject: 'Reset', url: 'https://app.example.com/reset' });
         await sendResetPasswordEmail({ to: 'two@example.com', subject: 'Reset', url: 'https://app.example.com/reset' });
 
         expect(mockReset_ResendConstructor).toHaveBeenCalledTimes(1);
-        consoleLog.mockRestore();
     });
 
     it('logs error details for Error instances', async () => {
@@ -150,9 +142,15 @@ describe('sendResetPasswordEmail', () => {
             sendResetPasswordEmail({ to: 'user@example.com', subject: 'Reset', url: 'https://app.example.com/reset' }),
         ).rejects.toThrow('smtp-down');
 
-        expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('"event":"email.password_reset.dispatch_failed"'));
-        expect(consoleError).toHaveBeenCalledWith(expect.stringContaining('"errorClass":"Error"'));
-        expect(consoleError).not.toHaveBeenCalledWith(expect.stringContaining('user@example.com'));
+        expect(consoleError).toHaveBeenCalledWith(
+            expect.stringContaining('"event":"email.password_reset.dispatch_failed"'),
+        );
+        expect(consoleError).toHaveBeenCalledWith(
+            expect.stringContaining('"errorClass":"Error"'),
+        );
+        expect(consoleError).not.toHaveBeenCalledWith(
+            expect.stringContaining('user@example.com'),
+        );
         consoleError.mockRestore();
     });
 
@@ -165,17 +163,25 @@ describe('sendResetPasswordEmail', () => {
             sendResetPasswordEmail({ to: 'user@example.com', subject: 'Reset', url: 'https://app.example.com/reset' }),
         ).rejects.toBe('plain-failure');
 
-        // Should only log the generic failure, not the "Error details:" object
+        // Structured JSON event with errorClass:"UnknownError" (since a
+        // string rejection is not an Error instance).
         expect(consoleError).toHaveBeenCalledWith(
-            '[sendResetPasswordEmail] failed:',
-            'Unknown error'
+            expect.stringContaining('"event":"email.password_reset.dispatch_failed"'),
+        );
+        expect(consoleError).toHaveBeenCalledWith(
+            expect.stringContaining('"errorClass":"UnknownError"'),
         );
 
-        // Ensure "Error details:" was NOT logged
+        // No verbose "Error details:" log exists in the new format.
         const errorDetailsCalls = consoleError.mock.calls.filter(
-            ([firstArg]) => firstArg === 'Error details:'
+            ([firstArg]) => typeof firstArg === 'string' && firstArg === 'Error details:',
         );
         expect(errorDetailsCalls).toHaveLength(0);
+
+        // The failure log must never echo the recipient email.
+        expect(consoleError).not.toHaveBeenCalledWith(
+            expect.stringContaining('user@example.com'),
+        );
 
         consoleError.mockRestore();
     });

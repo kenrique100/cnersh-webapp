@@ -71,7 +71,7 @@ describe("ProtocolRenewalReminder", () => {
 
         it("renders the CNERSH footer", () => {
             const html = renderHtml();
-            expect(html).toMatch(/Commi?té National d/);
+            expect(html).toMatch(/Comité National d/);
             expect(html).toMatch(/Santé Humaine/);
         });
     });
@@ -149,7 +149,7 @@ describe("ProtocolRenewalReminder", () => {
         it("handles a very long protocol title without throwing", () => {
             const longTitle = "A".repeat(250);
             expect(() =>
-                renderHtml({ ...baseProps, protocolTitle: longTitle })
+                renderHtml({ ...baseProps, protocolTitle: longTitle }),
             ).not.toThrow();
             expect(renderHtml({ ...baseProps, protocolTitle: longTitle })).toContain(longTitle);
         });
@@ -181,7 +181,7 @@ describe("ProtocolRenewalReminder", () => {
             expect(html).not.toMatch(/href="javascript:alert/);
 
             expect(html).toMatch(
-                /javascript:throw new Error\(&#x27;React has blocked a javascript: URL as a security precaution\.&#x27;\)|javascript:throw new Error\('React has blocked a javascript: URL as a security precaution\.'\)/
+                /javascript:throw new Error\(&#x27;React has blocked a javascript: URL as a security precaution\.&#x27;\)|javascript:throw new Error\('React has blocked a javascript: URL as a security precaution\.'\)/,
             );
         });
     });
@@ -207,5 +207,5 @@ describe("ProtocolRenewalReminder", () => {
             const html = renderHtml();
             expect(html).not.toMatch(/unsubscribe from optional emails/i);
         });
-    });;
+    });
 });
