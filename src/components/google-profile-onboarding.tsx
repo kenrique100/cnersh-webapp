@@ -27,9 +27,9 @@ export default function GoogleProfileOnboarding({ name, initialImage }: { name: 
     }
     setSaving(true);
     try {
-      await completeGoogleProfile({ profession, professionOther, image });
+      const result = await completeGoogleProfile({ profession, professionOther, image });
       toast.success("Your profile has been completed.");
-      router.replace("/dashboard");
+      router.replace(result.dashboardPath);
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to save your profile.");
@@ -39,8 +39,8 @@ export default function GoogleProfileOnboarding({ name, initialImage }: { name: 
   const skip = async () => {
     setSaving(true);
     try {
-      await skipGoogleProfile();
-      router.replace("/dashboard");
+      const result = await skipGoogleProfile();
+      router.replace(result.dashboardPath);
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to continue.");

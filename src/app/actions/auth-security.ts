@@ -4,11 +4,11 @@ import { cookies, headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { verifiedAuthSession } from "@/lib/auth-utils";
+import { verifiedAuthSession, getDashboardPath } from "@/lib/auth-utils";
 import { LOGIN_OTP_COOKIE, signLoginOtpCookie } from "@/lib/login-otp-cookie";
 import { PROFESSIONS } from "@/lib/user-display";
 
-export async function markLoginOtpVerified(): Promise<{ success: true }> {
+export async function markLoginOtpVerified(): Promise<{ success: true; dashboardPath: string }> {
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.session?.id || !session.session.expiresAt) throw new Error("A completed authentication session is required.");
   const expiresAt = new Date(session.session.expiresAt);
@@ -18,7 +18,7 @@ export async function markLoginOtpVerified(): Promise<{ success: true }> {
     httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax",
     path: "/", expires: expiresAt, maxAge,
   });
-  return { success: true };
+  return { success: true, dashboardPath: getDashboardPath(session.user.role) };
 }
 
 const profileSchema = z.object({
@@ -29,7 +29,7 @@ const profileSchema = z.object({
   message: "Please specify your profession.", path: ["professionOther"],
 });
 
-export async function completeGoogleProfile(input: unknown): Promise<{ success: true }> {
+export async function completeGoogleProfile(input: unknown): Promise<{ success: true; dashboardPath: string }> {
   const session = await verifiedAuthSession();
   const parsed = profileSchema.safeParse(input);
   if (!parsed.success) throw new Error("Please provide a valid profession and profile picture.");
@@ -42,11 +42,11 @@ export async function completeGoogleProfile(input: unknown): Promise<{ success: 
       image: parsed.data.image, onboardingCompleted: true,
     },
   });
-  return { success: true };
+  return { success: true, dashboardPath: getDashboardPath(session.user.role) };
 }
 
-export async function skipGoogleProfile(): Promise<{ success: true }> {
+export async function skipGoogleProfile(): Promise<{ success: true; dashboardPath: string }> {
   const session = await verifiedAuthSession();
   await db.user.update({ where: { id: session.user.id }, data: { onboardingCompleted: true } });
-  return { success: true };
+  return { success: true, dashboardPath: getDashboardPath(session.user.role) };
 }
