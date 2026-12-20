@@ -59,6 +59,7 @@ describe("TwoFactorVerification", () => {
     await waitFor(() => expect(mockVerifyOtp).toHaveBeenCalledWith({ code: "123456", trustDevice: false }));
     expect(mockMarkVerified).toHaveBeenCalledWith("123456");
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
+    expect(window.localStorage.getItem("cnersh-otp-cooldown-until")).toBeNull();
     expect(mockRefresh).toHaveBeenCalled();
   });
 
