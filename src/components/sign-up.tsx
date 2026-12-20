@@ -219,8 +219,8 @@ export function SignUpForm() {
             if (result?.error) {
                 throw new Error(result.error.message || "Google sign-in was rejected.");
             }
-        } catch {
-            toast.error("Unable to sign in with Google. Please try again.");
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : "Unable to sign in with Google. Please try again.");
         }
     };
 
