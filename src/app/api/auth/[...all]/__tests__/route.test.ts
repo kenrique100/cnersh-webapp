@@ -40,7 +40,7 @@ describe("auth OTP rate limits", () => {
     expect(mockAuthPost).not.toHaveBeenCalled();
   });
 
-  it("applies the same five-hour, three-attempt IP budget to verification", async () => {
+  it("applies the broader five-hour IP abuse ceiling to verification", async () => {
     const request = new NextRequest("https://app.example.com/api/auth/two-factor/verify-otp", { method: "POST", body: JSON.stringify({ code: "123456" }) });
     await POST(request);
     expect(mockRateLimit).toHaveBeenCalledWith(request, { windowMs: 5 * 60 * 60 * 1000, maxRequests: 30 }, "auth-2fa-verify");
