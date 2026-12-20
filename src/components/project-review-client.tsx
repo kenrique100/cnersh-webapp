@@ -222,7 +222,9 @@ export default function ProjectReviewClient({
                                                             <SelectItem key={admin.id} value={admin.id}>
                                                                 <span className="flex items-center gap-2">
                                                                     {admin.name || admin.email}
-                                                                    {admin.role === "superadmin" ? " (Super)" : ""}
+                                                                    <span className="text-[10px] text-gray-500">
+                                                                        ({admin.activeAssignmentCount ?? 0} active)
+                                                                    </span>
                                                                     {admin.isAvailable !== undefined && (
                                                                         <span
                                                                             className={`text-[10px] font-semibold px-1 rounded ${
