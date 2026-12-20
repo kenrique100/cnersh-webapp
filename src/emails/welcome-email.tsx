@@ -20,6 +20,7 @@ interface WelcomeEmailProps {
 export const WelcomeEmail = ({
                                  userName,
                                  appName = "National Ethics Committee for Health Research on Humans",
+                                 unsubscribeUrl,
                              }: WelcomeEmailProps) => (
     <Html>
         <Head />
