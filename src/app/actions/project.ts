@@ -240,6 +240,12 @@ export async function submitProject(
     }
 
     try {
+        // Keep non-transactional lookups and serialization outside the interactive
+        // transaction. In particular, generateTrackingCode() performs database
+        // reads and must not consume the transaction's limited lifetime.
+        const trackingCode = await generateTrackingCode();
+        const sanitizedFormData = toJsonValue(input.formData);
+
         const result = await db.$transaction(
             async (tx) => {
                 const existingActive = await tx.project.findFirst({
@@ -271,9 +277,6 @@ export async function submitProject(
                     excludeUserIds: [userId],
                     tx,
                 });
-
-                const trackingCode = await generateTrackingCode();
-                const sanitizedFormData = toJsonValue(input.formData);
 
                 const projectStatus = availableAdmin
                     ? ProjectStatus.PENDING_REVIEW
@@ -339,7 +342,11 @@ export async function submitProject(
 
                 return { kind: "created" as const, project: created, assignedAdmin: availableAdmin };
             },
-            { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
+            {
+                isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+                maxWait: 10_000,
+                timeout: 20_000,
+            }
         );
 
         let response: SubmitProjectResult;

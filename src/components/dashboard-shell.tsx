@@ -20,7 +20,7 @@ export default function DashboardShell({
 
     return (
         <div className="flex min-h-[calc(100dvh-4rem)]">
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
                 <DashboardSidebar
                     role={role}
                     collapsed={collapsed}
@@ -31,8 +31,8 @@ export default function DashboardShell({
 
             <main
                 className={cn(
-                    "flex-1 transition-all duration-300",
-                    collapsed ? "md:ml-16" : "md:ml-64"
+                    "min-w-0 w-full flex-1 transition-all duration-300",
+                    collapsed ? "lg:ml-16" : "lg:ml-64"
                 )}
             >
                 {children}

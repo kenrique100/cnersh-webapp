@@ -262,3 +262,130 @@ font {
   display: inline !important;
   font-size: inherit !important;
 }
+
+/* --------------------------------------------------------------------------
+   Responsive foundations
+   These rules provide safe defaults for every route, including pages that
+   contain legacy fixed-width content or deeply nested dashboard components.
+   -------------------------------------------------------------------------- */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    min-width: 320px;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  main,
+  section,
+  article,
+  aside,
+  header,
+  footer,
+  nav {
+    min-width: 0;
+  }
+
+  img,
+  video,
+  canvas,
+  iframe,
+  svg {
+    max-width: 100%;
+  }
+
+  img,
+  video {
+    height: auto;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  pre,
+  code {
+    overflow-wrap: anywhere;
+  }
+
+  table {
+    max-width: 100%;
+  }
+}
+
+/* Tablet: retain the mobile navigation and give content the full canvas.
+   The persistent sidebar is reserved for wide desktop screens. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  main {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+/* Phone and narrow tablet layouts. */
+@media (max-width: 767px) {
+  html {
+    font-size: 15px;
+  }
+
+  body {
+    overflow-wrap: anywhere;
+  }
+
+  [role="dialog"],
+  [data-radix-dialog-content],
+  [data-vaul-drawer] {
+    max-width: min(100vw, 100%);
+  }
+
+  /* Tables remain readable and scroll within their own region instead of
+     expanding the entire viewport horizontally. */
+  table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Long identifiers and translated labels should wrap rather than push
+     cards, toolbars and navigation beyond the viewport. */
+  h1,
+  h2,
+  h3,
+  p,
+  a,
+  label,
+  th,
+  td {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Very narrow phones: preserve comfortable tap targets and avoid cramped
+   multi-column form layouts. */
+@media (max-width: 479px) {
+  button,
+  [role="button"] {
+    min-height: 2.5rem;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
