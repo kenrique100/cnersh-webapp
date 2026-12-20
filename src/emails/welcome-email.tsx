@@ -13,7 +13,7 @@ import {
 interface WelcomeEmailProps {
     userName: string;
     appName?: string;
-    unsubscribeUrl?: string;
+    unsubscribeUrl: string;
 }
 
 export const WelcomeEmail = ({
@@ -95,7 +95,8 @@ export const WelcomeEmail = ({
                     <Text className="text-[#8898aa] text-[12px] text-center">
                         © {new Date().getFullYear()} {appName}. All rights reserved.
                     </Text>
-                </Container>
+                            <EmailBrandFooter appName={appName} unsubscribeUrl={unsubscribeUrl} />
+        </Container>
             </Body>
         </Tailwind>
     </Html>
