@@ -69,7 +69,7 @@ export default function TwoFactorVerification() {
       if (result.error) throw new Error(result.error.message || "The verification code is invalid or expired.");
       const verification = await markLoginOtpVerified(value);
       toast.success("Your identity has been verified.");
-      router.replace(nextPath === "/google-onboarding" ? nextPath : verification.dashboardPath || nextPath);
+      router.replace(nextPath);
       router.refresh();
     } catch (error) {
       submitted.current = false;
