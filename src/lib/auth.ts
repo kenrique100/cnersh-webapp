@@ -151,13 +151,13 @@ export const auth = betterAuth({
     }),
     twoFactor({
       otpOptions: {
-        period: 1,
+        period: 5,
         storeOTP: "hashed",
         async sendOTP({ user, otp }) {
-          const allowed = await redis.setnx("auth:otp:send:" + user.id, "1", 60);
+          const allowed = await redis.setnx("auth:otp:send:" + user.id, "1", 5 * 60 * 60);
           if (!allowed) throw new Error("A verification code was recently sent. Please wait 60 seconds before requesting another.");
-          await redis.set("auth:otp:proof:" + user.id, hashLoginOtpProof(user.id, otp), 60);
-          await sendOTPEmail({ to: user.email, otpCode: otp, userName: user.name ?? undefined, expiresInMinutes: 1 });
+          await redis.set("auth:otp:proof:" + user.id, hashLoginOtpProof(user.id, otp), 5 * 60 * 60);
+          await sendOTPEmail({ to: user.email, otpCode: otp, userName: user.name ?? undefined, expiresInMinutes: 5 });
         },
       },
     }),
