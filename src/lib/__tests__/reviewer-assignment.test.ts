@@ -272,6 +272,23 @@ describe("selectReviewerForProtocol", () => {
         expect(picked?.id).toBe("a2");
     });
 
+    it("assigns the next protocol to the least-loaded admin (3, 3, 2 → third admin)", async () => {
+        mockDb.user.findMany.mockResolvedValue([
+            { id: "admin-a", name: "A", email: "a@x", role: "admin" },
+            { id: "admin-b", name: "B", email: "b@x", role: "admin" },
+            { id: "admin-c", name: "C", email: "c@x", role: "admin" },
+        ]);
+        mockDb.reviewAssignment.groupBy.mockResolvedValue([
+            { reviewerId: "admin-a", _count: { _all: 3 } },
+            { reviewerId: "admin-b", _count: { _all: 3 } },
+            { reviewerId: "admin-c", _count: { _all: 2 } },
+        ]);
+
+        const picked = await selectReviewerForProtocol();
+
+        expect(picked?.id).toBe("admin-c");
+    });
+
     it("passes excludeUserIds to getEligibleReviewers", async () => {
         mockDb.user.findMany.mockResolvedValue([]);
         mockDb.reviewAssignment.groupBy.mockResolvedValue([]);
