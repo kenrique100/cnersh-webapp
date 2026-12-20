@@ -24,7 +24,7 @@ export default function TwoFactorVerification() {
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [sent, setSent] = useState(false);
-  const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
+  const [cooldown, setCooldown] = useState(0)
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
   const submitted = useRef(false);
 
@@ -163,10 +163,10 @@ export default function TwoFactorVerification() {
               <button
                 type="button"
                 onClick={() => void sendCode(true)}
-                disabled={sending || cooldown > 0}
+                disabled={sending || (sent && cooldown > 0)}
                 className="mx-auto mt-2 block text-[12px] font-medium text-[#333] underline underline-offset-2 disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline"
               >
-                {sending ? "Sending…" : "Resend Code"}
+                {sending ? "Sending…" : sent ? "Resend Code" : "Send Verification Code"}
               </button>
             </>
           )}
