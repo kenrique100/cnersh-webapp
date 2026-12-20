@@ -76,19 +76,7 @@ export const sendVerificationEmail = async ({
         const rawMessage =
             error instanceof Error ? error.message : "Unknown error";
         const safeMessage = redact(rawMessage, verificationUrl);
-        console.error("[sendVerificationEmail] failed:", safeMessage);
-
-        if (error instanceof Error && !isProd) {
-            // Verbose context is dev-only and still redacted.
-            console.error("Error details:", {
-                message: safeMessage,
-                stack: error.stack
-                    ? redact(error.stack, verificationUrl)
-                    : undefined,
-                to,
-                userName,
-            });
-        }
+        console.error(JSON.stringify({ event: "email.account_verification.dispatch_failed", provider: "resend", errorClass: error instanceof Error ? error.name : "UnknownError", message: safeMessage }));
 
         throw error;
     }
