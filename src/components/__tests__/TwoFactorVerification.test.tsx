@@ -43,6 +43,7 @@ describe("TwoFactorVerification", () => {
   it("automatically sends an OTP when the challenge page mounts", async () => {
     render(<TwoFactorVerification />);
     await waitFor(() => expect(mockSendOtp).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Resend Code" })).toBeDisabled());
     expect(screen.getByText("Verify Your Email Address")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /send verification code/i })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Resend Code" })).toBeDisabled();
@@ -51,6 +52,7 @@ describe("TwoFactorVerification", () => {
   it("automatically verifies all six digits and returns to the requested page", async () => {
     render(<TwoFactorVerification />);
     await waitFor(() => expect(mockSendOtp).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByLabelText("Verification digit 1")).toBeEnabled());
     for (let index = 0; index < 6; index += 1) {
       fireEvent.change(screen.getByLabelText(`Verification digit ${index + 1}`), { target: { value: String(index + 1) } });
     }
