@@ -1,6 +1,6 @@
 import { createUploadthing, type FileRouter } from "uploadthing/next";
 import { z } from "zod";
-import { authSession } from "@/lib/auth-utils";
+import { verifiedAuthSession } from "@/lib/auth-utils";
 import { db } from "@/lib/db";
 import { performBasicMalwareCheck, validateMimeType } from "@/lib/file-validation";
 import { sanitizeFilename } from "@/lib/sanitize-filename";
@@ -39,9 +39,7 @@ export const ourFileRouter = {
     })
         .input(uploadInputSchema)
         .middleware(async ({ input }) => {
-            const session = await authSession();
-            if (!session) throw new Error("Unauthorized");
-            if (!session.user.emailVerified) throw new Error("Email not verified");
+            const session = await verifiedAuthSession();
             if (input.uploadPurpose === PROTOCOL_SUBMISSION) {
                 throw new Error("Protocol document uploads are temporarily disabled.");
             }
