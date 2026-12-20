@@ -48,6 +48,11 @@ describe('WelcomeEmail', () => {
         expect(matches.length).toBeGreaterThan(0);
     });
 
+    it('renders the CNERSH profile logo', async () => {
+        render(<WelcomeEmail userName="Ada" unsubscribeUrl="https://app.example.com/unsubscribe" />);
+        expect(screen.getByAltText("CNERSH")).toBeInTheDocument();
+    });
+
     it('renders the welcome message', async () => {
         await act(async () => {
             render(<WelcomeEmail userName="Ada" unsubscribeUrl="https://app.example.com/unsubscribe" />);
