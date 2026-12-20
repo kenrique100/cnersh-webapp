@@ -169,7 +169,7 @@ describe("auth config", () => {
             await options.otpOptions.sendOTP({ user: { id: "user-1", email: "user@example.com", name: "Ada" }, otp: "123456" });
             expect(redis.setnx).toHaveBeenCalledWith("auth:otp:send:user-1", "1", 5 * 60 * 60);
             expect(redis.set).toHaveBeenCalledWith("auth:otp:proof:user-1", "hashed-proof", 5 * 60 * 60);
-            expect(sendOTPEmail).toHaveBeenCalledWith({ to: "user@example.com", otpCode: "123456", userName: "Ada", expiresInMinutes: 5 });
+            expect(sendOTPEmail).toHaveBeenCalledWith({ to: "user@example.com", otpCode: "123456", userName: "Ada", expiresInMinutes: 5 * 60 });
         });
 
         it("rejects a resend while the five-hour lock is active", async () => {
