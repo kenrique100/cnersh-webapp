@@ -3,10 +3,12 @@
  */
 
 const mockAdminClient = jest.fn(() => 'admin-client-plugin');
+const mockTwoFactorClient = jest.fn(() => 'two-factor-client-plugin');
 const mockCreateAuthClient = jest.fn((config) => ({ __config: config }));
 
 jest.mock('better-auth/client/plugins', () => ({
     adminClient: mockAdminClient,
+    twoFactorClient: mockTwoFactorClient,
 }));
 
 jest.mock('better-auth/react', () => ({
@@ -52,13 +54,40 @@ describe('authClient', () => {
 
     it('registers adminClient plugin with ac and roles', async () => {
         await import('@/lib/auth-client');
-        const config = mockCreateAuthClient.mock.calls[0][0] as { plugins: unknown[] };
+        const config = mockCreateAuthClient.mock.calls[0][0] as {
+            plugins: unknown[];
+        };
 
         expect(mockAdminClient).toHaveBeenCalledWith({
             ac: { tag: 'ac' },
             roles: { user: {}, admin: {}, superadmin: {} },
         });
-        expect(config.plugins).toEqual(['admin-client-plugin']);
+        expect(config.plugins).toContain('admin-client-plugin');
+    });
+
+    it('registers twoFactorClient plugin with the /two-factor page', async () => {
+        await import('@/lib/auth-client');
+        const config = mockCreateAuthClient.mock.calls[0][0] as {
+            plugins: unknown[];
+        };
+
+        expect(mockTwoFactorClient).toHaveBeenCalledWith({
+            twoFactorPage: '/two-factor',
+        });
+        expect(config.plugins).toContain('two-factor-client-plugin');
+    });
+
+    it('registers exactly two plugins (admin + two-factor)', async () => {
+        await import('@/lib/auth-client');
+        const config = mockCreateAuthClient.mock.calls[0][0] as {
+            plugins: unknown[];
+        };
+
+        expect(config.plugins).toHaveLength(2);
+        expect(config.plugins).toEqual([
+            'admin-client-plugin',
+            'two-factor-client-plugin',
+        ]);
     });
 
     it('exports authClient', async () => {

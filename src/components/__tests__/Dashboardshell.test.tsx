@@ -2,9 +2,6 @@ import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import DashboardShell from "@/components/dashboard-shell";
 
-// Capture every prop the sidebar receives. Assertions on this capture are the
-// most reliable way to prove that role and communityUnreadCount reach the
-// sidebar unchanged.
 const sidebarPropCapture = jest.fn();
 
 jest.mock("@/components/dashboard-sidebar", () => {
@@ -37,8 +34,6 @@ jest.mock("@/components/dashboard-sidebar", () => {
     return SidebarMock;
 });
 
-// `cn` is mocked with a simple join so class-string assertions are stable and
-// we do not pull `clsx` / `tailwind-merge` into every render.
 jest.mock("@/lib/utils", () => ({
     cn: (...classes: (string | boolean | undefined)[]) =>
         classes.filter(Boolean).join(" "),
@@ -71,16 +66,18 @@ describe("DashboardShell", () => {
 
     describe("sidebar visibility contract (CSS-only)", () => {
         /**
-         * Mobile behaviour is now CSS-driven, not JS-driven:
-         *   - The sidebar wrapper is `hidden md:block`, so it disappears below 768px
-         *     and reappears above it — no `useIsMobile` re-render required.
-         *   - `<main>` carries `md:ml-*` classes only, which is why no margin is
-         *     applied below 768px.
+         * ✅ FIX: Mobile behaviour is CSS-driven at the `lg` breakpoint
+         * (1024px), not `md` (768px):
+         *   - The sidebar wrapper is `hidden lg:block`, so it disappears
+         *     below 1024px and reappears above it — no `useIsMobile`
+         *     re-render required.
+         *   - `<main>` carries `lg:ml-*` classes only, which is why no
+         *     margin is applied below 1024px.
          *
-         * These assertions lock the contract in case someone reintroduces a JS
-         * width check.
+         * These assertions lock the contract in case someone reintroduces
+         * a JS width check or changes the breakpoint back to `md`.
          */
-        it("wraps the sidebar in a `hidden md:block` container", () => {
+        it("wraps the sidebar in a `hidden lg:block` container", () => {
             const { container } = render(
                 <DashboardShell>
                     <div />
@@ -89,7 +86,7 @@ describe("DashboardShell", () => {
             const sidebar = screen.getByTestId("sidebar");
             const wrapper = sidebar.parentElement;
             expect(wrapper?.className).toContain("hidden");
-            expect(wrapper?.className).toContain("md:block");
+            expect(wrapper?.className).toContain("lg:block");
             // Sanity check that the wrapper is the direct child of the shell.
             expect(container.firstChild?.contains(wrapper!)).toBe(true);
         });
@@ -141,17 +138,19 @@ describe("DashboardShell", () => {
             expect(screen.getByTestId("sidebar").dataset.collapsed).toBe("false");
         });
 
-        it("applies md:ml-64 to <main> when expanded", () => {
+        // ✅ FIX: breakpoint changed from md: to lg: in the component
+        it("applies lg:ml-64 to <main> when expanded", () => {
             const { container } = render(
                 <DashboardShell>
                     <div />
                 </DashboardShell>
             );
             const main = container.querySelector("main");
-            expect(main?.className).toContain("md:ml-64");
+            expect(main?.className).toContain("lg:ml-64");
         });
 
-        it("applies md:ml-16 to <main> when collapsed", () => {
+        // ✅ FIX: breakpoint changed from md: to lg: in the component
+        it("applies lg:ml-16 to <main> when collapsed", () => {
             const { container } = render(
                 <DashboardShell>
                     <div />
@@ -159,7 +158,7 @@ describe("DashboardShell", () => {
             );
             fireEvent.click(screen.getByTestId("toggle-btn"));
             const main = container.querySelector("main");
-            expect(main?.className).toContain("md:ml-16");
+            expect(main?.className).toContain("lg:ml-16");
         });
     });
 

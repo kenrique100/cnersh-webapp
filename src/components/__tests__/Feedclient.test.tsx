@@ -59,7 +59,6 @@ jest.mock('next/navigation', () => ({
     useRouter: () => ({ refresh: mockRouterRefresh, push: jest.fn() }),
 }));
 
-
 jest.mock('@/components/ui/button', () => ({
     Button: ({
                  children, onClick, disabled, type, size: _s, variant: _v, className, title,
@@ -124,9 +123,7 @@ jest.mock('lucide-react', () => {
         Icon.displayName = name;
         return Icon;
     };
-
     const cache = new Map<string, ReturnType<typeof icon>>();
-
     return new Proxy({} as Record<string, ReturnType<typeof icon>>, {
         get(_target, prop: string) {
             if (prop === '__esModule') return true;
@@ -166,19 +163,14 @@ jest.mock("@/lib/uploadthing-client", () => ({
             body: file,
         });
         const data = await response.json();
-        if (!response.ok) {
-            throw new Error(data.error || "Upload failed");
-        }
+        if (!response.ok) throw new Error(data.error || "Upload failed");
         return data;
     }),
 }));
 
 jest.mock('@/components/post-card', () => ({
     PostCard: ({ children, isUnread }: { children: React.ReactNode; isUnread?: boolean }) => (
-        <div
-            data-testid="post-card"
-            data-unread={isUnread ? 'true' : 'false'}
-        >
+        <div data-testid="post-card" data-unread={isUnread ? 'true' : 'false'}>
             {isUnread && <span data-testid="unread-badge">New</span>}
             {children}
         </div>
@@ -210,31 +202,35 @@ jest.mock('@/components/post-card', () => ({
 }));
 
 jest.mock('@/components/reactions-picker', () => ({
-    ReactionsPicker: ({ onReact, onCountClick, postId, initialCount = 0, initialReaction }: {
+    ReactionsPicker: ({
+                          onReact,
+                          onCountClick,
+                          postId,
+                          initialCount = 0,
+                          initialReaction,
+                      }: {
         onReact: (pid: string, r: string | null) => void;
         onCountClick?: () => void;
         postId: string;
         initialCount?: number;
         initialReaction?: string | null;
     }) => {
-        const React = require('react') as typeof import('react');
-        const [count, setCount] = React.useState(initialCount);
-        const [active, setActive] = React.useState(Boolean(initialReaction));
         const handleReact = () => {
-            setCount((current: number) => Math.max(0, current + (active ? -1 : 1)));
-            setActive((current: boolean) => !current);
-            onReact(postId, active ? null : 'Like');
+            onReact(postId, initialReaction ? null : 'Like');
         };
         return (
             <div>
                 <button data-testid="like-btn" onClick={handleReact}>Like</button>
-                {count > 0 && (
-                    <button data-testid="like-count" onClick={onCountClick}>{count} likes</button>
+                {initialCount > 0 && (
+                    <button data-testid="like-count" onClick={onCountClick}>
+                        {initialCount} likes
+                    </button>
                 )}
             </div>
         );
     },
 }));
+
 jest.mock('@/lib/utils', () => ({
     cn: (...c: (string | boolean | undefined)[]) => c.filter(Boolean).join(' '),
 }));
@@ -265,7 +261,11 @@ const basePost = {
     createdAt: FIXED_ISO,
     user: { id: 'user-1', name: 'Alice', image: null, role: 'user', profession: 'Researcher' },
     _count: { comments: 2, likes: 3 },
-    likes: [] as { userId: string; reactionType: string; userName?: string | null }[],
+    likes: [
+        { userId: 'u-a', reactionType: 'Like', userName: 'User A' },
+        { userId: 'u-b', reactionType: 'Like', userName: 'User B' },
+        { userId: 'u-c', reactionType: 'Like', userName: 'User C' },
+    ] as { userId: string; reactionType: string; userName?: string | null }[],
     isUnread: false as boolean | undefined,
     recentActivity: { users: [] as { id: string; name: string | null; image: string | null }[], likeCount: 0, commentCount: 0 },
 };
@@ -288,7 +288,6 @@ function setup(props: Partial<typeof defaultProps> = {}) {
 }
 
 async function openComments(user: ReturnType<typeof userEvent.setup>) {
-    // FeedClient renders the comment action as an accessible count-labelled button.
     await user.click(screen.getByRole('button', { name: /^comment, \d+ comments$/i }));
     await waitFor(() => expect(screen.getByTestId('comments-section')).toBeInTheDocument());
 }
@@ -1019,27 +1018,30 @@ describe('FeedClient', () => {
             expect(screen.getByText('Great post!')).toBeInTheDocument();
         });
 
+        // ✅ FIX: use single backslash \d
         it('toggles comments off on second click', async () => {
             const { user } = setup();
             await openComments(user);
-            await user.click(screen.getByRole('button', { name: /^comment, \\d+ comments$/i }));
+            await user.click(screen.getByRole('button', { name: /^comment, \d+ comments$/i }));
             await waitFor(() => {
                 expect(screen.queryByTestId('comments-section')).not.toBeInTheDocument();
             });
         });
 
+        // ✅ FIX: use single backslash \d (both clicks)
         it('does not reload comments if already loaded', async () => {
             const { user } = setup();
             await openComments(user);
-            await user.click(screen.getByRole('button', { name: /^comment, \\d+ comments$/i }));
-            await user.click(screen.getByRole('button', { name: /^comment, \\d+ comments$/i }));
+            await user.click(screen.getByRole('button', { name: /^comment, \d+ comments$/i }));
+            await user.click(screen.getByRole('button', { name: /^comment, \d+ comments$/i }));
             expect(mockGetPostComments).toHaveBeenCalledTimes(1);
         });
 
+        // ✅ FIX: use single backslash \d
         it('shows error toast when loading comments fails', async () => {
             mockGetPostComments.mockRejectedValueOnce(new Error('fail'));
             const { user } = setup();
-            await user.click(screen.getByRole('button', { name: /^comment, \\d+ comments$/i }));
+            await user.click(screen.getByRole('button', { name: /^comment, \d+ comments$/i }));
             await waitFor(() => {
                 expect(mockToastError).toHaveBeenCalledWith('Failed to load comments');
             });
@@ -1071,7 +1073,9 @@ describe('FeedClient', () => {
             await user.type(commentInput, 'My comment');
             await user.keyboard('{Enter}');
             await waitFor(() => {
-                expect(screen.getByRole('button', { name: /^comment, \\d+ comments$/i })).toHaveTextContent('3 comments');
+                const btn = screen.getByRole('button', { name: /^comment, \d+ comments$/i });
+                expect(btn).toHaveAttribute('aria-label', 'Comment, 3 comments');
+                expect(btn).toHaveTextContent('3');
             });
         });
 
@@ -1730,13 +1734,13 @@ describe('FeedClient', () => {
         it('shows MessageCircleOff icon when comments disabled', () => {
             setup({ initialPosts: [{ ...basePost, commentsEnabled: false }] });
             const postCard = screen.getByTestId('post-card');
-            expect(within(postCard).getByRole('button', { name: /^comment, \\d+ comments$/i })).toBeDisabled();
+            expect(within(postCard).getByRole('button', { name: /^comment, \d+ comments$/i })).toBeDisabled();
         });
 
         it('comment button is disabled when comments are disabled', () => {
             setup({ initialPosts: [{ ...basePost, commentsEnabled: false }] });
             const postCard = screen.getByTestId('post-card');
-            const commentBtn = within(postCard).getByRole('button', { name: /^comment, \\d+ comments$/i });
+            const commentBtn = within(postCard).getByRole('button', { name: /^comment, \d+ comments$/i });
             expect(commentBtn).toBeDisabled();
         });
     });

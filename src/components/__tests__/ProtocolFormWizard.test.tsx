@@ -50,6 +50,15 @@ describe("ProtocolFormWizard", () => {
         window.localStorage.clear();
         window.scrollTo = jest.fn();
         mockOnSubmit.mockResolvedValue(undefined);
+
+        // ✅ FIX: Install a jest mock for global.fetch so `toHaveBeenCalled()` works.
+        // In jsdom, `fetch` may be undefined; without this, the "keeps protocol PDF
+        // uploads disabled" test throws
+        //   Matcher error: received value must be a mock or spy function
+        //   Received has value: undefined
+        // Installed here (rather than in the test itself) so every test in this suite
+        // sees a consistent, inspectable fetch mock.
+        (global as unknown as { fetch: jest.Mock }).fetch = jest.fn();
     });
 
     it("renders the first step with accessible required controls", () => {

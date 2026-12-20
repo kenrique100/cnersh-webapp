@@ -1,3 +1,7 @@
+/**
+ * @jest-environment node
+ */
+
 jest.mock("@/app/actions/project", () => ({
     submitProject: jest.fn(),
 }));

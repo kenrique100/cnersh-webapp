@@ -1,4 +1,3 @@
-// src/components/__tests__/reactions-picker.test.tsx
 import React from "react";
 import {
     render,
@@ -9,7 +8,6 @@ import {
 import "@testing-library/jest-dom";
 import { ReactionsPicker } from "@/components/reactions-picker";
 
-// Mock the icon components – they are tested separately
 jest.mock("@/components/reaction-icons", () => ({
     ...jest.requireActual("@/components/reaction-icons"),
     ReactionIcon: ({ type, size }: { type: string; size: number }) => (
@@ -58,6 +56,10 @@ describe("ReactionsPicker", () => {
             expect(screen.queryByText("0")).not.toBeInTheDocument();
         });
 
+        // (the main reaction button + the count button whose aria-label is
+        // "3 reactions"). `getByRole("button")` with no name filter therefore
+        // threw "Found multiple elements". Filter by the main button's
+        // text span) and does NOT match the count button's "3 reactions".
         it("shows selected reaction label and colour when active", () => {
             render(
                 <ReactionsPicker
@@ -66,7 +68,7 @@ describe("ReactionsPicker", () => {
                     initialCount={3}
                 />
             );
-            const btn = screen.getByRole("button");
+            const btn = screen.getByRole("button", { name: /love/i });
             expect(btn).toHaveTextContent("Love");
             expect(btn).toHaveStyle({ color: "#F56B62" });
         });
@@ -81,6 +83,8 @@ describe("ReactionsPicker", () => {
             expect(screen.getByText("1")).toBeInTheDocument();
         });
 
+        // rendered alongside the main button. Filter by /like/i to target the
+        // main button unambiguously.
         it("deselects when clicking the same reaction again", () => {
             const onReact = jest.fn();
             render(
@@ -91,7 +95,7 @@ describe("ReactionsPicker", () => {
                     onReact={onReact}
                 />
             );
-            fireEvent.click(screen.getByRole("button"));
+            fireEvent.click(screen.getByRole("button", { name: /like/i }));
             expect(onReact).toHaveBeenCalledWith("post1", null);
             expect(screen.getByText("4")).toBeInTheDocument();
         });
@@ -106,6 +110,8 @@ describe("ReactionsPicker", () => {
                     onReact={onReact}
                 />
             );
+            // initialCount=0 → only the main button is rendered, so the
+            // unfiltered query is safe here.
             fireEvent.click(screen.getByRole("button"));
             expect(onReact).toHaveBeenCalledWith("post1", null);
             expect(screen.queryByText("-1")).not.toBeInTheDocument();
@@ -159,7 +165,8 @@ describe("ReactionsPicker", () => {
 
         it("increments count when selecting a new reaction", () => {
             render(<ReactionsPicker postId="post1" initialCount={2} />);
-            const container = screen.getByRole("button").parentElement!;
+            const container = screen.getByRole("button", { name: /like/i })
+                .parentElement!;
             hoverAndShow(container);
 
             fireEvent.click(screen.getByTitle("Love"));
@@ -188,7 +195,8 @@ describe("ReactionsPicker", () => {
                     <button data-testid="outside">Outside</button>
                 </div>
             );
-            const container = screen.getByRole("button", { name: /like/i }).parentElement!;
+            const container = screen.getByRole("button", { name: /like/i })
+                .parentElement!;
             hoverAndShow(container);
             expect(screen.getByTitle("Celebrate")).toBeInTheDocument();
 
@@ -205,7 +213,7 @@ describe("ReactionsPicker", () => {
             rerender(
                 <ReactionsPicker postId="post1" initialReaction="Love" initialCount={1} />
             );
-            const btn = screen.getByRole("button");
+            const btn = screen.getByRole("button", { name: /love/i });
             expect(btn).toHaveTextContent("Love");
             expect(screen.getByText("1")).toBeInTheDocument();
         });

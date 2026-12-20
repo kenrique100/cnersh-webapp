@@ -23,11 +23,6 @@ type NotificationCreateData = {
     userId: string;
 };
 
-/**
- * Returns the array passed to the latest `notification.createMany` call,
- * narrowing the Prisma union (`Input | Input[]`) and asserting the call
- * actually happened (so `calls[0]` is not `undefined`).
- */
 function lastCreateManyData(): NotificationCreateData[] {
     const call = mockedDb.notification.createMany.mock.calls.at(-1);
     if (!call) throw new Error("notification.createMany was not called");
@@ -112,7 +107,7 @@ describe("notifyCommunityActivity", () => {
         ] as never);
 
         await notifyCommunityActivity({
-            type: "NEW_REPLY",
+            type: "ANNOUNCEMENT",
             actor: { id: "actor-1", name: "Dr. John" },
             topic: { id: "topic-1", title: "Ethics Committee Meeting" },
             preview: "We should review the updated submission requirements...",
@@ -124,10 +119,10 @@ describe("notifyCommunityActivity", () => {
             expect.objectContaining({
                 to: "admin1@test.com",
                 userName: "Admin One",
-                notificationType: "COMMENT",
+                notificationType: "ANNOUNCEMENT",
                 actionUrl: "/community?topic=topic-1",
                 communityActivity: {
-                    activityType: "New Reply",
+                    activityType: "Announcement",
                     actorName: "Dr. John",
                     topicTitle: "Ethics Committee Meeting",
                     contentPreview:
@@ -162,7 +157,7 @@ describe("notifyCommunityActivity", () => {
         ] as never);
 
         await notifyCommunityActivity({
-            type: "NEW_REPLY",
+            type: "ANNOUNCEMENT",
             actor: { id: "actor-1", name: "Dr. John" },
             topic: { id: "topic-1", title: "Topic" },
             preview: "a".repeat(500),

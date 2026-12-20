@@ -4,14 +4,6 @@ import { submitProject, type SubmitProjectInput } from "@/app/actions/project";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/**
- * Stable protocol submission endpoint.
- *
- * Server Action IDs are generated per build and can become stale when a user
- * has an older page open during a deployment. A Route Handler gives the form
- * a deployment-independent URL while retaining the existing server-side
- * validation, authorization, idempotency and transaction logic.
- */
 export async function POST(request: Request) {
     let payload: unknown;
 

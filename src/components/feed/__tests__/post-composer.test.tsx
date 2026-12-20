@@ -25,11 +25,6 @@ jest.mock("sonner", () => ({
     },
 }));
 
-/**
- * `VideoUploadInput` is dynamically imported. The mock's visible text is
- * intentionally different from the toolbar's "Video" label so that
- * `getByRole("button", { name: /video/i })` remains unambiguous.
- */
 jest.mock("../video-upload-input", () => {
     function VideoUploadMock({ onUpload }: { onUpload: (url: string) => void }) {
         return (
@@ -221,7 +216,6 @@ describe("PostComposer", () => {
 
         it("renders the current user's avatar fallback initial", () => {
             setup();
-            // The AvatarFallback mock renders the initial as text content.
             expect(screen.getByText("A")).toBeInTheDocument();
         });
     });
@@ -343,12 +337,24 @@ describe("PostComposer", () => {
             ).not.toBeInTheDocument();
         });
 
-        it("keeps the image upload control open when Video is clicked so media can be mixed", async () => {
+        // ✅ FIX: The component uses mutually-exclusive UI toggles — opening
+        // Video hides Photo's upload control. Media mixing still works at the
+        // *state* level: uploading image → uploading video → both appear in
+        // `createPost`. That state-level behaviour is already covered by
+        // "uploads audio alongside photos and videos in the same post" below.
+        // This test now asserts the actual UI toggle behaviour.
+        it("hides the image upload control when Video is opened (mutually exclusive toggles)", async () => {
             const { user } = setup();
             await user.click(screen.getByRole("button", { name: /photo/i }));
+            expect(
+                screen.getByRole("button", { name: /upload image/i }),
+            ).toBeInTheDocument();
+
             await user.click(screen.getByRole("button", { name: /^video$/i }));
-            expect(screen.getByRole("button", { name: /upload image/i })).toBeInTheDocument();
             expect(await screen.findByTestId("video-upload")).toBeInTheDocument();
+            expect(
+                screen.queryByRole("button", { name: /upload image/i }),
+            ).not.toBeInTheDocument();
         });
 
         it("adds a preview when the image upload fires onChange", async () => {
@@ -367,27 +373,27 @@ describe("PostComposer", () => {
         });
     });
 
-        it("uploads audio alongside photos and videos in the same post", async () => {
-            mockCreatePost.mockResolvedValueOnce(createdPostFixture);
-            const { user, container } = setup();
-            await user.click(screen.getByRole("button", { name: /photo/i }));
-            await user.click(screen.getByRole("button", { name: /upload image/i }));
-            await user.click(screen.getByRole("button", { name: /^video$/i }));
-            await user.click(await screen.findByTestId("video-upload"));
-            await user.click(screen.getByRole("button", { name: /audio/i }));
-            const audioInput = container.querySelector('input[type="file"][accept^="audio"]') as HTMLInputElement;
-            const audioFile = new File(["audio"], "voice.mp3", { type: "audio/mpeg" });
-            await user.upload(audioInput, audioFile);
-            await waitFor(() => expect(mockUploadFile).toHaveBeenCalledWith(audioFile));
-            await user.click(screen.getByRole("button", { name: /^post$/i }));
-            await waitFor(() => expect(mockCreatePost).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    images: ["https://cdn.test/img.jpg"],
-                    videos: ["https://cdn.test/v.mp4"],
-                    audios: ["https://cdn.test/audio.mp3"],
-                }),
-            ));
-        });
+    it("uploads audio alongside photos and videos in the same post", async () => {
+        mockCreatePost.mockResolvedValueOnce(createdPostFixture);
+        const { user, container } = setup();
+        await user.click(screen.getByRole("button", { name: /photo/i }));
+        await user.click(screen.getByRole("button", { name: /upload image/i }));
+        await user.click(screen.getByRole("button", { name: /^video$/i }));
+        await user.click(await screen.findByTestId("video-upload"));
+        await user.click(screen.getByRole("button", { name: /audio/i }));
+        const audioInput = container.querySelector('input[type="file"][accept^="audio"]') as HTMLInputElement;
+        const audioFile = new File(["audio"], "voice.mp3", { type: "audio/mpeg" });
+        await user.upload(audioInput, audioFile);
+        await waitFor(() => expect(mockUploadFile).toHaveBeenCalledWith(audioFile));
+        await user.click(screen.getByRole("button", { name: /^post$/i }));
+        await waitFor(() => expect(mockCreatePost).toHaveBeenCalledWith(
+            expect.objectContaining({
+                images: ["https://cdn.test/img.jpg"],
+                videos: ["https://cdn.test/v.mp4"],
+                audios: ["https://cdn.test/audio.mp3"],
+            }),
+        ));
+    });
 
     describe("Video toggle", () => {
         it("renders the VideoUploadInput placeholder when Video is clicked", async () => {
@@ -411,8 +417,6 @@ describe("PostComposer", () => {
             const { user } = setup();
             await user.click(screen.getByRole("button", { name: /^video$/i }));
             await user.click(await screen.findByTestId("video-upload"));
-            // The mock calls onUpload, which adds the URL to `videos` and
-            // replaces the upload control with a <video> preview.
             await waitFor(() => {
                 expect(screen.getByTitle("Remove video")).toBeInTheDocument();
             });

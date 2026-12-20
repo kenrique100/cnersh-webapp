@@ -78,14 +78,30 @@ jest.mock("@/components/link-preview-card", () => {
 jest.mock("@/components/reactions-picker", () => ({
     ReactionsPicker: ({
                           onReact,
+                          onCountClick,
                           postId,
+                          initialCount = 0,
+                          initialReaction,
                       }: {
-        onReact: (pid: string, r: string) => void;
+        onReact: (pid: string, r: string | null) => void;
+        onCountClick?: () => void;
         postId: string;
+        initialCount?: number;
+        initialReaction?: string | null;
     }) => (
-        <button data-testid="reactions-picker" onClick={() => onReact(postId, "Like")}>
-            Like
-        </button>
+        <div>
+            <button
+                data-testid="reactions-picker"
+                onClick={() => onReact(postId, initialReaction ? null : "Like")}
+            >
+                Like
+            </button>
+            {initialCount > 0 && (
+                <button data-testid="like-count" onClick={onCountClick}>
+                    {initialCount} likes
+                </button>
+            )}
+        </div>
     ),
 }));
 
@@ -342,6 +358,10 @@ function setup(overrides: Partial<typeof defaultProps> = {}) {
     return { user, ...utils };
 }
 
+function getCommentButton(): HTMLElement {
+    return screen.getByRole("button", { name: /^comment/i });
+}
+
 beforeEach(() => {
     jest.clearAllMocks();
     mockGetPostComments.mockResolvedValue([]);
@@ -362,7 +382,12 @@ describe("PostItem", () => {
         it("renders engagement counts", () => {
             setup();
             expect(screen.getByTestId("like-count")).toHaveTextContent("3 likes");
-            expect(screen.getByTestId("comment-count")).toHaveTextContent("2 comments");
+            const commentBtn = getCommentButton();
+            expect(commentBtn).toHaveAttribute(
+                "aria-label",
+                "Comment, 2 comments",
+            );
+            expect(commentBtn).toHaveTextContent("2");
         });
 
         it("renders tags when present", () => {
@@ -518,7 +543,7 @@ describe("PostItem", () => {
         it("loads comments lazily on the first comment-count click", async () => {
             mockGetPostComments.mockResolvedValueOnce([]);
             const { user } = setup();
-            await user.click(screen.getByTestId("comment-count"));
+            await user.click(getCommentButton());
             await waitFor(() => {
                 expect(mockGetPostComments).toHaveBeenCalledWith("post-1");
             });
@@ -527,7 +552,7 @@ describe("PostItem", () => {
         it("renders the CommentThread when expanded", async () => {
             mockGetPostComments.mockResolvedValueOnce([]);
             const { user } = setup();
-            await user.click(screen.getByTestId("comment-count"));
+            await user.click(getCommentButton());
             await waitFor(() => {
                 expect(screen.getByTestId("comment-thread")).toBeInTheDocument();
             });
@@ -536,11 +561,11 @@ describe("PostItem", () => {
         it("hides the comment section when the same count is clicked again", async () => {
             mockGetPostComments.mockResolvedValueOnce([]);
             const { user } = setup();
-            await user.click(screen.getByTestId("comment-count"));
+            await user.click(getCommentButton());
             await waitFor(() =>
                 expect(screen.getByTestId("comment-thread")).toBeInTheDocument(),
             );
-            await user.click(screen.getByTestId("comment-count"));
+            await user.click(getCommentButton());
             expect(
                 screen.queryByTestId("comments-section"),
             ).not.toBeInTheDocument();
@@ -549,12 +574,12 @@ describe("PostItem", () => {
         it("does not reload comments when re-expanding", async () => {
             mockGetPostComments.mockResolvedValueOnce([]);
             const { user } = setup();
-            await user.click(screen.getByTestId("comment-count"));
+            await user.click(getCommentButton());
             await waitFor(() =>
                 expect(mockGetPostComments).toHaveBeenCalledTimes(1),
             );
-            await user.click(screen.getByTestId("comment-count"));
-            await user.click(screen.getByTestId("comment-count"));
+            await user.click(getCommentButton());
+            await user.click(getCommentButton());
             expect(mockGetPostComments).toHaveBeenCalledTimes(1);
         });
 
@@ -566,7 +591,7 @@ describe("PostItem", () => {
                 }),
             );
             const { user } = setup();
-            await user.click(screen.getByTestId("comment-count"));
+            await user.click(getCommentButton());
             expect(screen.getByText(/loading comments/i)).toBeInTheDocument();
             resolveFetch([]);
             await waitFor(() => {
@@ -579,7 +604,7 @@ describe("PostItem", () => {
         it("shows an error toast when comments fail to load", async () => {
             mockGetPostComments.mockRejectedValueOnce(new Error("fail"));
             const { user } = setup();
-            await user.click(screen.getByTestId("comment-count"));
+            await user.click(getCommentButton());
             await waitFor(() => {
                 expect(mockToastError).toHaveBeenCalledWith(
                     "Failed to load comments",
@@ -591,13 +616,14 @@ describe("PostItem", () => {
     describe("disabled comments", () => {
         it("disables the Comment action button", () => {
             setup({ post: makePost({ commentsEnabled: false }) });
-            expect(
-                screen.getByRole("button", { name: /^comment$/i }),
-            ).toBeDisabled();
+            expect(getCommentButton()).toBeDisabled();
         });
 
-        it("shows the MessageCircleOff icon", () => {
-            setup({ post: makePost({ commentsEnabled: false }) });
+        it("shows the MessageCircleOff icon on the owner's comments toggle", () => {
+            setup({
+                currentUser: { ...currentUser, id: "post-author" },
+                post: makePost({ commentsEnabled: false }),
+            });
             expect(
                 screen.getByTestId("icon-MessageCircleOff"),
             ).toBeInTheDocument();
@@ -605,7 +631,9 @@ describe("PostItem", () => {
 
         it("does not expand the comment section even after the count is clicked", async () => {
             const { user } = setup({ post: makePost({ commentsEnabled: false }) });
-            await user.click(screen.getByTestId("comment-count"));
+            const commentBtn = getCommentButton();
+            expect(commentBtn).toBeDisabled();
+            await user.click(commentBtn);
             expect(
                 screen.queryByTestId("comments-section"),
             ).not.toBeInTheDocument();
@@ -727,8 +755,6 @@ describe("PostItem", () => {
 
     describe("image modal", () => {
         it("calls onOpenImageModal with the post and index", async () => {
-            // Compare against the same post instance that was rendered, not
-            // against `defaultProps.post` (whose `image` is null).
             const postWithImage = makePost({ image: "https://cdn.test/i.jpg" });
             const { user } = setup({ post: postWithImage });
             await user.click(screen.getByTestId("open-image-modal"));

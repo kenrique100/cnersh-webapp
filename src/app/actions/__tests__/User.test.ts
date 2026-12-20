@@ -1,12 +1,4 @@
-/**
- * Tests for `@/app/actions/user`.
- *
- * Phase 3 change: `getProfile()` now derives its payload from the already
- * verified Better Auth session instead of running a second Prisma
- * `user.findUnique()`. The most important test in this file is the one that
- * asserts Prisma is NOT queried — that is the regression guard for the
- * duplicate-query fix.
- */
+
 
 jest.mock("@/lib/auth-utils", () => ({
     verifiedAuthSession: jest.fn(),
@@ -55,6 +47,7 @@ const SESSION = {
         gender: "male",
         role: "user",
         profession: "Researcher",
+        professionOther: null as string | null,
         title: "Dr.",
     },
 };
@@ -68,7 +61,6 @@ describe("getProfile", () => {
         mockVerifiedAuthSession.mockResolvedValueOnce(SESSION);
 
         const result = await getProfile();
-
         expect(result).toEqual({
             email: "test@example.com",
             name: "Test User",
@@ -76,14 +68,12 @@ describe("getProfile", () => {
             gender: "male",
             role: "user",
             profession: "Researcher",
+            professionOther: null,
             title: "Dr.",
         });
     });
 
     it("does NOT query Prisma for the user record", async () => {
-        // This is the load-bearing assertion for the Phase 3 performance fix.
-        // If this ever regresses, the per-request duplicate user lookup has
-        // come back.
         mockVerifiedAuthSession.mockResolvedValueOnce(SESSION);
 
         await getProfile();
@@ -100,12 +90,12 @@ describe("getProfile", () => {
                 gender: undefined,
                 role: undefined,
                 profession: undefined,
+                professionOther: undefined,
                 title: undefined,
             },
         });
 
         const result = await getProfile();
-
         expect(result).toEqual({
             email: "test@example.com",
             name: "Test User",
@@ -113,6 +103,7 @@ describe("getProfile", () => {
             gender: null,
             role: null,
             profession: null,
+            professionOther: null,
             title: null,
         });
     });
@@ -126,10 +117,6 @@ describe("getProfile", () => {
 });
 
 describe("getUserActivity", () => {
-    // `getUserActivity` intentionally logs to `console.error` when the
-    // database fails. Spy on it here so the expected stack trace does not
-    // pollute the test output, and strengthen the failure-path assertion by
-    // confirming the log only fires on that path.
     let consoleErrorSpy: jest.SpyInstance;
 
     beforeEach(() => {

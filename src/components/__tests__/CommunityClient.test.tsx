@@ -35,7 +35,6 @@ jest.mock("@/app/actions/admin", () => ({
 jest.mock("@/lib/client-image-upload", () => ({
     prepareImageForUpload: jest.fn((file: File) => Promise.resolve(file)),
 }));
-// ── FIX: mock the UploadThing client so it delegates to global.fetch ───────
 jest.mock("@/lib/uploadthing-client", () => ({
     uploadFile: jest.fn(async (file: File) => {
         const response = await fetch("/api/upload", {
@@ -238,10 +237,11 @@ jest.mock("../community/CommunityCommentSection", () => ({
             <button data-testid="mention-all-btn" onClick={onMentionAll}>Mention All</button>
             <button data-testid="start-record-btn" onClick={onStartRecording}>Record</button>
             <button data-testid="stop-record-btn" onClick={onStopRecording}>Stop</button>
-            <button data-testid="upload-image-btn" onClick={() => onFileUpload(new File([], "test.jpg"), "image")}>Upload Image</button>
-            <button data-testid="upload-video-btn" onClick={() => onFileUpload(new File([], "test.mp4"), "video")}>Upload Video</button>
-            <button data-testid="upload-audio-btn" onClick={() => onFileUpload(new File([], "test.mp3"), "audio")}>Upload Audio</button>
-            <button data-testid="upload-doc-btn" onClick={() => onFileUpload(new File([], "test.pdf"), "document")}>Upload Doc</button>
+            <button data-testid="upload-image-btn" onClick={() => onFileUpload(new File(["content"], "test.jpg"), "image")}>Upload Image</button>
+            <button data-testid="upload-video-btn" onClick={() => onFileUpload(new File(["content"], "test.mp4"), "video")}>Upload Video</button>
+            <button data-testid="upload-audio-btn" onClick={() => onFileUpload(new File(["content"], "test.mp3"), "audio")}>Upload Audio</button>
+            <button data-testid="upload-doc-btn" onClick={() => onFileUpload(new File(["content"], "test.pdf"), "document")}>Upload Doc</button>
+
             <button data-testid="toggle-poll-creator" onClick={() => setShowPollCreator((p) => !p)}>Poll</button>
             <button data-testid="toggle-event-creator" onClick={() => setShowEventCreator((p) => !p)}>Event</button>
             <button data-testid="toggle-link-input" onClick={() => setShowLinkInput((p) => !p)}>Link</button>
@@ -381,9 +381,11 @@ jest.mock("../community/CommunityCreatePost", () => ({
                 >Fill Announcement</button>
                 <button data-testid="create-topic-btn" onClick={onCreateTopic}>Create</button>
                 <button data-testid="close-create-btn" onClick={() => onOpenChange(false)}>Close</button>
-                <button data-testid="upload-topic-image" onClick={() => onFileUpload(new File([], "img.jpg"), "image")}>Upload Image</button>
-                <button data-testid="upload-topic-video" onClick={() => onFileUpload(new File([], "vid.mp4"), "video")}>Upload Video</button>
-                <button data-testid="upload-topic-doc" onClick={() => onFileUpload(new File([], "doc.pdf"), "document")}>Upload Doc</button>
+
+                {/* ✅ FIX: files now have non-empty content so file.size > 0 */}
+                <button data-testid="upload-topic-image" onClick={() => onFileUpload(new File(["content"], "img.jpg"), "image")}>Upload Image</button>
+                <button data-testid="upload-topic-video" onClick={() => onFileUpload(new File(["content"], "vid.mp4"), "video")}>Upload Video</button>
+                <button data-testid="upload-topic-doc" onClick={() => onFileUpload(new File(["content"], "doc.pdf"), "document")}>Upload Doc</button>
             </div>
         ) : null,
 }));
@@ -400,6 +402,22 @@ function mockMediaDevices(getUserMedia: jest.Mock): void {
             return { getUserMedia };
         },
     });
+}
+
+function installMediaRecorderMock(recorderImpl?: () => any): void {
+    const mock = jest.fn().mockImplementation(
+        recorderImpl ??
+        (() => ({
+            start: jest.fn(),
+            stop: jest.fn(),
+            ondataavailable: undefined,
+            onstop: undefined,
+            onerror: undefined,
+        })),
+    );
+    (mock as unknown as { isTypeSupported: jest.Mock }).isTypeSupported =
+        jest.fn().mockReturnValue(true);
+    global.MediaRecorder = mock as unknown as typeof MediaRecorder;
 }
 
 const mockUsers: CommunityClientProps["users"] = [
@@ -489,6 +507,11 @@ describe("CommunityClient Integration", () => {
     beforeEach(() => {
         jest.clearAllMocks();
         window.HTMLElement.prototype.scrollIntoView = jest.fn();
+
+        Object.defineProperty(window, "isSecureContext", {
+            configurable: true,
+            value: true,
+        });
 
         (communityActions.getTopicWithReplies as jest.Mock).mockResolvedValue(mockTopicDetail);
         (communityActions.createTopic as jest.Mock).mockResolvedValue({});
@@ -1131,9 +1154,7 @@ describe("CommunityClient Integration", () => {
             },
         };
 
-        global.MediaRecorder = jest
-            .fn()
-            .mockImplementation(() => mockMediaRecorder) as unknown as typeof MediaRecorder;
+        installMediaRecorderMock(() => mockMediaRecorder);
 
         mockMediaDevices(
             jest.fn().mockResolvedValue({
@@ -1161,7 +1182,13 @@ describe("CommunityClient Integration", () => {
     });
 
     it("handles recording error (getUserMedia denied)", async () => {
-        mockMediaDevices(jest.fn().mockRejectedValue(new Error("denied")));
+        installMediaRecorderMock();
+
+        mockMediaDevices(
+            jest.fn().mockRejectedValue(
+                new DOMException("Permission denied", "NotAllowedError")
+            )
+        );
 
         renderComponent();
         await selectTopic();
@@ -1169,7 +1196,12 @@ describe("CommunityClient Integration", () => {
         await act(async () => {
             fireEvent.click(screen.getByTestId("start-record-btn"));
         });
-        await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Microphone access denied"));
+
+        await waitFor(() =>
+            expect(toast.error).toHaveBeenCalledWith(
+                "Microphone permission was blocked. Allow microphone access for this site in your browser's address-bar settings, then reload."
+            )
+        );
     });
 
     it("shows mobile channels overlay button", async () => {
@@ -1178,10 +1210,6 @@ describe("CommunityClient Integration", () => {
         fireEvent.click(screen.getByTestId("mobile-channels-btn"));
         expect(screen.getByTestId("mobile-channels-btn")).toBeInTheDocument();
     });
-
-    /* ------------------------------------------------------------------- */
-    /* Reactions                                                           */
-    /* ------------------------------------------------------------------- */
 
     it("calls toggleReplyReaction with the reply id and emoji", async () => {
         renderComponent();

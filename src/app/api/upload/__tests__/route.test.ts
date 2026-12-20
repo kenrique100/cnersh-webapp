@@ -3,13 +3,13 @@
  */
 
 import type { NextRequest } from "next/server";
-import { authSession } from "@/lib/auth-utils";
+import { verifiedAuthSession } from "@/lib/auth-utils";
 import { db } from "@/lib/db";
 import { utapi } from "@/lib/uploadthing";
 import { POST } from "@/app/api/upload/route";
 
 jest.mock("@/lib/auth-utils", () => ({
-    authSession: jest.fn(),
+    verifiedAuthSession: jest.fn(),
 }));
 
 jest.mock("@/lib/file-validation", () => ({
@@ -45,7 +45,7 @@ jest.mock("@/lib/uploadthing", () => ({
     },
 }));
 
-const mockedAuthSession = jest.mocked(authSession);
+const mockedVerifiedAuthSession = jest.mocked(verifiedAuthSession);
 const mockedDb = db as jest.Mocked<typeof db>;
 const mockedUtapi = utapi as jest.Mocked<typeof utapi>;
 
@@ -55,14 +55,13 @@ describe("upload compensation", () => {
     beforeEach(() => {
         jest.clearAllMocks();
         process.env.UPLOADTHING_TOKEN = "eyJ.test.token";
-        mockedAuthSession.mockResolvedValue({
+        mockedVerifiedAuthSession.mockResolvedValue({
             user: {
                 id: "owner-1",
                 role: "user",
-                // FIX: route gates on this before doing any work.
                 emailVerified: true,
             },
-        } as Awaited<ReturnType<typeof authSession>>);
+        } as Awaited<ReturnType<typeof verifiedAuthSession>>);
     });
 
     afterAll(() => {
@@ -120,8 +119,6 @@ describe("upload compensation", () => {
 
         consoleError.mockRestore();
     });
-
-
 
     it("uploads supported media publicly and returns its CDN URL", async () => {
         mockedUtapi.uploadFiles.mockResolvedValueOnce({

@@ -31,6 +31,11 @@ jest.mock("@/components/user-storage-guard", () => ({
     default: jest.fn(() => null),
 }));
 
+jest.mock("@/components/session-expiry-guard", () => ({
+    __esModule: true,
+    default: jest.fn(() => null),
+}));
+
 // The layout is an async server component. We test it by directly awaiting
 // the returned JSX rather than using @testing-library/react.
 import DashboardLayout from "../layout";
@@ -39,6 +44,7 @@ import { getUnreadNotificationCount } from "@/app/actions/notification";
 import { getCommunityUnreadCount } from "@/app/actions/community";
 import { getPages } from "@/app/actions/page-actions";
 import Navbar from "@/components/navbar";
+import SessionExpiryGuard from "@/components/session-expiry-guard";
 
 const mockAuthIsRequired = authIsRequired as unknown as jest.Mock;
 const mockUnread = getUnreadNotificationCount as unknown as jest.Mock;
@@ -46,7 +52,11 @@ const mockCommunity = getCommunityUnreadCount as unknown as jest.Mock;
 const mockPages = getPages as unknown as jest.Mock;
 
 const SESSION = {
-    session: { id: "s1", userId: "u1" },
+    session: {
+        id: "s1",
+        userId: "u1",
+        expiresAt: new Date("2030-01-01T00:00:00.000Z"),
+    },
     user: {
         id: "u1",
         name: "Test User",
@@ -122,6 +132,18 @@ describe("DashboardLayout", () => {
             gender: "female",
             role: "admin",
         });
+    });
+
+    it("forwards the session expiry to SessionExpiryGuard as an ISO string", async () => {
+        mockAuthIsRequired.mockResolvedValueOnce(SESSION);
+
+        const tree = await DashboardLayout({ children: <div /> });
+        const guard = findElementByType(tree, SessionExpiryGuard);
+
+        expect(guard).not.toBeNull();
+        expect((guard!.props as { expiresAt: string }).expiresAt).toBe(
+            "2030-01-01T00:00:00.000Z",
+        );
     });
 
     it("still renders when the unread/pages fan-out fails", async () => {
