@@ -75,7 +75,8 @@ export default function ProtocolRenewalReminder({
                         CNERSH &mdash; Commité National d&apos;Éthique de la Recherche pour la
                         Santé Humaine
                     </Text>
-                </Container>
+                            <EmailBrandFooter />
+        </Container>
             </Body>
         </Html>
     );
