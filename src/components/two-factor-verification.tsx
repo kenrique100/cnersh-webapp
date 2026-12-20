@@ -67,6 +67,7 @@ export default function TwoFactorVerification() {
     if (remaining > 0) {
       setSent(true);
       setCooldown(remaining);
+      setLockedOut(remaining > RESEND_COOLDOWN_SECONDS);
       return;
     }
     window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY);
@@ -111,7 +112,7 @@ export default function TwoFactorVerification() {
       setDigits(Array(CODE_LENGTH).fill(""));
       inputs.current[0]?.focus();
       const message = error instanceof Error ? error.message : "Verification failed. Please try again.";
-      if (/too many|attempts exceeded|rate limit|temporarily locked/i.test(message)) {
+      if (/too many|attempts|rate limit|temporarily (?:locked|blocked)|blocked for 5 hours/i.test(message)) {
         setLockedOut(true);
         const until = Date.now() + 5 * 60 * 60 * 1000;
         window.localStorage.setItem(OTP_COOLDOWN_STORAGE_KEY, String(until));
