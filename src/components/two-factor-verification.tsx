@@ -29,6 +29,7 @@ export default function TwoFactorVerification() {
   const [lockedOut, setLockedOut] = useState(false);
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
   const submitted = useRef(false);
+  const autoSendStarted = useRef(false);
 
   const sendCode = useCallback(async (resend = false) => {
     if (sending || (resend && cooldown > 0)) return;
@@ -59,6 +60,8 @@ export default function TwoFactorVerification() {
   }, [sending, cooldown]);
 
   useEffect(() => {
+    if (autoSendStarted.current) return;
+    autoSendStarted.current = true;
     const cooldownUntil = Number(window.localStorage.getItem(OTP_COOLDOWN_STORAGE_KEY)) || 0;
     const remaining = Math.ceil((cooldownUntil - Date.now()) / 1000);
     if (remaining > 0) {
