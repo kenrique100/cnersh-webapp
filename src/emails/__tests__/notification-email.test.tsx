@@ -92,6 +92,11 @@ describe('NotificationEmail', () => {
         expect(screen.queryByText('View Details')).not.toBeInTheDocument();
     });
 
+    it('renders unsubscribe link for optional notifications', async () => {
+        render(<NotificationEmail userName="Ada" notificationMessage="Hello" notificationType="SYSTEM" unsubscribeUrl="https://app.example.com/unsubscribe" />);
+        expect(screen.getByRole('link', { name: /unsubscribe from optional emails/i })).toHaveAttribute('href', 'https://app.example.com/unsubscribe');
+    });
+
     it('renders default appName', async () => {
         await act(async () => {
             render(
@@ -142,6 +147,7 @@ describe('NotificationEmail', () => {
                     notificationMessage="Dr. John posted a reply"
                     notificationType="COMMENT"
                     actionUrl="https://app.example.com/community?topic=t1"
+                    unsubscribeUrl="https://app.example.com/unsubscribe"
                     communityActivity={{
                         activityType: "New Reply",
                         actorName: "Dr. John",
