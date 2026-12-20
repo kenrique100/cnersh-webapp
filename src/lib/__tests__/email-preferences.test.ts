@@ -1,3 +1,4 @@
+jest.mock("@/lib/db", () => ({ db: { user: { findUnique: jest.fn() } } }));
 describe("email preference tokens", () => {
   const originalSecret = process.env.EMAIL_PREFERENCES_SECRET;
   beforeEach(() => { process.env.EMAIL_PREFERENCES_SECRET = "test-only-secret"; });
