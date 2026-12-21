@@ -1,13 +1,16 @@
 "use client";
 
 import React from "react";
-import { FileTextIcon, LinkIcon, XIcon } from "lucide-react";
+import { FileTextIcon, XIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { uploadFile } from "@/lib/uploadthing-client";
+import { PROTOCOL_SUBMISSION } from "@/lib/upload-policy";
 
 export interface ProtocolDocument {
     url: string;
     name: string;
+    fileId?: string;
 }
 
 interface BaseFieldProps {
@@ -190,68 +193,64 @@ export function ProtocolDocumentField({
     value: ProtocolDocument;
     onChange: (value: ProtocolDocument) => void;
 }) {
-    const displayError = error;
+    const [uploading, setUploading] = React.useState(false);
+    const [uploadError, setUploadError] = React.useState<string | null>(null);
+    const inputId = `${id}-file`;
+
+    const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        setUploading(true);
+        setUploadError(null);
+        try {
+            const uploaded = await uploadFile(file, { purpose: PROTOCOL_SUBMISSION });
+            onChange({
+                url: uploaded.url,
+                name: uploaded.name,
+                fileId: uploaded.fileId,
+            });
+        } catch (uploadFailure) {
+            setUploadError(uploadFailure instanceof Error ? uploadFailure.message : "Upload failed. Please try again.");
+        } finally {
+            setUploading(false);
+            event.target.value = "";
+        }
+    };
+
+    const removeDocument = () => {
+        onChange({ url: "", name: "", fileId: undefined });
+        setUploadError(null);
+    };
+
     return (
-        <FieldShell id={id} label={label} required={required} hint={hint} error={displayError}>
-            <div className="rounded-md border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-900/60">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <span className="text-xs text-gray-500 dark:text-gray-400">
-            PDF uploads are temporarily disabled. Paste a document URL below.
-          </span>
-                </div>
-
-                <div className="my-3 flex items-center gap-3" aria-hidden="true">
-                    <span className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
-                    <span className="text-xs font-medium uppercase tracking-wide text-gray-400">
-            document URL
-          </span>
-                    <span className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
-                </div>
-
-                <div className="relative">
-                    <LinkIcon
-                        className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-gray-400"
-                        aria-hidden="true"
-                    />
+        <FieldShell id={inputId} label={label} required={required} hint={hint} error={error || uploadError || undefined}>
+            <div className="space-y-3 rounded-md border border-gray-200 bg-gray-50 p-3 dark:border-gray-800 dark:bg-gray-900/60">
+                <div className="flex flex-wrap items-center gap-3">
                     <Input
-                        id={id}
-                        name={id}
-                        type="url"
-                        value={value.url}
-                        onChange={(event) =>
-                            onChange({
-                                url: event.target.value,
-                                name: value.name || "Linked document",
-                            })
-                        }
-                        placeholder="https://example.org/document.pdf"
-                        required={required}
-                        aria-invalid={Boolean(displayError)}
-                        aria-describedby={[hint ? `${id}-hint` : "", displayError ? `${id}-error` : ""]
-                            .filter(Boolean)
-                            .join(" ") || undefined}
-                        data-testid={`input-${id}`}
-                        className="min-h-11 pl-9 pr-10"
+                        id={inputId}
+                        name={inputId}
+                        type="file"
+                        accept=".pdf,application/pdf"
+                        onChange={(event) => void handleFileChange(event)}
+                        disabled={uploading}
+                        aria-invalid={Boolean(error || uploadError)}
+                        className="min-h-11 flex-1"
+                        data-testid={`input-${id}-file`}
                     />
-                    {value.url && (
-                        <button
-                            type="button"
-                            onClick={() => onChange({ url: "", name: "" })}
-                            aria-label={`Remove ${label}`}
-                            className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-md text-gray-500 hover:bg-gray-200 hover:text-gray-900 dark:hover:bg-gray-800 dark:hover:text-gray-100"
-                            data-testid={`button-remove-${id}`}
-                        >
+                    {uploading && <span role="status" className="text-sm text-blue-700 dark:text-blue-300">Uploading…</span>}
+                </div>
+                <p className="text-xs text-gray-500 dark:text-gray-400">
+                    PDF documents are uploaded to UploadThing. Current provider/account file-size limits still apply.
+                </p>
+                {value.url && (
+                    <div className="flex min-w-0 items-center justify-between gap-2 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-900 dark:border-green-900 dark:bg-green-950/30 dark:text-green-100">
+                        <span className="flex min-w-0 items-center gap-2">
+                            <FileTextIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{value.name || value.url}</span>
+                        </span>
+                        <button type="button" onClick={removeDocument} aria-label={`Remove ${label}`} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md hover:bg-green-100 dark:hover:bg-green-900" data-testid={`button-remove-${id}`}>
                             <XIcon className="h-4 w-4" aria-hidden="true" />
                         </button>
-                    )}
-                </div>
-                {value.url && (
-                    <div className="mt-2 flex min-w-0 items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
-                        <FileTextIcon
-                            className="h-4 w-4 shrink-0 text-blue-700 dark:text-blue-300"
-                            aria-hidden="true"
-                        />
-                        <span className="truncate">{value.name || value.url}</span>
                     </div>
                 )}
             </div>

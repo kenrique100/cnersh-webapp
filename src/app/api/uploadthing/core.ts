@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { performBasicMalwareCheck, validateMimeType } from "@/lib/file-validation";
 import { sanitizeFilename } from "@/lib/sanitize-filename";
 import { utapi } from "@/lib/uploadthing";
-import { PROTOCOL_SUBMISSION, UPLOAD_PURPOSES } from "@/lib/upload-policy";
+import { UPLOAD_PURPOSES } from "@/lib/upload-policy";
 
 const f = createUploadthing();
 
@@ -40,9 +40,6 @@ export const ourFileRouter = {
         .input(uploadInputSchema)
         .middleware(async ({ input }) => {
             const session = await verifiedAuthSession();
-            if (input.uploadPurpose === PROTOCOL_SUBMISSION) {
-                throw new Error("Protocol document uploads are temporarily disabled.");
-            }
             return { userId: session.user.id };
         })
         .onUploadComplete(async ({ metadata, file }) => {
