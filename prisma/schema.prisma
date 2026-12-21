@@ -63,7 +63,6 @@ model User {
   files                   File[]
   idempotencyKeys         IdempotencyKey[]
   healthNewsCreated       HealthNews[]
-  healthNewsAuditLogs     HealthNewsAuditLog[]
   healthNewsAuditActors   HealthNewsAuditLog[] @relation("HealthNewsAuditActor")
 
   @@index([email])
