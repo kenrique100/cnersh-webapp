@@ -93,7 +93,7 @@ describe("FeedRightSidebar", () => {
 
     it("shows the Manage News link only to administrators and Secretariat", () => {
         const { rerender } = render(<FeedRightSidebar isNewsManager={false} />);
-        expect(screen.queryByRole("link", { name: "Manage" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Manage News" })).not.toBeInTheDocument();
         rerender(<FeedRightSidebar isNewsManager />);
         expect(screen.getByRole("link", { name: "Manage" })).toHaveAttribute("href", "/admin/health-news");
     });

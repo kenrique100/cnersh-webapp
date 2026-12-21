@@ -116,7 +116,7 @@ export default function RecentHealthNews({ isNewsManager = false }: { isNewsMana
           <h3 className="truncate text-base font-bold tracking-tight text-white">Today’s CNERSH News</h3>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          {isNewsManager && <Link href="/admin/health-news" className="rounded-md border border-slate-600 px-2 py-1 text-[11px] font-semibold text-slate-200 transition-colors hover:border-blue-400 hover:text-white">Manage</Link>}
+          {isNewsManager && <Link href="/admin/health-news" className="rounded-md border border-slate-600 px-2 py-1 text-[11px] font-semibold text-slate-200 transition-colors hover:border-blue-400 hover:text-white">Manage News</Link>}
           <button type="button" aria-label="Hide CNERSH News" onClick={() => setDismissed(true)} className="rounded-md p-1 text-slate-400 transition-colors hover:bg-white/10 hover:text-white">
             <X className="size-4" />
           </button>

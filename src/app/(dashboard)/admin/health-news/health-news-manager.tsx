@@ -73,7 +73,7 @@ export default function HealthNewsManager() {
   };
 
   return <div className="mx-auto w-full max-w-6xl space-y-5 p-3 sm:p-6">
-    <div><h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Manage Health News</h1><p className="text-sm text-gray-500 dark:text-gray-400">Publish and manage health news links shown to the community.</p></div>
+    <div><h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Manage CNERSH News</h1><p className="text-sm text-gray-500 dark:text-gray-400">Create, publish, edit, and manage official CNERSH news displayed across the homepage and sidebar.</p></div>
     <Card><CardHeader><CardTitle className="text-base">{editing ? "Edit News" : "Add News"}</CardTitle></CardHeader><CardContent>
       <form onSubmit={submit} className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
         <div><Input aria-label="News title" placeholder="News title" {...register("title")} />{errors.title && <p className="mt-1 text-xs text-red-600">{errors.title.message}</p>}</div>
