@@ -87,7 +87,11 @@ jest.mock('lucide-react', () => ({
 
 // Child dropdown components (all mocked to simple markers)
 jest.mock('../NavbarOurPagesDropdown', () => ({
-    OurPagesDropdown: () => <div data-testid="our-pages-dropdown" />,
+    OurPagesDropdown: ({ pages = [] }: { pages?: { id: string; name: string }[] }) => (
+        <div data-testid="our-pages-dropdown">
+            {pages.map((page) => <div key={page.id} data-testid={"dynamic-page-" + page.name}>{page.name}</div>)}
+        </div>
+    ),
 }));
 jest.mock('../NavbarResourcesDropdown', () => ({
     ResourcesMobileDropdown: () => <div data-testid="resources-mobile" />,
@@ -271,6 +275,16 @@ describe('NavbarMobileMenu', () => {
                 />
             );
             expect(screen.getByText('Admin')).toBeInTheDocument();
+        });
+
+        it('hides the Protocols navigation item for Secretariat users', () => {
+            render(
+                <NavbarMobileMenu
+                    {...buildProps({ user: secretariatUser, isAdmin: true })}
+                />
+            );
+            expect(screen.queryByText('Protocols')).not.toBeInTheDocument();
+            expect(screen.getByText('Protocol Review')).toBeInTheDocument();
         });
 
         it('renders the Secretariat badge when role is secretariat', () => {

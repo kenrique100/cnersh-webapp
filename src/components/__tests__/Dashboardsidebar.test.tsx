@@ -160,6 +160,8 @@ describe("DashboardSidebar", () => {
             expect(screen.getByText("Platform Stats")).toBeInTheDocument();
             expect(screen.getByText("User Management")).toBeInTheDocument();
             expect(screen.getByText("Community")).toBeInTheDocument();
+            expect(screen.queryByText("Protocols")).not.toBeInTheDocument();
+            expect(screen.getByText("Protocol Review")).toBeInTheDocument();
         });
 
         it("renders section titles when not collapsed", () => {
