@@ -442,7 +442,6 @@ export default function ProtocolFormWizard({
                 ...parsed,
                 protocolDocument: { ...emptyDocument(), ...parsed.protocolDocument },
                 piCv: { ...emptyDocument(), ...parsed.piCv },
-                protocolDocument: { ...emptyDocument(), ...parsed.protocolDocument },
                 fundingDocument: { ...emptyDocument(), ...parsed.fundingDocument },
                 infoSheetEnglish: { ...emptyDocument(), ...parsed.infoSheetEnglish },
                 infoSheetFrench: { ...emptyDocument(), ...parsed.infoSheetFrench },
