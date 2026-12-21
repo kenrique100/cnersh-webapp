@@ -234,16 +234,16 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
     };
 
     return (
-        <Card className="border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-sm rounded-xl">
-            <CardContent className="p-2.5 sm:p-3">
-                <div className="flex items-start gap-2.5">
+        <Card className="w-full min-w-0 max-w-full overflow-hidden border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-sm rounded-xl">
+            <CardContent className="w-full min-w-0 max-w-full overflow-hidden p-2.5 sm:p-3">
+                <div className="flex min-w-0 w-full items-start gap-2.5">
                     <Avatar className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 border border-gray-200 dark:border-gray-700">
                         <AvatarImage src={currentUser.image ?? undefined} />
                         <AvatarFallback className="text-sm font-semibold bg-blue-700 text-white">
                             {getInitials(currentUser.name)}
                         </AvatarFallback>
                     </Avatar>
-                    <div className="flex-1 space-y-2.5">
+                    <div className="min-w-0 w-0 flex-1 space-y-2.5">
                         <div className="relative">
                             <Textarea
                                 placeholder="Share an update with your community... (use @ to mention users)"
@@ -264,7 +264,7 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
                                 className="min-h-[56px] sm:min-h-[72px] resize-none border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white dark:focus:bg-gray-950 transition-colors text-sm sm:text-base"
                             />
                             {linkUrl.trim() && (
-                                <LinkPreviewCard url={linkUrl} linkType={linkType} />
+                                <LinkPreviewCard url={linkUrl} linkType={linkType} className="w-full min-w-0 max-w-full" />
                             )}
                             {showMentionDropdown && mentionResults.length > 0 && (
                                 <div className="absolute z-50 left-0 right-0 mt-1 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg max-h-48 overflow-y-auto">

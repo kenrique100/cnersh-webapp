@@ -225,6 +225,7 @@ describe("PostComposer", () => {
             expect(screen.getByTestId("link-preview")).toHaveTextContent(
                 "https://example.com/research/article",
             );
+            expect(screen.getByTestId("link-preview").parentElement).toHaveClass("min-w-0");
         });
 
         it("ignores unsafe pasted URL schemes", () => {
