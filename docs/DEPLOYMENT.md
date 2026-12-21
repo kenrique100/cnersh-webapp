@@ -77,7 +77,7 @@ Do not use `prisma db push --accept-data-loss` against production.
 - Anonymous file read, file view, and file deletion return an authentication error.
 - A signed-in user cannot access another user’s file.
 - Protected file responses contain `Cache-Control: private, no-store`.
-- An administrator cannot grant administrator or superadministrator roles.
+- An administrator cannot grant administrator or secretariatistrator roles.
 - A regular user cannot invoke community server actions.
 - Link preview rejects localhost, private networks, metadata addresses, and rebinding attempts.
 - Authentication and upload limits fail closed if Redis is unavailable.

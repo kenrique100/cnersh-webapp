@@ -49,11 +49,11 @@ import {
     Wifi,
 } from "lucide-react";
 
-const ROLE_OPTIONS = ["user", "admin", "superadmin"] as const;
+const ROLE_OPTIONS = ["user", "admin", "secretariat"] as const;
 export type Role = (typeof ROLE_OPTIONS)[number];
 
 function getAllowedRoles(currentRole: string): readonly Role[] {
-    if (currentRole === "superadmin") return ROLE_OPTIONS;
+    if (currentRole === "secretariat") return ROLE_OPTIONS;
     return ["user"] as const;
 }
 

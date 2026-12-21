@@ -7,7 +7,7 @@ CNERSH is a secure workflow platform for submitting, reviewing, deciding, and mo
 - **Applicants:** Create and autosave an 18-step protocol, upload supporting documents, submit, track decisions, appeal eligible decisions, and report serious adverse events.
 - **Reviewers:** Declare conflicts of interest, access only assigned protocols, save evaluation drafts, and submit seven-criterion evaluation reports.
 - **Administrators:** Assign eligible reviewers, manage committee sessions, moderate restricted community content, review protocols, and inspect audit records.
-- **Super administrators:** Manage privileged accounts under a strict role hierarchy.
+- **Secretariatistrators:** Manage privileged accounts under a strict role hierarchy.
 - **Public users:** Read institutional information, policies, terms, resources, and approved public feed content.
 
 ## System overview
@@ -136,8 +136,8 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Security model
 
 - Protected server actions and routes authenticate at the execution boundary.
-- Object-level policies enforce owner, assigned reviewer, administrator, and superadministrator access.
-- Administrators cannot grant elevated roles or manage peers; only a superadministrator can manage lower privileged accounts.
+- Object-level policies enforce owner, assigned reviewer, administrator, and secretariatistrator access.
+- Administrators cannot grant elevated roles or manage peers; only a secretariatistrator can manage lower privileged accounts.
 - Protected file responses use `private, no-store`; direct storage access should also be private or short lived.
 - Outbound link previews pin validated public DNS addresses to prevent DNS rebinding.
 - Redis-backed rate limits and idempotency are shared and atomic in production.

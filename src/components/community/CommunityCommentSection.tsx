@@ -52,7 +52,7 @@ interface CommunityCommentSectionProps {
     selectedTopic: TopicDetail;
     currentUserId: string | undefined;
     isAdmin: boolean;
-    isSuperAdmin: boolean;
+    issecretariat: boolean;
     users: CommunityUser[];
     messageText: string;
     setMessageText: (text: string) => void;
@@ -193,7 +193,7 @@ function TopicView({
                        selectedTopic,
                        currentUserId,
                        isAdmin,
-                       isSuperAdmin,
+                       issecretariat,
                        users,
                        messageText,
                        setMessageText,
@@ -380,7 +380,7 @@ function TopicView({
                 >
                     {selectedTopic.category}
                 </Badge>
-                {(selectedTopic.userId === currentUserId || isSuperAdmin) && (
+                {(selectedTopic.userId === currentUserId || issecretariat) && (
                     <button
                         onClick={() => onToggleChat(selectedTopic.id)}
                         className={`p-1.5 rounded-lg transition-colors shrink-0 ${

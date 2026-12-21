@@ -22,7 +22,7 @@ function client(tx?: Prisma.TransactionClient): Client {
 }
 
 /**
- * Eligible = role "admin" (superadmins are never auto-assigned),
+ * Eligible = role "admin" (secretariats are never auto-assigned),
  * not banned, and not in the exclusion list.
  */
 export async function getEligibleReviewers(
