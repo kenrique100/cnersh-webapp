@@ -59,7 +59,6 @@ function buildUserSections(): NavSection[] {
             title: "Main",
             items: [
                 { href: "/dashboard", label: "Dashboard", icon: LayoutDashboardIcon },
-                { href: "/protocols", label: "Protocols", icon: FolderIcon },
                 { href: "/notifications", label: "Notifications", icon: BellIcon },
             ],
         },
@@ -119,7 +118,7 @@ function buildAdminSections(communityUnreadCount: number): NavSection[] {
     ];
 }
 
-function buildsecretariatSections(communityUnreadCount: number): NavSection[] {
+function buildSecretariatSections(communityUnreadCount: number): NavSection[] {
     return [
         {
             title: "Main",
@@ -174,7 +173,7 @@ export default function DashboardSidebar({
 
     const sections =
         role === "secretariat"
-            ? buildsecretariatSections(communityUnreadCount)
+            ? buildSecretariatSections(communityUnreadCount)
             : role === "admin"
                 ? buildAdminSections(communityUnreadCount)
                 : buildUserSections();

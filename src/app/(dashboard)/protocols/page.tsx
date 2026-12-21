@@ -14,6 +14,7 @@ import {
     AlertTriangleIcon,
 } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import ProtocolCardActions from "./protocol-card-actions";
 
@@ -270,10 +271,11 @@ export default async function ProjectsPage() {
     await authIsRequired();
 
     const profile = await getProfile();
-    const isAdmin = profile?.role === "admin" || profile?.role === "secretariat";
+    if (profile?.role === "secretariat") redirect("/admin");
+    const isAdmin = profile?.role === "admin";
 
-    // Applicants see their own protocols; administrators only see protocols
-    // assigned to them for review.
+    // Applicants see their own protocols; reviewer admins see their assignments.
+    // Secretariat accounts are redirected and never receive reviewer assignments.
     const [myProjects, assignedProjects] = await Promise.all([
         isAdmin ? Promise.resolve([]) : getUserProjects(),
         isAdmin ? getProtocolsAssignedToMe() : Promise.resolve([]),

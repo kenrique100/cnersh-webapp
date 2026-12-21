@@ -80,7 +80,10 @@ export default function NavbarMobileMenu({
                                              open,
                                              onOpenChange,
                                          }: NavbarMobileMenuProps) {
-    const mobileNavItems = isAdmin ? adminMobileNavItems : userMobileNavItems;
+    const isSecretariat = user?.role === "secretariat";
+    const mobileNavItems = isAdmin
+        ? adminMobileNavItems.filter((item) => !isSecretariat || item.href !== "/protocols")
+        : userMobileNavItems;
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
@@ -112,11 +115,11 @@ export default function NavbarMobileMenu({
                                     {isAdmin && (
                                         <span className={cn(
                                             "mt-1 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium w-fit",
-                                            user?.role === "superadmin"
+                                            user?.role === "secretariat"
                                                 ? "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200"
                                                 : "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300"
                                         )}>
-                                            {user?.role === "superadmin" ? "Super Admin" : "Admin"}
+                                            {user?.role === "superadmin" ? "Secretariat" : "Admin"}
                                         </span>
                                     )}
                                 </div>

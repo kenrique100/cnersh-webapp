@@ -24,7 +24,7 @@ export default async function ProjectReviewPage() {
         redirect("/dashboard");
     }
 
-    const issecretariat = userRole === "secretariat";
+    const isSecretariat = userRole === "secretariat";
 
     let projects: Awaited<ReturnType<typeof getAllProjects>> = [];
     try {
@@ -35,7 +35,7 @@ export default async function ProjectReviewPage() {
 
     // getAdminUsers now includes isAvailable + activeAssignmentCount
     let adminUsers: Awaited<ReturnType<typeof getAdminUsers>> = [];
-    if (issecretariat) {
+    if (isSecretariat) {
         try {
             adminUsers = await getAdminUsers();
         } catch {
@@ -56,7 +56,7 @@ export default async function ProjectReviewPage() {
                 </div>
                 <ProjectReviewClient
                     projects={JSON.parse(JSON.stringify(projects))}
-                    issecretariat={issecretariat}
+                    isSecretariat={isSecretariat}
                     adminUsers={JSON.parse(JSON.stringify(adminUsers))}
                 />
             </div>
