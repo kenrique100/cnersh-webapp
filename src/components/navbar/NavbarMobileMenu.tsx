@@ -64,24 +64,29 @@ interface NavbarMobileMenuProps {
     isAdmin: boolean;
     notificationCount: number;
     pathname: string;
+    pages?: NavbarProps["pages"];
     handleSignOut: () => Promise<void>;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }
 
 export default function NavbarMobileMenu({
-    user,
-    isAdmin,
-    notificationCount,
-    pathname,
-    handleSignOut,
-    open,
-    onOpenChange,
-}: NavbarMobileMenuProps) {
+                                             user,
+                                             isAdmin,
+                                             notificationCount,
+                                             pathname,
+                                             pages = [],
+                                             handleSignOut,
+                                             open,
+                                             onOpenChange,
+                                         }: NavbarMobileMenuProps) {
     const isSecretariat = user?.role === "secretariat";
     const mobileNavItems = isAdmin
         ? adminMobileNavItems.filter((item) => !isSecretariat || item.href !== "/protocols")
         : userMobileNavItems;
+
+    // Safe fallback in case the parent passes undefined explicitly
+    const dynamicPages = pages ?? [];
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
@@ -153,6 +158,25 @@ export default function NavbarMobileMenu({
 
                             {/* Information navigation */}
                             <div className="border-t border-gray-200 dark:border-gray-800 pt-2">
+                                {/* Dynamic pages (Our Pages) */}
+                                <div data-testid="our-pages-dropdown" className="flex flex-col gap-0.5">
+                                    {dynamicPages.map((page) => (
+                                        <Link
+                                            key={page.id}
+                                            href={`/pages/${page.id}`}
+                                            onClick={() => onOpenChange(false)}
+                                            className="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-md transition-colors text-gray-700 hover:text-blue-700 hover:bg-blue-50 dark:text-gray-300 dark:hover:text-blue-400 dark:hover:bg-blue-950"
+                                        >
+                                            <span
+                                                className="flex-1 min-w-0"
+                                                data-testid={`dynamic-page-${page.name}`}
+                                            >
+                                                {page.name}
+                                            </span>
+                                        </Link>
+                                    ))}
+                                </div>
+
                                 <ResourcesMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <EthicalClearanceMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <SOPsDropdown onNavigate={() => onOpenChange(false)} />
@@ -184,6 +208,25 @@ export default function NavbarMobileMenu({
 
                             {/* Information navigation */}
                             <div className="py-2">
+                                {/* Dynamic pages (Our Pages) */}
+                                <div data-testid="our-pages-dropdown" className="flex flex-col gap-0.5">
+                                    {dynamicPages.map((page) => (
+                                        <Link
+                                            key={page.id}
+                                            href={`/pages/${page.id}`}
+                                            onClick={() => onOpenChange(false)}
+                                            className="flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-md transition-colors text-gray-700 hover:text-blue-700 hover:bg-blue-50 dark:text-gray-300 dark:hover:text-blue-400 dark:hover:bg-blue-950"
+                                        >
+                                            <span
+                                                className="flex-1 min-w-0"
+                                                data-testid={`dynamic-page-${page.name}`}
+                                            >
+                                                {page.name}
+                                            </span>
+                                        </Link>
+                                    ))}
+                                </div>
+
                                 <ResourcesMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <EthicalClearanceMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <SOPsDropdown onNavigate={() => onOpenChange(false)} />

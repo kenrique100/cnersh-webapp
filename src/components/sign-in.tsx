@@ -230,7 +230,7 @@ export function SignInForm() {
                             )}
                         </Field>
 
-                        <div className="mt-2 flex items-center justify-between"><p className="text-xs text-gray-500 dark:text-gray-400">Sessions expire automatically after 24 hours.</p><Link href="/request-password" className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400">Forgot password?</Link></div>
+                        <div className="mt-2 flex items-center justify-between"><Link href="/request-password" className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400">Forgot password?</Link></div>
                     </FieldGroup>
                 {lockoutSeconds > 0 && (
                         <p role="status" aria-live="polite" className="mt-3 text-center text-sm text-amber-700">
