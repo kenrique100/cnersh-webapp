@@ -101,6 +101,18 @@
   --sidebar-ring: #1d9bf0;
 }
 
+
+/* Normalize legacy Tailwind gray utilities to the X-style charcoal palette. */
+.dark\\:bg-gray-950:is(.dark *) { background-color: #16181c; }
+.dark\\:bg-gray-900:is(.dark *) { background-color: #1d1f23; }
+.dark\\:bg-gray-800:is(.dark *) { background-color: #25282c; }
+.dark\\:border-gray-800:is(.dark *),
+.dark\\:border-gray-700:is(.dark *) { border-color: #2f3336; }
+.dark\\:text-gray-100:is(.dark *),
+.dark\\:text-gray-200:is(.dark *) { color: #e7e9ea; }
+.dark\\:text-gray-300:is(.dark *) { color: #cfd9de; }
+.dark\\:text-gray-400:is(.dark *) { color: #8b98a5; }
+
 @layer base {
   * {
     border-color: var(--border);
