@@ -82,6 +82,7 @@ jest.mock('lucide-react', () => ({
     FileTextIcon: () => <span />,
     FlagIcon: () => <span />,
     ScrollTextIcon: () => <span />,
+    NewspaperIcon: () => <span />,
     ChevronDownIcon: () => <span />,
 }));
 
@@ -308,6 +309,7 @@ describe('NavbarMobileMenu', () => {
                 'Feed Moderation',
                 'Community Mod.',
                 'Manage Pages',
+                'Manage News',
                 'Reports',
                 'Audit Logs',
             ];
