@@ -575,7 +575,7 @@ export async function getProtocolsAssignedToMe() {
         where: { id: session.user.id },
         select: { role: true },
     });
-    if (me?.role !== "admin" && me?.role !== "secretariat") return [];
+    if (me?.role !== "admin") return [];
 
     try {
         return await db.project.findMany({

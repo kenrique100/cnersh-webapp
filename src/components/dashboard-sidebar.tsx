@@ -59,6 +59,7 @@ function buildUserSections(): NavSection[] {
             title: "Main",
             items: [
                 { href: "/dashboard", label: "Dashboard", icon: LayoutDashboardIcon },
+                { href: "/protocols", label: "Protocols", icon: FolderIcon },
                 { href: "/notifications", label: "Notifications", icon: BellIcon },
             ],
         },
@@ -124,7 +125,6 @@ function buildSecretariatSections(communityUnreadCount: number): NavSection[] {
             title: "Main",
             items: [
                 { href: "/admin", label: "Dashboard", icon: LayoutDashboardIcon },
-                { href: "/protocols", label: "Protocols", icon: FolderIcon },
                 {
                     href: "/community",
                     label: "Community",

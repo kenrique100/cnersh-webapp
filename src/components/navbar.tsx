@@ -12,7 +12,7 @@ import type { NavbarProps } from "./navbar/types";
 import SOPsDesktopSubmenuNav from "./navbar/NavbarSOPsDropdown";
 import { ResourcesDesktopDropdown } from "./navbar/NavbarResourcesDropdown";
 import { EthicalClearanceDesktopDropdown } from "./navbar/NavbarEthicalClearanceDropdown";
-import { DynamicPageDesktopDropdown } from "./navbar/NavbarDynamicPageDropdown";
+import OurPagesDesktopDropdown from "./navbar/NavbarOurPagesDropdown";
 import NavbarUserMenu from "./navbar/NavbarUserMenu";
 import NavbarMobileMenu from "./navbar/NavbarMobileMenu";
 import NavbarLanguageSwitcher from "./navbar/NavbarLanguageSwitcher";
@@ -60,9 +60,7 @@ export default function Navbar({ user, notificationCount = 0, pages = [] }: Navb
                         <ResourcesDesktopDropdown />
                         <EthicalClearanceDesktopDropdown />
                         <SOPsDesktopSubmenuNav />
-                        {pages.map((page) => (
-                            <DynamicPageDesktopDropdown key={page.id} page={page} />
-                        ))}
+                        <OurPagesDesktopDropdown pathname={pathname} pages={pages} />
                     </div>
 
                     {/* Right: actions */}

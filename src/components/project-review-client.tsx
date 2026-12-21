@@ -57,7 +57,7 @@ interface ProjectData {
 
 interface ProjectReviewClientProps {
     projects: ProjectData[];
-    issecretariat?: boolean;
+    isSecretariat?: boolean;
     adminUsers?: AdminUser[];
 }
 
@@ -82,7 +82,7 @@ const HAS_ACTIVE_ASSIGNMENT_STATUSES = ["PENDING_REVIEW", "UNDER_REVIEW"];
 
 export default function ProjectReviewClient({
                                                 projects,
-                                                issecretariat,
+                                                isSecretariat,
                                                 adminUsers = [],
                                             }: ProjectReviewClientProps) {
     const router = useRouter();
@@ -147,7 +147,7 @@ export default function ProjectReviewClient({
                         const hasActiveAssignment =
                             HAS_ACTIVE_ASSIGNMENT_STATUSES.includes(project.status) && !!project.assignedToId;
                         const canAssign =
-                            issecretariat && ASSIGNABLE_STATUSES.includes(project.status);
+                            isSecretariat && ASSIGNABLE_STATUSES.includes(project.status);
                         const assignedAdmin = adminUsers.find((a) => a.id === project.assignedToId);
 
                         return (

@@ -9,8 +9,10 @@ import {
     BuildingIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import type { NavbarPage } from "./types";
+import { DynamicPageDesktopDropdown, MobileDynamicPageDropdown } from "./NavbarDynamicPageDropdown";
 
-export function OurPagesDropdown({ pathname, onNavigate }: { pathname: string; onNavigate: () => void }) {
+export function OurPagesDropdown({ pathname, onNavigate, pages = [] }: { pathname: string; onNavigate: () => void; pages?: NavbarPage[] }) {
     const [isOpen, setIsOpen] = React.useState(false);
     return (
         <div>
@@ -102,13 +104,16 @@ export function OurPagesDropdown({ pathname, onNavigate }: { pathname: string; o
                         <BuildingIcon className="h-4 w-4 shrink-0" />
                         Contact Support
                     </Link>
+                    {pages.map((page) => (
+                        <MobileDynamicPageDropdown key={page.id} page={page} onNavigate={onNavigate} />
+                    ))}
                 </div>
             )}
         </div>
     );
 }
 
-export default function OurPagesDesktopDropdown({ pathname }: { pathname: string }) {
+export default function OurPagesDesktopDropdown({ pathname, pages = [] }: { pathname: string; pages?: NavbarPage[] }) {
     const [isOpen, setIsOpen] = React.useState(false);
     const ref = React.useRef<HTMLDivElement>(null);
 
@@ -180,6 +185,9 @@ export default function OurPagesDesktopDropdown({ pathname }: { pathname: string
                         <BuildingIcon className="h-3.5 w-3.5 shrink-0 text-gray-400" />
                         Article
                     </Link>
+                    {pages.map((page) => (
+                        <DynamicPageDesktopDropdown key={page.id} page={page} />
+                    ))}
                 </div>
             )}
         </div>

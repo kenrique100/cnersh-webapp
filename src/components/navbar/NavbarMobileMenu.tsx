@@ -28,7 +28,6 @@ import { OurPagesDropdown } from "./NavbarOurPagesDropdown";
 import { ResourcesMobileDropdown } from "./NavbarResourcesDropdown";
 import { EthicalClearanceMobileDropdown } from "./NavbarEthicalClearanceDropdown";
 import { SOPsDropdown } from "./NavbarSOPsDropdown";
-import { MobileDynamicPageDropdown } from "./NavbarDynamicPageDropdown";
 import UserAvatar from "@/components/user-avatar";
 
 const userMobileNavItems: NavItem[] = [
@@ -157,14 +156,10 @@ export default function NavbarMobileMenu({
 
                             {/* Top-level info dropdowns */}
                             <div className="border-t border-gray-200 dark:border-gray-800 pt-2">
-                                <OurPagesDropdown pathname={pathname} onNavigate={() => onOpenChange(false)} />
+                                <OurPagesDropdown pathname={pathname} pages={pages} onNavigate={() => onOpenChange(false)} />
                                 <ResourcesMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <EthicalClearanceMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <SOPsDropdown onNavigate={() => onOpenChange(false)} />
-                                {/* Admin-created dynamic pages */}
-                                {pages.map((page) => (
-                                    <MobileDynamicPageDropdown key={page.id} page={page} onNavigate={() => onOpenChange(false)} />
-                                ))}
                             </div>
 
                             {/* Logout */}
