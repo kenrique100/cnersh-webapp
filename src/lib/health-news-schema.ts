@@ -12,19 +12,11 @@ export const healthNewsInputSchema = z.object({
   }, "Use a valid HTTP or HTTPS URL"),
 });
 
-export const healthNewsSortSchema = z.enum(["recent", "relevant", "mostViewed"]);
-export type HealthNewsSort = z.infer<typeof healthNewsSortSchema>;
 export type HealthNewsInput = z.infer<typeof healthNewsInputSchema>;
 
 export const HEALTH_NEWS_PAGE_SIZE = 4;
-export const HEALTH_NEWS_RELEVANCE = { viewWeight: 0.4, clickWeight: 0.6, gravity: 1.5, ageOffsetHours: 2 } as const;
 export const HEALTH_NEWS_MAX_AGE_DAYS = 10;
 export const HEALTH_NEWS_ARCHIVE_GRACE_DAYS = 30;
-
-export function healthNewsRelevanceScore(views: number, clicks: number, ageHours: number): number {
-  const { viewWeight, clickWeight, gravity, ageOffsetHours } = HEALTH_NEWS_RELEVANCE;
-  return (views * viewWeight + clicks * clickWeight) / Math.pow(Math.max(0, ageHours) + ageOffsetHours, gravity);
-}
 
 export function isHealthNewsExpired(createdAt: Date, now: Date): boolean {
   return createdAt.getTime() <= now.getTime() - HEALTH_NEWS_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
