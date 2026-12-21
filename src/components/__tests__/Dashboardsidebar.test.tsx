@@ -69,6 +69,7 @@ jest.mock("lucide-react", () => {
         ChevronRightIcon: icon("ChevronRight"),
         FileTextIcon: icon("FileText"),
         BellIcon: icon("Bell"),
+        NewspaperIcon: icon("Newspaper"),
     };
 });
 
