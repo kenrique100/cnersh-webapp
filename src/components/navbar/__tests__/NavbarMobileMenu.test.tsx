@@ -87,7 +87,11 @@ jest.mock('lucide-react', () => ({
 
 // Child dropdown components (all mocked to simple markers)
 jest.mock('../NavbarOurPagesDropdown', () => ({
-    OurPagesDropdown: () => <div data-testid="our-pages-dropdown" />,
+    OurPagesDropdown: ({ pages = [] }: { pages?: { id: string; name: string }[] }) => (
+        <div data-testid="our-pages-dropdown">
+            {pages.map((page) => <div key={page.id} data-testid={"dynamic-page-" + page.name}>{page.name}</div>)}
+        </div>
+    ),
 }));
 jest.mock('../NavbarResourcesDropdown', () => ({
     ResourcesMobileDropdown: () => <div data-testid="resources-mobile" />,
@@ -125,9 +129,9 @@ const adminUser = {
     role: 'admin',
 } as unknown as NavbarUser;
 
-const superAdminUser = {
+const secretariatUser = {
     ...baseUser,
-    role: 'superadmin',
+    role: 'secretariat',
 } as unknown as NavbarUser;
 
 const defaultPages = [
@@ -200,7 +204,7 @@ describe('NavbarMobileMenu', () => {
         it('does not render the Admin badge', () => {
             render(<NavbarMobileMenu {...buildProps()} />);
             expect(screen.queryByText('Admin')).not.toBeInTheDocument();
-            expect(screen.queryByText('Super Admin')).not.toBeInTheDocument();
+            expect(screen.queryByText('Secretariat')).not.toBeInTheDocument();
         });
 
         it('renders the Logout button', () => {
@@ -273,13 +277,23 @@ describe('NavbarMobileMenu', () => {
             expect(screen.getByText('Admin')).toBeInTheDocument();
         });
 
-        it('renders the Super Admin badge when role is superadmin', () => {
+        it('hides the Protocols navigation item for Secretariat users', () => {
             render(
                 <NavbarMobileMenu
-                    {...buildProps({ user: superAdminUser, isAdmin: true })}
+                    {...buildProps({ user: secretariatUser, isAdmin: true })}
                 />
             );
-            expect(screen.getByText('Super Admin')).toBeInTheDocument();
+            expect(screen.queryByText('Protocols')).not.toBeInTheDocument();
+            expect(screen.getByText('Protocol Review')).toBeInTheDocument();
+        });
+
+        it('renders the Secretariat badge when role is secretariat', () => {
+            render(
+                <NavbarMobileMenu
+                    {...buildProps({ user: secretariatUser, isAdmin: true })}
+                />
+            );
+            expect(screen.getByText('Secretariat')).toBeInTheDocument();
         });
 
         it('renders admin-only navigation items', () => {

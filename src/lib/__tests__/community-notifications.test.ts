@@ -36,7 +36,7 @@ describe("notifyCommunityActivity", () => {
         mockedDb.notification.createMany.mockResolvedValue({ count: 0 } as never);
     });
 
-    it("restricts recipients to admin / superadmin and excludes the actor", async () => {
+    it("restricts recipients to admin / secretariat and excludes the actor", async () => {
         mockedDb.user.findMany.mockResolvedValueOnce([] as never);
 
         await notifyCommunityActivity({
@@ -48,7 +48,7 @@ describe("notifyCommunityActivity", () => {
 
         expect(mockedDb.user.findMany).toHaveBeenCalledWith({
             where: {
-                role: { in: ["admin", "superadmin"] },
+                role: { in: ["admin", "secretariat"] },
                 banned: { not: true },
                 id: { not: "actor-1" },
             },
@@ -139,7 +139,7 @@ describe("notifyCommunityActivity", () => {
 
         await notifyCommunityActivity({
             type: "ANNOUNCEMENT",
-            actor: { id: "actor-1", name: "Super Admin" },
+            actor: { id: "actor-1", name: "Secretariat" },
             topic: { id: "topic-1", title: "Policy Update" },
             preview: "New policy published.",
         });

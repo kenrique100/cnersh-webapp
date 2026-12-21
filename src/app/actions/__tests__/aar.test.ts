@@ -209,12 +209,12 @@ test("confirmAARReceipt rejects a non-reviewer admin", async () => {
   getReviewerMock.mockResolvedValue({ reviewerId: "someone-else" });
 
   await expect(confirmAARReceipt("project-1")).rejects.toThrow(
-      /reviewer|superadmin/i
+      /reviewer|secretariat/i
   );
 });
 
-test("confirmAARReceipt allows the superadmin regardless of assignment", async () => {
-  login("super-1", "superadmin");
+test("confirmAARReceipt allows the secretariat regardless of assignment", async () => {
+  login("super-1", "secretariat");
   mockDb.aARApplication.findUnique.mockResolvedValue(
       application({
         status: "RECEIVED_BY_DROS",
@@ -256,7 +256,7 @@ test("updateAARStatus rejects a non-reviewer admin", async () => {
 
   await expect(
       updateAARStatus("project-1", "AUTHORIZED", { aarRefNumber: "AAR-1" })
-  ).rejects.toThrow(/reviewer|superadmin/i);
+  ).rejects.toThrow(/reviewer|secretariat/i);
 });
 
 test("legal AAR status change writes notification and audit in the transaction", async () => {
@@ -285,7 +285,7 @@ test("legal AAR status change writes notification and audit in the transaction",
   expect(mockDb.auditLog.create).toHaveBeenCalled();
 });
 
-test("getAARApplication forbids a non-owner non-reviewer non-superadmin", async () => {
+test("getAARApplication forbids a non-owner non-reviewer non-secretariat", async () => {
   login("other", "user");
   mockDb.project.findUnique.mockResolvedValue({ userId: "owner-1" });
   getReviewerMock.mockResolvedValue(null);

@@ -193,9 +193,9 @@ describe("utils", () => {
     describe("getDisplayName", () => {
         const baseUser = { id: "1", name: "Alice", image: null };
 
-        it('returns "CNERSH Admin" for admin and superadmin roles', () => {
+        it('returns "CNERSH Admin" for admin and secretariat roles', () => {
             expect(getDisplayName({ ...baseUser, role: "admin" } as TopicUser)).toBe("CNERSH Admin");
-            expect(getDisplayName({ ...baseUser, role: "superadmin" } as TopicUser)).toBe("CNERSH Admin");
+            expect(getDisplayName({ ...baseUser, role: "secretariat" } as TopicUser)).toBe("CNERSH Admin");
         });
 
         it("returns user name for non-admin roles", () => {

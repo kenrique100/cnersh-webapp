@@ -1,3 +1,11 @@
+import { createPublicPageMetadata } from "@/lib/page-metadata";
+
+export const metadata = createPublicPageMetadata({
+    title: "Privacy and Terms",
+    description: "Read the privacy information and terms governing use of the CNERSH platform.",
+    path: "/pages/privacy-terms",
+});
+
 import Image from "next/image";
 import Link from "next/link";
 import {

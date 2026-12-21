@@ -117,7 +117,9 @@ export default function FeedLeftSidebar({
     );
   }
 
-  const links = isAdmin ? [...navItems, ...adminNavItems] : navItems;
+  const links = userRole === "secretariat"
+    ? [...navItems.filter((item) => item.href !== "/protocols"), ...adminNavItems]
+    : isAdmin ? [...navItems, ...adminNavItems] : navItems;
 
   return (
       <Card

@@ -220,11 +220,11 @@ test("getProjectEvaluationReports allows the current reviewer", async () => {
   );
 });
 
-test("getProjectEvaluationReports lets the superadmin read everything", async () => {
+test("getProjectEvaluationReports lets the secretariat read everything", async () => {
   login("super-1");
-  mockDb.user.findUnique.mockResolvedValue({ role: "superadmin" });
+  mockDb.user.findUnique.mockResolvedValue({ role: "secretariat" });
   mockDb.project.findUnique.mockResolvedValue({ id: "project-1" });
-  // Superadmin skips the P16 check; only the "excluded" lookup runs.
+  // secretariat skips the P16 check; only the "excluded" lookup runs.
   mockDb.reviewAssignment.findFirst.mockResolvedValue(null);
   mockDb.evaluationReport.findMany.mockResolvedValue([]);
 
@@ -240,6 +240,6 @@ test("getProjectEvaluationReports forbids a non-reviewer admin", async () => {
   mockDb.reviewAssignment.findFirst.mockResolvedValue(null);
 
   await expect(getProjectEvaluationReports("project-1")).rejects.toThrow(
-      /reviewer|superadmin/i
+      /reviewer|secretariat/i
   );
 });

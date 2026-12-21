@@ -75,7 +75,7 @@ export default function CommunityClient({
     const router = useRouter();
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLTextAreaElement>(null);
-    const isSuperAdmin = currentUserRole === "superadmin";
+    const issecretariat = currentUserRole === "secretariat";
 
     const [topics, setTopics] = React.useState(initialTopics);
     const [selectedTopic, setSelectedTopic] = React.useState<TopicDetail | null>(null);
@@ -769,7 +769,7 @@ export default function CommunityClient({
                         selectedTopic={selectedTopic}
                         currentUserId={currentUserId}
                         isAdmin={isAdmin}
-                        isSuperAdmin={isSuperAdmin}
+                        issecretariat={issecretariat}
                         users={users}
                         messageText={messageText}
                         setMessageText={setMessageText}

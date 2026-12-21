@@ -48,6 +48,19 @@ describe('parseHtmlMetadata', () => {
         expect(result.image).toBe('https://cdn.example.com/img.png');
     });
 
+    it('rejects unsafe image and favicon URL schemes', () => {
+        const html = `<meta property="og:image" content="javascript:alert(1)" /><link rel="icon" href="data:image/svg+xml,test" />`;
+        const result = parseHtmlMetadata(html, baseUrl);
+        expect(result.image).toBe('');
+        expect(result.favicon).toBe('');
+    });
+
+    it('rejects metadata URLs containing credentials', () => {
+        const html = `<meta property="og:image" content="https://user:pass@example.com/private.png" />`;
+        const result = parseHtmlMetadata(html, baseUrl);
+        expect(result.image).toBe('');
+    });
+
     it('decodes HTML entities', () => {
         const html = `<meta property="og:title" content="Rock &amp; Roll" />`;
         const result = parseHtmlMetadata(html, baseUrl);

@@ -47,7 +47,7 @@ jest.mock("../project-detail-actions", () => ({
         isOwner: boolean;
         isAdmin: boolean;
         isCurrentReviewer: boolean;
-        isSuperAdmin: boolean;
+        issecretariat: boolean;
         projectTitle: string;
         projectObjectives: string | null;
         projectDescription: string;
@@ -59,7 +59,7 @@ jest.mock("../project-detail-actions", () => ({
                 isOwner: props.isOwner,
                 isAdmin: props.isAdmin,
                 isCurrentReviewer: props.isCurrentReviewer,
-                isSuperAdmin: props.isSuperAdmin,
+                issecretariat: props.issecretariat,
             })}
         </div>
     ),
@@ -379,7 +379,7 @@ describe("ProjectDetailPage", () => {
                 reviewAssignments: [],
             }) as never,
         );
-        mockedAuthIsRequired.mockResolvedValue(makeSession({ role: "superadmin" }) as never);
+        mockedAuthIsRequired.mockResolvedValue(makeSession({ role: "secretariat" }) as never);
         await renderPage();
         expect(screen.getByText("No reviewer yet")).toBeInTheDocument();
     });

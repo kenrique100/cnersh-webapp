@@ -28,7 +28,6 @@ import { OurPagesDropdown } from "./NavbarOurPagesDropdown";
 import { ResourcesMobileDropdown } from "./NavbarResourcesDropdown";
 import { EthicalClearanceMobileDropdown } from "./NavbarEthicalClearanceDropdown";
 import { SOPsDropdown } from "./NavbarSOPsDropdown";
-import { MobileDynamicPageDropdown } from "./NavbarDynamicPageDropdown";
 import UserAvatar from "@/components/user-avatar";
 
 const userMobileNavItems: NavItem[] = [
@@ -80,7 +79,10 @@ export default function NavbarMobileMenu({
                                              open,
                                              onOpenChange,
                                          }: NavbarMobileMenuProps) {
-    const mobileNavItems = isAdmin ? adminMobileNavItems : userMobileNavItems;
+    const isSecretariat = user?.role === "secretariat";
+    const mobileNavItems = isAdmin
+        ? adminMobileNavItems.filter((item) => !isSecretariat || item.href !== "/protocols")
+        : userMobileNavItems;
 
     return (
         <Sheet open={open} onOpenChange={onOpenChange}>
@@ -112,11 +114,11 @@ export default function NavbarMobileMenu({
                                     {isAdmin && (
                                         <span className={cn(
                                             "mt-1 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium w-fit",
-                                            user?.role === "superadmin"
+                                            user?.role === "secretariat"
                                                 ? "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200"
                                                 : "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300"
                                         )}>
-                                            {user?.role === "superadmin" ? "Super Admin" : "Admin"}
+                                            {user?.role === "secretariat" ? "Secretariat" : "Admin"}
                                         </span>
                                     )}
                                 </div>
@@ -154,14 +156,10 @@ export default function NavbarMobileMenu({
 
                             {/* Top-level info dropdowns */}
                             <div className="border-t border-gray-200 dark:border-gray-800 pt-2">
-                                <OurPagesDropdown pathname={pathname} onNavigate={() => onOpenChange(false)} />
+                                <OurPagesDropdown pathname={pathname} pages={pages} onNavigate={() => onOpenChange(false)} />
                                 <ResourcesMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <EthicalClearanceMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <SOPsDropdown onNavigate={() => onOpenChange(false)} />
-                                {/* Admin-created dynamic pages */}
-                                {pages.map((page) => (
-                                    <MobileDynamicPageDropdown key={page.id} page={page} onNavigate={() => onOpenChange(false)} />
-                                ))}
                             </div>
 
                             {/* Logout */}
@@ -198,10 +196,6 @@ export default function NavbarMobileMenu({
                                 <ResourcesMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <EthicalClearanceMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <SOPsDropdown onNavigate={() => onOpenChange(false)} />
-                                {/* Admin-created dynamic pages */}
-                                {pages.map((page) => (
-                                    <MobileDynamicPageDropdown key={page.id} page={page} onNavigate={() => onOpenChange(false)} />
-                                ))}
                             </div>
                         </>
                     )}

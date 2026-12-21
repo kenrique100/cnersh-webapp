@@ -51,7 +51,7 @@ interface ProjectDetailActionsProps {
     isOwner: boolean;
     isAdmin: boolean;
     isCurrentReviewer: boolean;
-    isSuperAdmin: boolean;
+    issecretariat: boolean;
     projectTitle: string;
     projectObjectives: string | null;
     projectDescription: string;
@@ -63,7 +63,7 @@ export default function ProjectDetailActions({
                                                  isOwner,
                                                  isAdmin,
                                                  isCurrentReviewer,
-                                                 isSuperAdmin,
+                                                 issecretariat,
                                                  projectTitle,
                                                  projectObjectives,
                                                  projectDescription,
@@ -89,7 +89,7 @@ export default function ProjectDetailActions({
     const [isUploadingVideo, setIsUploadingVideo] = React.useState(false);
     const videoInputRef = React.useRef<HTMLInputElement>(null);
 
-    const showAdminReview = isAdmin && !isOwner && (isCurrentReviewer || isSuperAdmin);
+    const showAdminReview = isAdmin && !isOwner && (isCurrentReviewer || issecretariat);
     const canEdit = isOwner && ["DRAFT", "RETURNED_INCOMPLETE"].includes(currentStatus);
     const canDelete = isOwner && ["DRAFT", "RETURNED_INCOMPLETE"].includes(currentStatus);
     const canResubmit = isOwner && ["RETURNED_INCOMPLETE", "RESUBMIT"].includes(currentStatus);

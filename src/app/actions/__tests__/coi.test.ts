@@ -307,7 +307,7 @@ describe("COI actions", () => {
       expect(mockDb.notification.createMany).not.toHaveBeenCalled();
     });
 
-    it("notifies superadmins when no replacement reviewer is available", async () => {
+    it("notifies secretariats when no replacement reviewer is available", async () => {
       login();
       const declaredAt = new Date();
 
@@ -333,7 +333,7 @@ describe("COI actions", () => {
 
       expect(mockDb.user.findMany).toHaveBeenCalledWith(
           expect.objectContaining({
-            where: expect.objectContaining({ role: "superadmin" }),
+            where: expect.objectContaining({ role: "secretariat" }),
           })
       );
       expect(mockDb.notification.createMany).toHaveBeenCalledWith(

@@ -287,7 +287,7 @@ export default function CommentThread({
                 const isCommentAuthor = comment.user.id === currentUser.id;
                 const isPostAuthor = comment.user.id === postAuthorId;
                 const isCommentAdmin =
-                    comment.user.role === "admin" || comment.user.role === "superadmin";
+                    comment.user.role === "admin" || comment.user.role === "secretariat";
                 const commentLikes = (comment.commentLikes || []).filter((l) => !l.isDislike);
                 const userCommentReaction = (comment.commentLikes || []).find(
                     (l) => l.userId === currentUser.id && !l.isDislike,
@@ -521,7 +521,7 @@ export default function CommentThread({
                                             const isReplyAuthor = reply.user.id === currentUser.id;
                                             const isReplyPostAuthor = reply.user.id === postAuthorId;
                                             const isReplyAdmin =
-                                                reply.user.role === "admin" || reply.user.role === "superadmin";
+                                                reply.user.role === "admin" || reply.user.role === "secretariat";
                                             const rLikes = (reply.commentLikes || []).filter((l) => !l.isDislike);
                                             const rUserReaction = (reply.commentLikes || []).find(
                                                 (l) => l.userId === currentUser.id && !l.isDislike,

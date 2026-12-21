@@ -1,3 +1,11 @@
+import { createPublicPageMetadata } from "@/lib/page-metadata";
+
+export const metadata = createPublicPageMetadata({
+    title: "Public Information",
+    description: "Official information, resources and public pages from the Cameroon National Ethics Committee for Research in Health.",
+    path: "/pages",
+});
+
 // Route: /pages. This is an App Router URL segment, not the Next.js Pages Router.
 // The `pages/` directory here is intentional and acts as a /pages/* route group.
 import Link from "next/link";

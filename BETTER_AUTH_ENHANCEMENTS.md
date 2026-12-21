@@ -38,10 +38,10 @@ sequenceDiagram
 
 - Users manage their own profile and resources.
 - Administrators manage ordinary users and operational workflows.
-- Administrators cannot manage administrators or superadministrators.
+- Administrators cannot manage administrators or secretariatistrators.
 - Administrators cannot assign elevated roles.
-- Superadministrators may manage lower-role accounts.
-- No actor may manage a peer superadministrator.
+- secretariatistrators may manage lower-role accounts.
+- No actor may manage a peer secretariatistrator.
 
 ## Environment
 

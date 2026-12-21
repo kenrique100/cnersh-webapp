@@ -60,7 +60,7 @@ jest.mock("@/components/link-preview", () => ({
 
 jest.mock("../utils", () => ({
     getDisplayName: (user: { name?: string | null; role?: string }) => {
-        if (user?.role === "admin" || user?.role === "superadmin") return "CNERSH Admin";
+        if (user?.role === "admin" || user?.role === "secretariat") return "CNERSH Admin";
         return user?.name ?? "Anonymous";
     },
     formatTime: jest.fn(() => "12:00"),

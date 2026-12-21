@@ -5,7 +5,7 @@ jest.mock('@/lib/auth-utils', () => ({
 }));
 
 jest.mock('@/lib/permissions', () => ({
-    isAdminRole: (role: unknown) => role === 'admin' || role === 'superadmin',
+    isAdminRole: (role: unknown) => role === 'admin' || role === 'secretariat',
 }));
 
 jest.mock('@/lib/db', () => ({

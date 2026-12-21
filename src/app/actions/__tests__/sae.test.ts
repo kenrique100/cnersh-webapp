@@ -134,7 +134,7 @@ test("SAE report and audit records are committed atomically", async () => {
   );
 });
 
-test("late critical SAE gets compliance audit and urgent notification to superadmins", async () => {
+test("late critical SAE gets compliance audit and urgent notification to secretariats", async () => {
   login();
   const reportedAt = new Date();
   mockDb.project.findUnique
@@ -179,7 +179,7 @@ test("notification failure does not roll back a committed report", async () => {
   consoleError.mockRestore();
 });
 
-test("getProjectSAEReports forbids non-owner non-reviewer non-superadmin", async () => {
+test("getProjectSAEReports forbids non-owner non-reviewer non-secretariat", async () => {
   login("other", "user");
   mockDb.project.findUnique.mockResolvedValue({ userId: "owner-1" });
   getReviewerMock.mockResolvedValue(null);
@@ -221,8 +221,8 @@ test("getAllSAEReports scopes a regular admin to their own protocols", async () 
   );
 });
 
-test("getAllSAEReports lets the superadmin see all reports", async () => {
-  login("super-1", "superadmin");
+test("getAllSAEReports lets the secretariat see all reports", async () => {
+  login("super-1", "secretariat");
   mockDb.sAEReport.findMany.mockResolvedValue([]);
 
   await getAllSAEReports();

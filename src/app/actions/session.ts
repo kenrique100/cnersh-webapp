@@ -45,7 +45,7 @@ async function requireAdmin() {
         where: { id: session.user.id },
         select: { role: true },
     });
-    if (user?.role !== "admin" && user?.role !== "superadmin") {
+    if (user?.role !== "admin" && user?.role !== "secretariat") {
         throw new Error("Forbidden: Only admins can manage committee sessions");
     }
     return session;

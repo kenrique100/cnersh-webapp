@@ -44,7 +44,10 @@ function extractTitle(html: string): string {
 function resolveUrl(raw: string, base: string): string {
     if (!raw) return "";
     try {
-        return new URL(raw, base).href;
+        const resolved = new URL(raw, base);
+        if (resolved.protocol !== "http:" && resolved.protocol !== "https:") return "";
+        if (resolved.username || resolved.password) return "";
+        return resolved.href;
     } catch {
         return "";
     }

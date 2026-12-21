@@ -136,26 +136,27 @@ async function main() {
     try {
         console.log("Seeding database...\n");
 
-        const required = [
-            "SUPER_ADMIN_EMAIL",
-            "SUPER_ADMIN_PASSWORD",
-            "ADMIN_EMAIL",
-            "ADMIN_PASSWORD",
-        ];
+        const secretariatEmail = process.env.SECRETARIAT_EMAIL;
+        const secretariatPassword = process.env.SECRETARIAT_PASSWORD;
+        const secretariatName = process.env.SECRETARIAT_NAME || "Secretariat";
 
+        const required = ["ADMIN_EMAIL", "ADMIN_PASSWORD"];
         for (const key of required) {
             if (!process.env[key]) {
-                console.error(`Missing ${key} in .env`);
+                console.error("Missing " + key + " in .env");
                 process.exit(1);
             }
         }
+        if (!secretariatEmail || !secretariatPassword) {
+            console.error("Missing SECRETARIAT_EMAIL and/or SECRETARIAT_PASSWORD in .env");
+            process.exit(1);
+        }
 
         await upsertUser(prisma, {
-            email: process.env.SUPER_ADMIN_EMAIL!,
-            password: process.env.SUPER_ADMIN_PASSWORD!,
+            email: secretariatEmail,
+            password: secretariatPassword,
             name:
-                process.env.SUPER_ADMIN_NAME ||
-                "Secretariat",
+                secretariatName,
             role: "secretariat",
         });
 

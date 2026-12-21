@@ -24,7 +24,7 @@ The Jest configuration enforces 50 percent global branch, function, line, and st
 
 ## Test conventions
 
-- Mock authentication explicitly for anonymous, user, administrator, and superadministrator cases.
+- Mock authentication explicitly for anonymous, user, administrator, and secretariatistrator cases.
 - Test server actions directly; page redirects do not prove authorization.
 - Mock Prisma transactions by executing callbacks against a transaction-shaped test client.
 - Test both success and rejected source-state transitions.

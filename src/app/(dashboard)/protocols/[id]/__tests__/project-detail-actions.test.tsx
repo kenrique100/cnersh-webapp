@@ -96,7 +96,7 @@ const defaultProps = {
     isOwner: true,
     isAdmin: false,
     isCurrentReviewer: false,
-    isSuperAdmin: false,
+    issecretariat: false,
     projectTitle: "Malaria Vaccine Trial",
     projectObjectives: "Reduce malaria incidence by 40%.",
     projectDescription: "A study into malaria vaccine efficacy in children.",
@@ -158,14 +158,14 @@ describe("ProjectDetailActions", () => {
         ).toBeInTheDocument();
     });
 
-    it("renders Review Actions for a superadmin who is not the owner", () => {
+    it("renders Review Actions for a secretariat who is not the owner", () => {
         render(
             <ProjectDetailActions
                 {...defaultProps}
                 isOwner={false}
                 isAdmin={true}
                 isCurrentReviewer={false}
-                isSuperAdmin={true}
+                issecretariat={true}
             />,
         );
         expect(screen.getByText("Review Actions")).toBeInTheDocument();
@@ -178,7 +178,7 @@ describe("ProjectDetailActions", () => {
                 isOwner={false}
                 isAdmin={true}
                 isCurrentReviewer={false}
-                isSuperAdmin={false}
+                issecretariat={false}
             />,
         );
         expect(screen.queryByText("Review Actions")).not.toBeInTheDocument();

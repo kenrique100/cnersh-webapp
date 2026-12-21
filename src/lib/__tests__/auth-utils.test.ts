@@ -127,7 +127,7 @@ describe('verifiedAuthSession', () => {
         await expect(verifiedAuthSession()).rejects.toThrow(EMAIL_NOT_VERIFIED);
     });
 
-    it('throws EMAIL_NOT_VERIFIED even for admin/superadmin when unverified', async () => {
+    it('throws EMAIL_NOT_VERIFIED even for admin/secretariat when unverified', async () => {
         // Verification is orthogonal to role: role must not bypass verification.
         mockGetSession.mockResolvedValueOnce({
             session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) },
@@ -137,7 +137,7 @@ describe('verifiedAuthSession', () => {
 
         mockGetSession.mockResolvedValueOnce({
             session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) },
-            user: { id: 'super-1', role: 'superadmin', emailVerified: false },
+            user: { id: 'super-1', role: 'secretariat', emailVerified: false },
         });
         await expect(verifiedAuthSession()).rejects.toThrow(EMAIL_NOT_VERIFIED);
     });
@@ -174,8 +174,8 @@ describe('getDashboardPath', () => {
         expect(getDashboardPath('admin')).toBe('/admin');
     });
 
-    it('returns /admin for superadmin role', () => {
-        expect(getDashboardPath('superadmin')).toBe('/admin');
+    it('returns /admin for secretariat role', () => {
+        expect(getDashboardPath('secretariat')).toBe('/admin');
     });
 
     it('returns /dashboard for user role', () => {
@@ -356,8 +356,8 @@ describe('authIsNotRequired', () => {
         expect(mockRedirect).toHaveBeenCalledWith('/admin');
     });
 
-    it('redirects to /admin when role is superadmin', async () => {
-        mockGetSession.mockResolvedValueOnce({ session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'super-1', role: 'superadmin', emailVerified: true } });
+    it('redirects to /admin when role is secretariat', async () => {
+        mockGetSession.mockResolvedValueOnce({ session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'super-1', role: 'secretariat', emailVerified: true } });
 
         await expect(authIsNotRequired()).rejects.toThrow('NEXT_REDIRECT:/admin');
         expect(mockRedirect).toHaveBeenCalledWith('/admin');

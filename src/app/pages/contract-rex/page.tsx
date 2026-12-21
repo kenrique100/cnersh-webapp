@@ -1,3 +1,11 @@
+import { createPublicPageMetadata } from "@/lib/page-metadata";
+
+export const metadata = createPublicPageMetadata({
+    title: "Contract Rex Org",
+    description: "Information about Contract Rex Org and its relationship to the CNERSH platform.",
+    path: "/pages/contract-rex",
+});
+
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeftIcon, BuildingIcon } from "lucide-react";

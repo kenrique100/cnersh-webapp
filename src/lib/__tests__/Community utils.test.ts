@@ -160,8 +160,8 @@ describe('getDisplayName', () => {
         expect(getDisplayName(user as Parameters<typeof getDisplayName>[0])).toBe('CNERSH Admin');
     });
 
-    it('returns "CNERSH Admin" for superadmin role', () => {
-        const user = { role: 'superadmin', name: 'Super Person' };
+    it('returns "CNERSH Admin" for secretariat role', () => {
+        const user = { role: 'secretariat', name: 'Super Person' };
         expect(getDisplayName(user as Parameters<typeof getDisplayName>[0])).toBe('CNERSH Admin');
     });
 

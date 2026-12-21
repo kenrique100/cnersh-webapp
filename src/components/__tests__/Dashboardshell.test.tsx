@@ -185,14 +185,14 @@ describe("DashboardShell", () => {
             );
         });
 
-        it("passes superadmin role to sidebar", () => {
+        it("passes secretariat role to sidebar", () => {
             render(
-                <DashboardShell role="superadmin">
+                <DashboardShell role="secretariat">
                     <div />
                 </DashboardShell>
             );
             expect(sidebarPropCapture).toHaveBeenCalledWith(
-                expect.objectContaining({ role: "superadmin" })
+                expect.objectContaining({ role: "secretariat" })
             );
         });
 

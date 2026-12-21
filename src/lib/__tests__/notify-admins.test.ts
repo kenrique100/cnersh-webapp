@@ -62,7 +62,7 @@ describe('notifyAdmins', () => {
 
         expect(mockedDb.user.findMany).toHaveBeenCalledWith({
             where: {
-                role: { in: ['admin', 'superadmin'] },
+                role: { in: ['admin', 'secretariat'] },
                 banned: { not: true },
             },
             select: { id: true, email: true, name: true },

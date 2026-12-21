@@ -49,7 +49,7 @@ jest.mock("@/lib/login-otp-cookie", () => ({
 
 jest.mock("@/lib/permissions", () => ({
     ac: { __ac: true },
-    roles: { user: {}, admin: {}, superadmin: {} },
+    roles: { user: {}, admin: {}, secretariat: {} },
 }));
 
 jest.mock("@/lib/auth-redis-storage", () => ({
@@ -163,9 +163,9 @@ describe("auth config", () => {
             expect(mockAdmin).toHaveBeenCalledWith(
                 expect.objectContaining({
                     ac: { __ac: true },
-                    roles: { user: {}, admin: {}, superadmin: {} },
+                    roles: { user: {}, admin: {}, secretariat: {} },
                     defaultRole: "user",
-                    adminRoles: ["admin", "superadmin"],
+                    adminRoles: ["admin", "secretariat"],
                 }),
             );
         });

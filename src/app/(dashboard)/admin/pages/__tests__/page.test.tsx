@@ -61,8 +61,8 @@ describe("AdminPagesPage", () => {
         expect(screen.getByText("Mock AdminPagesClient")).toBeInTheDocument();
     });
 
-    it("renders for superadmin", async () => {
-        (db.user.findUnique as jest.Mock).mockResolvedValue({ role: "superadmin" });
+    it("renders for secretariat", async () => {
+        (db.user.findUnique as jest.Mock).mockResolvedValue({ role: "secretariat" });
         const mockPages: never[] = [];
         (db.page.findMany as jest.Mock).mockResolvedValue(mockPages);
         const page = await AdminPagesPage();

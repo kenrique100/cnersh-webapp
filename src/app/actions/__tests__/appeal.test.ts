@@ -153,7 +153,7 @@ test("new appeal notifies the current reviewer when one exists", async () => {
   expect(mockDb.notification.createMany).toHaveBeenCalled();
 });
 
-test("new appeal with no reviewer still notifies superadmins", async () => {
+test("new appeal with no reviewer still notifies secretariats", async () => {
   login();
   const appeal = {
     id: "appeal-1",
@@ -231,7 +231,7 @@ test("expired and future rejection dates are rejected", async () => {
 
 test("president resolves only pending appeals on UNDER_APPEAL protocols", async () => {
   login("president");
-  mockDb.user.findUnique.mockResolvedValue({ role: "superadmin" });
+  mockDb.user.findUnique.mockResolvedValue({ role: "secretariat" });
   mockDb.appeal.findUnique.mockResolvedValue({
     status: "PENDING",
     project: {
@@ -271,7 +271,7 @@ test("president resolves only pending appeals on UNDER_APPEAL protocols", async 
 
 test("same appeal resolution retry is idempotent", async () => {
   login("president");
-  mockDb.user.findUnique.mockResolvedValue({ role: "superadmin" });
+  mockDb.user.findUnique.mockResolvedValue({ role: "secretariat" });
   mockDb.appeal.findUnique.mockResolvedValue({
     status: "UPHELD",
     project: { deleted: false, status: "APPROVED" },
@@ -302,7 +302,7 @@ test("getProjectAppeal forbids a non-owner non-reviewer admin", async () => {
   reviewerMock.mockResolvedValue({ reviewerId: "someone-else" });
 
   await expect(getProjectAppeal("project-1")).rejects.toThrow(
-      /reviewer|superadmin/i
+      /reviewer|secretariat/i
   );
 });
 
@@ -316,9 +316,9 @@ test("getProjectAppeal allows the current reviewer", async () => {
   await expect(getProjectAppeal("project-1")).resolves.toEqual({ id: "appeal-1" });
 });
 
-test("getPendingAppeals is superadmin-only and returns pending UNDER_APPEAL items", async () => {
+test("getPendingAppeals is secretariat-only and returns pending UNDER_APPEAL items", async () => {
   login("super-1");
-  mockDb.user.findUnique.mockResolvedValue({ role: "superadmin" });
+  mockDb.user.findUnique.mockResolvedValue({ role: "secretariat" });
   mockDb.appeal.findMany.mockResolvedValue([]);
 
   await getPendingAppeals();

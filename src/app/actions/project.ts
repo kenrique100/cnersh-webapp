@@ -487,12 +487,12 @@ export async function getProjectById(projectId: string) {
     });
 
     const isOwner = project.userId === session.user.id;
-    const issecretariat = user?.role === "secretariat";
+    const isSecretariat = user?.role === "secretariat";
     const isRegularAdmin = user?.role === "admin";
     const callerAssignment = project.reviewAssignments.find(
         (a) => a.reviewerId === session.user.id
     );
-    if (callerAssignment?.status === "EXCLUDED" && !issecretariat) {
+    if (callerAssignment?.status === "EXCLUDED" && !isSecretariat) {
         throw new Error("Forbidden: Excluded reviewers cannot access this protocol");
     }
     const isAssignedReviewer = project.reviewAssignments.some(
@@ -508,7 +508,7 @@ export async function getProjectById(projectId: string) {
     // secretariats retain oversight access; applicants retain owner access.
     if (
         !isOwner &&
-        !issecretariat &&
+        !isSecretariat &&
         !isAssignedReviewer &&
         !isPendingCOIReviewer
     ) {
@@ -516,7 +516,7 @@ export async function getProjectById(projectId: string) {
     }
 
     // The assigned reviewer must declare COI before seeing protocol content.
-    if (isPendingCOIReviewer && !issecretariat) {
+    if (isPendingCOIReviewer && !isSecretariat) {
         return {
             ...project,
             description: "",
@@ -533,7 +533,7 @@ export async function getProjectById(projectId: string) {
         };
     }
 
-    if (isOwner && !issecretariat && !isRegularAdmin) {
+    if (isOwner && !isSecretariat && !isRegularAdmin) {
         return {
             ...project,
             reviewAssignments: project.reviewAssignments.map((a) => ({
@@ -575,7 +575,7 @@ export async function getProtocolsAssignedToMe() {
         where: { id: session.user.id },
         select: { role: true },
     });
-    if (me?.role !== "admin" && me?.role !== "secretariat") return [];
+    if (me?.role !== "admin") return [];
 
     try {
         return await db.project.findMany({
@@ -681,8 +681,8 @@ export async function updateProjectStatus(
         where: { id: session.user.id },
         select: { role: true },
     });
-    const issecretariat = user?.role === "secretariat";
-    if (user?.role !== "admin" && !issecretariat) throw new Error("Forbidden");
+    const isSecretariat = user?.role === "secretariat";
+    if (user?.role !== "admin" && !isSecretariat) throw new Error("Forbidden");
 
     const currentProject = await db.project.findUnique({
         where: { id: validProjectId, deleted: false },
@@ -692,7 +692,7 @@ export async function updateProjectStatus(
     if (currentProject.status === validStatus) return currentProject;
 
     // P16 — reviewer (or secretariat) only.
-    if (!issecretariat) {
+    if (!isSecretariat) {
         const active = await db.reviewAssignment.findFirst({
             where: {
                 projectId: validProjectId,

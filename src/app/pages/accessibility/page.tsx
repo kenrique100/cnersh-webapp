@@ -1,3 +1,11 @@
+import { createPublicPageMetadata } from "@/lib/page-metadata";
+
+export const metadata = createPublicPageMetadata({
+    title: "Accessibility",
+    description: "Accessibility information and inclusive access commitments for the CNERSH platform.",
+    path: "/pages/accessibility",
+});
+
 import Image from "next/image";
 import Link from "next/link";
 import {

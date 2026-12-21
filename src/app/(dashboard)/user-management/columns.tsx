@@ -82,7 +82,7 @@ export const columns: ColumnDef<UserProps>[] = [
             const roleColors: Record<string, string> = {
                 admin: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300",
                 user: "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300",
-                superadmin: "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300",
+                secretariat: "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300",
             };
             return (
                 <Badge className={`${roleColors[role] || ""} capitalize text-xs sm:text-sm px-1.5 sm:px-2.5`}>

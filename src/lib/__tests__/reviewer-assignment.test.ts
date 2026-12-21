@@ -51,10 +51,10 @@ beforeEach(() => {
 // ---------------------------------------------------------------------------
 
 describe("getEligibleReviewers", () => {
-    it("returns only role=admin users (superadmins excluded by the role filter)", async () => {
+    it("returns only role=admin users (secretariats excluded by the role filter)", async () => {
         mockDb.user.findMany.mockResolvedValue([
             { id: "a1", name: "Alice", email: "a1@x", role: "admin" },
-            { id: "s1", name: "Super", email: "s1@x", role: "superadmin" },
+            { id: "s1", name: "Super", email: "s1@x", role: "secretariat" },
             { id: "u1", name: "User", email: "u1@x", role: "user" },
         ]);
 
@@ -111,7 +111,7 @@ describe("getEligibleReviewers", () => {
         // Simulate a DB filter that did not restrict role correctly.
         mockDb.user.findMany.mockResolvedValue([
             { id: "a1", name: "A", email: "a@x", role: "admin" },
-            { id: "s1", name: "S", email: "s@x", role: "superadmin" },
+            { id: "s1", name: "S", email: "s@x", role: "secretariat" },
             { id: "u1", name: "U", email: "u@x", role: "user" },
             { id: "n1", name: "N", email: "n@x", role: null },
         ]);

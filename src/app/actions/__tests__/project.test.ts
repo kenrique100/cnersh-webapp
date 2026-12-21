@@ -173,7 +173,7 @@ const mockDb = db as unknown as MockDb;
 
 function login(
     id = "owner-1",
-    role: "user" | "admin" | "superadmin" = "user"
+    role: "user" | "admin" | "secretariat" = "user"
 ) {
   authMock.mockResolvedValue({
     user: { id, name: "User", role },
@@ -267,7 +267,7 @@ test("submission validates required fields before writing", async () => {
   expect(mockDb.$transaction).not.toHaveBeenCalled();
 });
 
-test.each(["admin", "superadmin"] as const)(
+test.each(["admin", "secretariat"] as const)(
   "%s accounts cannot create or submit protocols",
   async (role) => {
     login(`${role}-owner`, role);
@@ -363,7 +363,7 @@ test("updateProjectStatus forbids a non-reviewer admin (P16)", async () => {
   mockDb.reviewAssignment.findFirst.mockResolvedValue(null);
 
   await expect(updateProjectStatus("project-1", "APPROVED")).rejects.toThrow(
-      /reviewer|superadmin/i
+      /reviewer|secretariat/i
   );
 });
 
@@ -405,15 +405,15 @@ test("updateProjectStatus allows the current reviewer", async () => {
   );
 });
 
-test("updateProjectStatus lets the superadmin bypass the reviewer check", async () => {
-  login("super-1", "superadmin");
+test("updateProjectStatus lets the secretariat bypass the reviewer check", async () => {
+  login("super-1", "secretariat");
   const current = project({ status: "REVIEW_COMPLETE" });
   const updated = project({ status: "APPROVED" });
 
   mockDb.project.findUnique.mockResolvedValue(current);
   mockDb.project.findUniqueOrThrow.mockResolvedValue(updated);
   mockDb.user.findUnique
-      .mockResolvedValueOnce({ role: "superadmin" })
+      .mockResolvedValueOnce({ role: "secretariat" })
       .mockResolvedValueOnce({ email: "owner@test.com", name: "Owner" });
 
   await expect(updateProjectStatus("project-1", "APPROVED")).resolves.toBe(
@@ -532,8 +532,8 @@ test("regular admin protocol queue is limited to protocols assigned to that admi
   );
 });
 
-test("superadmin protocol queue includes all protocols", async () => {
-  login("super-1", "superadmin");
+test("secretariat protocol queue includes all protocols", async () => {
+  login("super-1", "secretariat");
   await getAllProjects();
 
   expect(mockDb.project.findMany).toHaveBeenCalledWith(
@@ -601,11 +601,11 @@ test("resubmitProtocol reactivates the sticky reviewer without a fresh COI", asy
 // ── manual assignment ─────────────────────────────────────────────────
 
 test("manual assignment rejects the protocol owner and previously assigned reviewers", async () => {
-  login("president", "superadmin");
+  login("president", "secretariat");
 
   // Case 1: target is the protocol owner
   mockDb.user.findUnique
-      .mockResolvedValueOnce({ role: "superadmin" })
+      .mockResolvedValueOnce({ role: "secretariat" })
       .mockResolvedValueOnce({
         id: "owner-1",
         name: "Owner",
@@ -622,7 +622,7 @@ test("manual assignment rejects the protocol owner and previously assigned revie
 
   // Case 2: target was previously excluded
   mockDb.user.findUnique
-      .mockResolvedValueOnce({ role: "superadmin" })
+      .mockResolvedValueOnce({ role: "secretariat" })
       .mockResolvedValueOnce({
         id: "admin-2",
         name: "Reviewer",
@@ -642,15 +642,15 @@ test("manual assignment rejects the protocol owner and previously assigned revie
   );
 });
 
-test("manual assignment cannot target a superadmin account", async () => {
-  login("president", "superadmin");
+test("manual assignment cannot target a secretariat account", async () => {
+  login("president", "secretariat");
   mockDb.user.findUnique
-      .mockResolvedValueOnce({ role: "superadmin" })
+      .mockResolvedValueOnce({ role: "secretariat" })
       .mockResolvedValueOnce({
         id: "super-2",
-        name: "Another superadmin",
+        name: "Another secretariat",
         email: "super2@test.com",
-        role: "superadmin",
+        role: "secretariat",
         banned: false,
       });
   mockDb.project.findUnique.mockResolvedValue(project());
@@ -663,7 +663,7 @@ test("manual assignment cannot target a superadmin account", async () => {
 // ── reassignProjectReviewer ───────────────────────────────────────────
 
 test("reassignment hands the excluded list to the reviewer-selection service", async () => {
-  login("president", "superadmin");
+  login("president", "secretariat");
   mockDb.project.findUnique.mockResolvedValue(
       project({
         status: "UNDER_REVIEW",
