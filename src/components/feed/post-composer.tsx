@@ -27,6 +27,7 @@ import { CTA_LINK_TYPES, DEFAULT_LINK_TYPE } from "@/components/cta-link-button"
 import { createPost, searchUsers, getAllUsers } from "@/app/actions/feed";
 import { getInitials } from "@/components/post-card";
 import { cn } from "@/lib/utils";
+import LinkPreviewCard from "@/components/link-preview-card";
 
 /* Lazy: not needed on first paint of the feed. */
 const VideoUploadInput = dynamic(() => import("./video-upload-input"), {
@@ -93,6 +94,19 @@ interface PostComposerProps {
 }
 
 const MENTION_SEARCH_DEBOUNCE_MS = 200;
+
+function extractFirstHttpUrl(text: string): string {
+    const match = text.match(/https?:\/\/\S+/i);
+    if (!match) return "";
+    const candidate = match[0].replace(/[),.!?;:]+$/g, "");
+    try {
+        const url = new URL(candidate);
+        if ((url.protocol !== "http:" && url.protocol !== "https:") || url.username || url.password) return "";
+        return url.toString();
+    } catch {
+        return "";
+    }
+}
 
 export default function PostComposer({ currentUser, onPostCreated }: PostComposerProps) {
     const router = useRouter();
@@ -238,8 +252,20 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
                                     setContent(e.target.value);
                                     handleMentionSearch(e.target.value);
                                 }}
+                                onPaste={(event) => {
+                                    const detectedUrl = extractFirstHttpUrl(
+                                        event.clipboardData.getData("text/plain"),
+                                    );
+                                    if (detectedUrl) {
+                                        setLinkUrl(detectedUrl);
+                                        setShowLinkInput(true);
+                                    }
+                                }}
                                 className="min-h-[56px] sm:min-h-[72px] resize-none border-gray-200 dark:border-gray-700 rounded-xl bg-gray-50 dark:bg-gray-900 focus:bg-white dark:focus:bg-gray-950 transition-colors text-sm sm:text-base"
                             />
+                            {linkUrl.trim() && (
+                                <LinkPreviewCard url={linkUrl} linkType={linkType} />
+                            )}
                             {showMentionDropdown && mentionResults.length > 0 && (
                                 <div className="absolute z-50 left-0 right-0 mt-1 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg max-h-48 overflow-y-auto">
                                     {mentionResults.map((user) => (

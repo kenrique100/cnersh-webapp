@@ -88,10 +88,16 @@ jest.mock("@/components/ui/textarea", () => ({
     Textarea: ({
                    value,
                    onChange,
+                   onPaste,
                    placeholder,
                }: React.TextareaHTMLAttributes<HTMLTextAreaElement>) => (
-        <textarea value={value} onChange={onChange} placeholder={placeholder} />
+        <textarea value={value} onChange={onChange} onPaste={onPaste} placeholder={placeholder} />
     ),
+}));
+
+jest.mock("@/components/link-preview-card", () => ({
+    __esModule: true,
+    default: ({ url }: { url: string }) => <div data-testid="link-preview">{url}</div>,
 }));
 
 jest.mock("@/components/ui/avatar", () => ({
@@ -195,6 +201,24 @@ beforeEach(() => {
 });
 
 describe("PostComposer", () => {
+    describe("URL paste detection", () => {
+        it("detects a pasted URL and displays its preview", async () => {
+            const { user } = setup();
+            const textarea = screen.getByPlaceholderText(/share an update/i);
+            await user.paste(textarea, "Read this: https://example.com/research/article.");
+            expect(screen.getByPlaceholderText(/paste a link url/i)).toHaveValue("https://example.com/research/article");
+            expect(screen.getByTestId("link-preview")).toHaveTextContent("https://example.com/research/article");
+        });
+
+        it("ignores unsafe pasted URL schemes", async () => {
+            const { user } = setup();
+            const textarea = screen.getByPlaceholderText(/share an update/i);
+            await user.paste(textarea, "javascript:alert(1)");
+            expect(screen.queryByPlaceholderText(/paste a link url/i)).not.toBeInTheDocument();
+            expect(screen.queryByTestId("link-preview")).not.toBeInTheDocument();
+        });
+    });
+
     describe("rendering", () => {
         it("renders the textarea with its placeholder", () => {
             setup();
