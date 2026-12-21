@@ -108,13 +108,10 @@ export default function RecentHealthNews() {
   return (
       <Card
           ref={topRef as React.Ref<HTMLDivElement>}
-          className="overflow-hidden rounded-2xl border border-gray-200 bg-white p-4 text-gray-900 shadow-sm dark:border-gray-800 dark:bg-gray-950 dark:text-gray-100"
+          className="overflow-hidden rounded-2xl border border-gray-200 bg-white px-4 pt-4 pb-0 text-gray-900 shadow-sm dark:border-gray-800 dark:bg-gray-950 dark:text-gray-100"
       >
         <div className="mb-4 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-blue-500/15 text-blue-600 dark:text-blue-300">
-            <Newspaper className="size-4" />
-          </span>
             <h3 className="truncate text-base font-bold tracking-tight text-gray-900 dark:text-gray-100">
               Today’s CNERSH News
             </h3>
@@ -199,7 +196,7 @@ export default function RecentHealthNews() {
             </p>
         )}
 
-        <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="mt-3 flex items-center justify-between gap-2 pb-1">
         <span className="text-[10px] text-gray-500 dark:text-gray-500">
           Official updates from CNERSH
         </span>
