@@ -12,7 +12,7 @@ jest.mock("@/lib/db", () => ({
 
 import { verifiedAuthSession } from "@/lib/auth-utils";
 import { db } from "@/lib/db";
-import { createHealthNews, recordHealthNewsView, recordHealthNewsClick } from "@/app/actions/health-news";
+import { createHealthNews, updateHealthNews, setHealthNewsStatus, recordHealthNewsView, recordHealthNewsClick } from "@/app/actions/health-news";
 
 const mockVerifiedSession = verifiedAuthSession as jest.Mock;
 const mockDb = db as unknown as {
@@ -29,6 +29,13 @@ describe("health news server authorization and tracking", () => {
     mockVerifiedSession.mockResolvedValue({ user: { id: "user-1" } });
     mockDb.user.findUnique.mockResolvedValue({ role: "user" });
     await expect(createHealthNews({ title: "News", url: "https://example.org" })).rejects.toThrow("Forbidden");
+  });
+
+  it("rejects a normal user from editing or deleting news on the server", async () => {
+    mockVerifiedSession.mockResolvedValue({ user: { id: "user-1" } });
+    mockDb.user.findUnique.mockResolvedValue({ role: "user" });
+    await expect(updateHealthNews("news-1", { title: "Changed", url: "https://example.org" }, new Date().toISOString())).rejects.toThrow("Forbidden");
+    await expect(setHealthNewsStatus("news-1", "archive")).rejects.toThrow("Forbidden");
   });
 
   it("uses the unique-safe insert for repeated views from the same viewer", async () => {

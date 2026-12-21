@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { db } from "@/lib/db";
 
 export const runtime = "nodejs";
@@ -38,6 +39,10 @@ export async function GET(request: Request) {
     const deleted = await db.healthNews.deleteMany({
       where: { status: "ARCHIVED", archivedAt: { lte: purgeBefore } },
     });
+    if (archived.count || deleted.count) {
+      revalidateTag("health-news", "max");
+      revalidatePath("/feeds");
+    }
     const result = { ok: true, archived: archived.count, hardDeleted: deleted.count, durationMs: Date.now() - startedAt };
     console.info("[cron:health-news-expiry]", result);
     return NextResponse.json(result, { headers: { "Cache-Control": "private, no-store" } });
