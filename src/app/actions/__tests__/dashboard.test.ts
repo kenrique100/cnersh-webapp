@@ -6,7 +6,7 @@ jest.mock("@/lib/auth-utils", () => ({
 
 jest.mock("@/lib/permissions", () => ({
     isAdminRole: (role: unknown) =>
-        role === "admin" || role === "superadmin",
+        role === "admin" || role === "secretariat",
 }));
 
 jest.mock("@/lib/db", () => ({
@@ -79,7 +79,7 @@ function resetMockDb(): void {
 function mockSession(
     userId = "user-1",
     name = "Test User",
-    role: "user" | "admin" | "superadmin" = "user"
+    role: "user" | "admin" | "secretariat" = "user"
 ): void {
     mockedVerifiedAuthSession.mockResolvedValue({
         session: {
@@ -610,7 +610,7 @@ describe("getAdminDashboardData", () => {
         const result = await getAdminDashboardData();
 
         expect(result).toEqual({
-            isSuperAdmin: false,
+            issecretariat: false,
             stats: {
                 totalUsers: 10,
                 activeUsers: 8,
@@ -629,11 +629,11 @@ describe("getAdminDashboardData", () => {
         });
     });
 
-    it("returns superadmin dashboard data with isSuperAdmin set to true", async () => {
-        mockSession("superadmin-1", "Super Admin", "superadmin");
+    it("returns secretariat dashboard data with issecretariat set to true", async () => {
+        mockSession("secretariat-1", "Secretariat", "secretariat");
 
         mockedDb.user.findUnique.mockResolvedValue({
-            role: "superadmin",
+            role: "secretariat",
         });
 
         mockAdminDashboardQueries();
@@ -641,7 +641,7 @@ describe("getAdminDashboardData", () => {
         const result = await getAdminDashboardData();
 
         expect(result).not.toBeNull();
-        expect(result?.isSuperAdmin).toBe(true);
+        expect(result?.issecretariat).toBe(true);
 
         expect(mockedDb.user.count).toHaveBeenCalledWith({
             where: {},

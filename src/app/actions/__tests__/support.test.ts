@@ -216,7 +216,7 @@ describe("submitSupportMessage", () => {
     /* Super-admin lookup                                              */
     /* -------------------------------------------------------------- */
 
-    it("queries only active superadmins", async () => {
+    it("queries only active secretariats", async () => {
         mockSession();
         mockedDb.user.findMany.mockResolvedValue(SUPER_ADMINS);
 
@@ -224,7 +224,7 @@ describe("submitSupportMessage", () => {
 
         expect(mockedDb.user.findMany).toHaveBeenCalledWith(
             expect.objectContaining({
-                where: expect.objectContaining({ role: "superadmin" }),
+                where: expect.objectContaining({ role: "secretariat" }),
                 select: { id: true, email: true, name: true },
             })
         );
@@ -234,7 +234,7 @@ describe("submitSupportMessage", () => {
     /* Notifications                                                   */
     /* -------------------------------------------------------------- */
 
-    it("creates a SYSTEM notification for every super admin", async () => {
+    it("creates a SYSTEM notification for every Secretariat", async () => {
         mockSession("user-1", "Alice", "alice@test.com");
         mockedDb.user.findMany.mockResolvedValue(SUPER_ADMINS);
 
@@ -258,7 +258,7 @@ describe("submitSupportMessage", () => {
         );
     });
 
-    it("does not create notifications when no superadmins exist", async () => {
+    it("does not create notifications when no secretariats exist", async () => {
         mockSession();
         mockedDb.user.findMany.mockResolvedValue([]);
 
@@ -267,7 +267,7 @@ describe("submitSupportMessage", () => {
         expect(mockedDb.notification.createMany).not.toHaveBeenCalled();
     });
 
-    it("creates notifications for all super admins even when there are many", async () => {
+    it("creates notifications for all Secretariats even when there are many", async () => {
         mockSession("user-1", "Alice");
 
         const manyAdmins = Array.from({ length: 5 }, (_, i) => ({
@@ -333,7 +333,7 @@ describe("submitSupportMessage", () => {
     /* Emails                                                          */
     /* -------------------------------------------------------------- */
 
-    it("always emails the developer address, even with no superadmins", async () => {
+    it("always emails the developer address, even with no secretariats", async () => {
         mockSession("user-1", "Alice", "alice@test.com");
         mockedDb.user.findMany.mockResolvedValue([]);
 
@@ -345,14 +345,14 @@ describe("submitSupportMessage", () => {
         );
     });
 
-    it("sends an email to each super admin and the developer", async () => {
+    it("sends an email to each Secretariat and the developer", async () => {
         mockSession("user-1", "Alice", "alice@test.com");
         mockedDb.user.findMany.mockResolvedValue(SUPER_ADMINS);
 
         await submitSupportMessage(validInput);
         await new Promise((resolve) => setTimeout(resolve, 0));
 
-        // 1 developer + 2 superadmins.
+        // 1 developer + 2 secretariats.
         expect(mockedSendNotificationEmail).toHaveBeenCalledTimes(3);
 
         expect(mockedSendNotificationEmail).toHaveBeenCalledWith(
@@ -378,7 +378,7 @@ describe("submitSupportMessage", () => {
         );
     });
 
-    it("does not duplicate the developer email when a superadmin shares the address", async () => {
+    it("does not duplicate the developer email when a secretariat shares the address", async () => {
         mockSession("user-1", "Alice");
         mockedDb.user.findMany.mockResolvedValue([
             { id: "super-x", email: DEVELOPER_EMAIL, name: "Dev" },
@@ -524,7 +524,7 @@ describe("submitSupportMessage", () => {
         expect(result).toEqual({ success: true });
     });
 
-    it("still succeeds when the superadmin lookup throws", async () => {
+    it("still succeeds when the secretariat lookup throws", async () => {
         mockSession("user-1", "Alice");
         mockedDb.user.findMany.mockRejectedValue(new Error("DB down"));
 

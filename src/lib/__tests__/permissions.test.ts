@@ -9,17 +9,17 @@ jest.mock('better-auth/plugins/admin/access', () => ({
     adminAc: { statements: {} },
 }));
 
-import { ac, roles, userRole, adminRole, superadminRole } from '@/lib/permissions';
+import { ac, roles, userRole, adminRole, secretariatRole } from '@/lib/permissions';
 
 describe('permissions', () => {
     it('exports ac', () => {
         expect(ac).toBeDefined();
     });
 
-    it('exports roles with user, admin and superadmin keys', () => {
+    it('exports roles with user, admin and secretariat keys', () => {
         expect(roles).toHaveProperty('user');
         expect(roles).toHaveProperty('admin');
-        expect(roles).toHaveProperty('superadmin');
+        expect(roles).toHaveProperty('secretariat');
     });
 
     it('exports userRole', () => {
@@ -30,8 +30,8 @@ describe('permissions', () => {
         expect(adminRole).toBeDefined();
     });
 
-    it('exports superadminRole', () => {
-        expect(superadminRole).toBeDefined();
+    it('exports secretariatRole', () => {
+        expect(secretariatRole).toBeDefined();
     });
 
     it('roles.user equals userRole', () => {
@@ -42,7 +42,7 @@ describe('permissions', () => {
         expect(roles.admin).toBe(adminRole);
     });
 
-    it('roles.superadmin equals superadminRole', () => {
-        expect(roles.superadmin).toBe(superadminRole);
+    it('roles.secretariat equals secretariatRole', () => {
+        expect(roles.secretariat).toBe(secretariatRole);
     });
 });

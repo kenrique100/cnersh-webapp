@@ -4,15 +4,15 @@ jest.mock("@/lib/auth-utils", () => ({
 }));
 
 jest.mock("@/lib/permissions", () => {
-    const levels: Record<string, number> = { user: 0, admin: 1, superadmin: 2 };
+    const levels: Record<string, number> = { user: 0, admin: 1, secretariat: 2 };
     return {
         isRoleName: (role: unknown) => typeof role === "string" && role in levels,
         isAdminRole: (role: unknown) =>
-            role === "admin" || role === "superadmin",
+            role === "admin" || role === "secretariat",
         canManageRole: (actor: string, target: string) =>
             (levels[actor] ?? -1) > (levels[target] ?? 99),
         canAssignRole: (actor: string, target: string) =>
-            actor === "superadmin" || (actor === "admin" && target === "user"),
+            actor === "secretariat" || (actor === "admin" && target === "user"),
     };
 });
 
@@ -156,7 +156,7 @@ function mockSession(
     });
 }
 
-function mockAdmin(role: "admin" | "superadmin" = "admin"): void {
+function mockAdmin(role: "admin" | "secretariat" = "admin"): void {
     mockSession("admin-1", "Admin User", role);
     mockDb.user.findUnique.mockResolvedValue({ role });
 }
@@ -240,8 +240,8 @@ describe("getUserManagementData", () => {
         expect(data.users).toHaveLength(1);
     });
 
-    it("returns all roles for superadmin", async () => {
-        mockAdmin("superadmin");
+    it("returns all roles for secretariat", async () => {
+        mockAdmin("secretariat");
 
         mockDb.user.count.mockResolvedValue(50);
         mockDb.user.findMany.mockResolvedValue([
@@ -449,12 +449,12 @@ describe("banUserById", () => {
         expect(mockAutoReassign).not.toHaveBeenCalled();
     });
 
-    it("superadmin banning another admin triggers reassignment of their active protocols", async () => {
-        mockAdmin("superadmin");
+    it("secretariat banning another admin triggers reassignment of their active protocols", async () => {
+        mockAdmin("secretariat");
 
         mockDb.user.findUnique
-            .mockResolvedValueOnce({ role: "superadmin" }) // requireAdmin
-            .mockResolvedValueOnce({ role: "superadmin" }) // acting user
+            .mockResolvedValueOnce({ role: "secretariat" }) // requireAdmin
+            .mockResolvedValueOnce({ role: "secretariat" }) // acting user
             .mockResolvedValueOnce({ role: "admin" }); // target
 
         mockDb.user.update.mockResolvedValue({});
@@ -490,11 +490,11 @@ describe("banUserById", () => {
 
 describe("applyRoleChange", () => {
     it("demoting an admin to user triggers reassignment of active protocols", async () => {
-        mockAdmin("superadmin");
+        mockAdmin("secretariat");
 
         mockDb.user.findUnique
-            .mockResolvedValueOnce({ role: "superadmin" }) // requireAdmin
-            .mockResolvedValueOnce({ role: "superadmin" }) // acting
+            .mockResolvedValueOnce({ role: "secretariat" }) // requireAdmin
+            .mockResolvedValueOnce({ role: "secretariat" }) // acting
             .mockResolvedValueOnce({
                 name: "Ex-Admin",
                 email: "x@test.com",
@@ -522,11 +522,11 @@ describe("applyRoleChange", () => {
     });
 
     it("promotion does not trigger reassignment", async () => {
-        mockAdmin("superadmin");
+        mockAdmin("secretariat");
 
         mockDb.user.findUnique
-            .mockResolvedValueOnce({ role: "superadmin" })
-            .mockResolvedValueOnce({ role: "superadmin" })
+            .mockResolvedValueOnce({ role: "secretariat" })
+            .mockResolvedValueOnce({ role: "secretariat" })
             .mockResolvedValueOnce({
                 name: "User",
                 email: "u@test.com",
@@ -548,11 +548,11 @@ describe("applyRoleChange", () => {
 
 describe("removeManagedUser", () => {
     it("removing an admin reassigns their active protocols", async () => {
-        mockAdmin("superadmin");
+        mockAdmin("secretariat");
 
         mockDb.user.findUnique
-            .mockResolvedValueOnce({ role: "superadmin" }) // requireAdmin
-            .mockResolvedValueOnce({ role: "superadmin" }) // acting
+            .mockResolvedValueOnce({ role: "secretariat" }) // requireAdmin
+            .mockResolvedValueOnce({ role: "secretariat" }) // acting
             .mockResolvedValueOnce({ role: "admin" }); // target
 
         mockDb.reviewAssignment.findMany.mockResolvedValue([
@@ -606,12 +606,12 @@ describe("unbanUserById", () => {
 });
 
 describe("activateUser", () => {
-    it("superadmin activates a pending user", async () => {
-        mockAdmin("superadmin");
+    it("secretariat activates a pending user", async () => {
+        mockAdmin("secretariat");
 
         mockDb.user.findUnique
-            .mockResolvedValueOnce({ role: "superadmin" })
-            .mockResolvedValueOnce({ role: "superadmin" });
+            .mockResolvedValueOnce({ role: "secretariat" })
+            .mockResolvedValueOnce({ role: "secretariat" });
 
         mockDb.user.update.mockResolvedValue({});
         mockDb.auditLog.create.mockResolvedValue({});
@@ -630,11 +630,11 @@ describe("activateUser", () => {
 
 describe("deleteReportedContent", () => {
     it("soft-deletes a POST", async () => {
-        mockAdmin("superadmin");
+        mockAdmin("secretariat");
 
         mockDb.user.findUnique
-            .mockResolvedValueOnce({ role: "superadmin" })
-            .mockResolvedValueOnce({ role: "superadmin" });
+            .mockResolvedValueOnce({ role: "secretariat" })
+            .mockResolvedValueOnce({ role: "secretariat" });
 
         mockDb.post.findUnique.mockResolvedValue({
             deleted: false,

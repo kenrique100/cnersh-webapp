@@ -209,7 +209,7 @@ const ADMIN_USERS = [
         name: "Alice",
         email: "alice@example.com",
         image: null,
-        role: "superadmin",
+        role: "secretariat",
         isAvailable: true,
         activeAssignmentCount: 0,
     },
@@ -262,19 +262,19 @@ describe("ProjectReviewClient", () => {
         expect(screen.getByText(/Yaounde/)).toBeInTheDocument();
     });
 
-    it("shows assign section only for superadmin with ASSIGNABLE_STATUSES", () => {
+    it("shows assign section only for secretariat with ASSIGNABLE_STATUSES", () => {
         render(
             <ProjectReviewClient
                 projects={[...PROJECTS]}
-                isSuperAdmin={true}
+                issecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
         expect(screen.getAllByText("Manual Assign:")).toHaveLength(2);
     });
 
-    it("does not show assign section when not superadmin", () => {
-        render(<ProjectReviewClient projects={[...PROJECTS]} isSuperAdmin={false} />);
+    it("does not show assign section when not secretariat", () => {
+        render(<ProjectReviewClient projects={[...PROJECTS]} issecretariat={false} />);
         expect(screen.queryByText("Manual Assign:")).not.toBeInTheDocument();
     });
 
@@ -282,7 +282,7 @@ describe("ProjectReviewClient", () => {
         render(
             <ProjectReviewClient
                 projects={[PROJECTS[1]]}
-                isSuperAdmin={true}
+                issecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -294,7 +294,7 @@ describe("ProjectReviewClient", () => {
         render(
             <ProjectReviewClient
                 projects={[PROJECTS[0]]}
-                isSuperAdmin={true}
+                issecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -306,7 +306,7 @@ describe("ProjectReviewClient", () => {
         render(
             <ProjectReviewClient
                 projects={[PROJECTS[0]]}
-                isSuperAdmin={true}
+                issecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -326,7 +326,7 @@ describe("ProjectReviewClient", () => {
         render(
             <ProjectReviewClient
                 projects={[PROJECTS[0]]}
-                isSuperAdmin={true}
+                issecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -342,7 +342,7 @@ describe("ProjectReviewClient", () => {
         render(
             <ProjectReviewClient
                 projects={[PROJECTS[1]]}
-                isSuperAdmin={true}
+                issecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -354,7 +354,7 @@ describe("ProjectReviewClient", () => {
         render(
             <ProjectReviewClient
                 projects={[PROJECTS[1]]}
-                isSuperAdmin={true}
+                issecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -374,7 +374,7 @@ describe("ProjectReviewClient", () => {
         render(
             <ProjectReviewClient
                 projects={[PROJECTS[1]]}
-                isSuperAdmin={true}
+                issecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -391,7 +391,7 @@ describe("ProjectReviewClient", () => {
         const { container } = render(
             <ProjectReviewClient
                 projects={[PROJECTS[0]]}
-                isSuperAdmin={true}
+                issecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -409,7 +409,7 @@ describe("ProjectReviewClient", () => {
         const { container } = render(
             <ProjectReviewClient
                 projects={[PROJECTS[0]]}
-                isSuperAdmin={true}
+                issecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -438,7 +438,7 @@ describe("ProjectReviewClient", () => {
         const { container } = render(
             <ProjectReviewClient
                 projects={[PROJECTS[0]]}
-                isSuperAdmin={true}
+                issecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );

@@ -17,7 +17,7 @@ jest.mock('better-auth/react', () => ({
 
 jest.mock('@/lib/permissions', () => ({
     ac: { tag: 'ac' },
-    roles: { user: {}, admin: {}, superadmin: {} },
+    roles: { user: {}, admin: {}, secretariat: {} },
 }));
 
 describe('authClient', () => {
@@ -60,7 +60,7 @@ describe('authClient', () => {
 
         expect(mockAdminClient).toHaveBeenCalledWith({
             ac: { tag: 'ac' },
-            roles: { user: {}, admin: {}, superadmin: {} },
+            roles: { user: {}, admin: {}, secretariat: {} },
         });
         expect(config.plugins).toContain('admin-client-plugin');
     });
