@@ -286,6 +286,7 @@ describe('NavbarMobileMenu', () => {
             );
             expect(screen.queryByText('Protocols')).not.toBeInTheDocument();
             expect(screen.getByText('Protocol Review')).toBeInTheDocument();
+            expect(screen.getByText('Manage News')).toBeInTheDocument();
         });
 
         it('renders the Secretariat badge when role is secretariat', () => {
