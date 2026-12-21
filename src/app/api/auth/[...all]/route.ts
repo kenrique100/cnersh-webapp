@@ -54,9 +54,10 @@ export async function POST(req: NextRequest) {
     if (action === "sign-in" || action === "sign-up") {
         const body = await req.clone().json().catch(() => null);
         const email = typeof body?.email === "string" ? body.email : "";
+        if (action === "sign-in") signInEmail = email;
         if (await checkAuthLockout(req, email)) return NextResponse.json(
-            { code: "AUTH_TEMPORARILY_BLOCKED", message: "Sign-in and account creation are temporarily blocked for this email address or network. Try again in 5 hours." },
-            { status: 429, headers: { "Retry-After": String(5 * 60 * 60), "Cache-Control": "private, no-store" } }
+            { code: "AUTH_TEMPORARILY_BLOCKED", message: "Sign-in and account creation are temporarily blocked for this email address or network after five failed attempts. Try again in 5 minutes." },
+            { status: 429, headers: { "Retry-After": String(5 * 60), "Cache-Control": "private, no-store" } }
         );
     }
 
@@ -81,12 +82,13 @@ export async function POST(req: NextRequest) {
         if (limited) return limited;
     }
     let otpSessionEmail = "";
+    let signInEmail = "";
     if (action === "two-factor-verify") {
         const session = await auth.api.getSession({ headers: req.headers });
         otpSessionEmail = session?.user?.email ?? "";
         if (await checkAuthLockout(req, otpSessionEmail)) return NextResponse.json(
-            { code: "AUTH_TEMPORARILY_BLOCKED", message: "Too many incorrect verification codes. Sign-in and sign-up are blocked for 5 hours." },
-            { status: 429, headers: { "Retry-After": String(5 * 60 * 60), "Cache-Control": "private, no-store" } }
+            { code: "AUTH_TEMPORARILY_BLOCKED", message: "Five incorrect verification codes. Sign-in and sign-up are blocked for 5 minutes." },
+            { status: 429, headers: { "Retry-After": String(5 * 60), "Cache-Control": "private, no-store" } }
         );
     }
 
@@ -124,13 +126,25 @@ export async function POST(req: NextRequest) {
     }
 
     const response = await handlers.POST(req);
+    if (action === "sign-in" && signInEmail) {
+        const payload = await response.clone().json().catch(() => null);
+        const failedCredentials = !response.ok && response.status === 401;
+        if (failedCredentials && await recordFailedOtpAttempt(req, signInEmail)) {
+            return NextResponse.json(
+                { code: "AUTH_TEMPORARILY_BLOCKED", message: "Five failed sign-in attempts. Sign-in is blocked for 5 minutes." },
+                { status: 429, headers: { "Retry-After": String(5 * 60), "Cache-Control": "private, no-store" } }
+            );
+        }
+        if (response.ok) await clearAuthLockout(req, signInEmail);
+        void payload;
+    }
     if (action === "two-factor-verify" && otpSessionEmail) {
         const payload = await response.clone().json().catch(() => null);
         const failed = !response.ok || Boolean(payload?.error) || Boolean(payload?.code && payload.code !== "OK");
         if (failed) {
             if (await recordFailedOtpAttempt(req, otpSessionEmail)) return NextResponse.json(
-                { code: "AUTH_TEMPORARILY_BLOCKED", message: "Three incorrect verification attempts. Sign-in and sign-up are blocked for 5 hours." },
-                { status: 429, headers: { "Retry-After": String(5 * 60 * 60), "Cache-Control": "private, no-store" } }
+                { code: "AUTH_TEMPORARILY_BLOCKED", message: "Five incorrect verification attempts. Sign-in and sign-up are blocked for 5 minutes." },
+                { status: 429, headers: { "Retry-After": String(5 * 60), "Cache-Control": "private, no-store" } }
             );
         } else await clearAuthLockout(req, otpSessionEmail);
     }

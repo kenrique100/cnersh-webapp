@@ -46,6 +46,15 @@ export function SignInForm() {
     const requestedNext = searchParams.get("next") ?? searchParams.get("callbackURL");
     const nextPath = requestedNext?.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/feeds";
     const [showPassword, setShowPassword] = useState(false);
+    const [lockoutSeconds, setLockoutSeconds] = useState(0);
+
+    useEffect(() => {
+        if (lockoutSeconds <= 0) return;
+        const timer = window.setTimeout(() => setLockoutSeconds((value) => Math.max(0, value - 1)), 1000);
+        return () => window.clearTimeout(timer);
+    }, [lockoutSeconds]);
+
+    const lockoutLabel = `${String(Math.floor(lockoutSeconds / 60)).padStart(2, "0")}:${String(lockoutSeconds % 60).padStart(2, "0")}`;
 
     const form = useForm<FormValues>({
         resolver: zodResolver(formSchema),
@@ -82,7 +91,10 @@ export function SignInForm() {
                     },
                     onError: (ctx) => {
                         const msg = ctx.error?.message ?? "Sign in failed";
-                        if (msg.toLowerCase().includes("verify")) {
+                        if (/temporarily blocked|five failed|too many failed|5 minutes/i.test(msg)) {
+                            setLockoutSeconds(5 * 60);
+                            toast.error("Sign-in is temporarily blocked after five failed attempts. Try again in 05:00.");
+                        } else if (msg.toLowerCase().includes("verify")) {
                             toast.error(
                                 "Please verify your email before signing in.",
                                 {
@@ -220,6 +232,11 @@ export function SignInForm() {
 
                         <div className="mt-2 flex items-center justify-between"><p className="text-xs text-gray-500 dark:text-gray-400">Sessions expire automatically after 24 hours.</p><Link href="/request-password" className="text-sm font-medium text-blue-700 hover:underline dark:text-blue-400">Forgot password?</Link></div>
                     </FieldGroup>
+                {lockoutSeconds > 0 && (
+                        <p role="status" aria-live="polite" className="mt-3 text-center text-sm text-amber-700">
+                            Sign-in is temporarily blocked because five failed attempts were detected. You can try again in {lockoutLabel}.
+                        </p>
+                    )}
                 </form>
             </CardContent>
 
@@ -228,13 +245,13 @@ export function SignInForm() {
                     <Button
                         type="submit"
                         form="signin-form"
-                        disabled={form.formState.isSubmitting}
+                        disabled={form.formState.isSubmitting || lockoutSeconds > 0}
                         className="h-11 w-full rounded-md bg-blue-700 text-sm font-medium text-white transition-colors hover:bg-blue-800 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-700"
                     >
                         {form.formState.isSubmitting ? (
                             <Spinner className="size-4" />
                         ) : (
-                            "Sign in"
+                            lockoutSeconds > 0 ? `Try again in ${lockoutLabel}` : "Sign in"
                         )}
                     </Button>
 

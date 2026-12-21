@@ -112,11 +112,11 @@ export default function TwoFactorVerification() {
       setDigits(Array(CODE_LENGTH).fill(""));
       inputs.current[0]?.focus();
       const message = error instanceof Error ? error.message : "Verification failed. Please try again.";
-      if (/too many|attempts|rate limit|temporarily (?:locked|blocked)|blocked for 5 hours/i.test(message)) {
+      if (/too many|attempts|rate limit|temporarily (?:locked|blocked)|blocked for 5 minutes/i.test(message)) {
         setLockedOut(true);
-        const until = Date.now() + 5 * 60 * 60 * 1000;
+        const until = Date.now() + 5 * 60 * 1000;
         window.localStorage.setItem(OTP_COOLDOWN_STORAGE_KEY, String(until));
-        setCooldown(5 * 60 * 60);
+        setCooldown(5 * 60);
         setLockedOut(true);
       }
       toast.error(message);
@@ -150,10 +150,9 @@ export default function TwoFactorVerification() {
   };
 
   const formatCooldown = () => {
-    const hours = Math.floor(cooldown / 3600);
-    const minutes = Math.floor((cooldown % 3600) / 60);
+    const minutes = Math.floor(cooldown / 60);
     const seconds = cooldown % 60;
-    return [hours, minutes, seconds].map((v) => String(v).padStart(2, "0")).join(":");
+    return [minutes, seconds].map((v) => String(v).padStart(2, "0")).join(":");
   };
 
   return (

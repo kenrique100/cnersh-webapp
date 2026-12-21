@@ -24,16 +24,16 @@ describe("auth OTP lockout", () => {
     expect(redis.get).toHaveBeenCalledTimes(2);
   });
 
-  it("locks email and IP for five hours after the third failed OTP", async () => {
-    (redis.slidingWindow as jest.Mock).mockResolvedValue({ allowed: false, count: 3, resetTime: Date.now() + 18000000 });
+  it("locks email and IP for five minutes after the fifth failed OTP", async () => {
+    (redis.slidingWindow as jest.Mock).mockResolvedValue({ allowed: false, count: 5, resetTime: Date.now() + 300000 });
     await expect(recordFailedOtpAttempt(request(), "user@example.com")).resolves.toBe(true);
     expect(redis.set).toHaveBeenCalledTimes(2);
-    expect(redis.set).toHaveBeenNthCalledWith(1, expect.stringContaining("auth:lockout:email:"), "1", 18000);
+    expect(redis.set).toHaveBeenNthCalledWith(1, expect.stringContaining("auth:lockout:email:"), "1", 300);
     expect(redis.set).toHaveBeenNthCalledWith(2, expect.stringContaining("auth:lockout:ip:"), "1", 18000);
   });
 
-  it("does not lock after fewer than three failed attempts", async () => {
-    (redis.slidingWindow as jest.Mock).mockResolvedValue({ allowed: true, count: 2, resetTime: Date.now() + 18000000 });
+  it("does not lock after fewer than five failed attempts", async () => {
+    (redis.slidingWindow as jest.Mock).mockResolvedValue({ allowed: true, count: 4, resetTime: Date.now() + 300000 });
     await expect(recordFailedOtpAttempt(request(), "user@example.com")).resolves.toBe(false);
     expect(redis.set).not.toHaveBeenCalled();
   });

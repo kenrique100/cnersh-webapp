@@ -4,9 +4,9 @@ import { NextRequest } from "next/server";
 import { redis } from "@/lib/redis";
 import { getClientIp } from "@/lib/rate-limit";
 
-const LOCK_SECONDS = 5 * 60 * 60;
+const LOCK_SECONDS = 5 * 60;
 const WINDOW_MS = LOCK_SECONDS * 1000;
-const MAX_FAILED = 3;
+const MAX_FAILED = 5;
 
 function makeKey(kind: "email" | "ip", value: string): string {
   const secret = process.env.BETTER_AUTH_SECRET;
