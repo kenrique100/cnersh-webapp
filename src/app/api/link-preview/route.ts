@@ -52,7 +52,7 @@ const OWN_PAGE_METADATA: Record<string, { title: string; description: string }> 
 };
 
 function ownPagePreview(url: URL): CachedPreview | null {
-    const pathname = url.pathname.replace(/\\/+$/, "") || "/";
+    const pathname = url.pathname.replace(/\/+$/, "") || "/";
     const metadata = OWN_PAGE_METADATA[pathname];
     if (!metadata) return null;
     const image = new URL(
@@ -64,7 +64,7 @@ function ownPagePreview(url: URL): CachedPreview | null {
         description: metadata.description,
         image,
         favicon: new URL("/favicon.ico", url.origin).toString(),
-        domain: url.hostname.replace(/^www\\./, ""),
+        domain: url.hostname.replace(/^www\./, ""),
     };
 }
 
