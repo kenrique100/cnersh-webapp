@@ -12,7 +12,6 @@ import type { NavbarProps } from "./navbar/types";
 import SOPsDesktopSubmenuNav from "./navbar/NavbarSOPsDropdown";
 import { ResourcesDesktopDropdown } from "./navbar/NavbarResourcesDropdown";
 import { EthicalClearanceDesktopDropdown } from "./navbar/NavbarEthicalClearanceDropdown";
-import OurPagesDesktopDropdown from "./navbar/NavbarOurPagesDropdown";
 import NavbarUserMenu from "./navbar/NavbarUserMenu";
 import NavbarMobileMenu from "./navbar/NavbarMobileMenu";
 import NavbarLanguageSwitcher from "./navbar/NavbarLanguageSwitcher";
@@ -35,7 +34,6 @@ export default function Navbar({ user, notificationCount = 0, pages = [] }: Navb
         <nav className="sticky top-0 z-50 w-full border-b border-gray-200 bg-white dark:bg-gray-950 dark:border-gray-800 shadow-sm">
             <div className="container mx-auto max-w-7xl">
                 <div className="flex min-h-16 items-center justify-between px-4 sm:px-6 lg:px-8 py-2">
-
                     {/* Left: Logo */}
                     <div className="flex items-center shrink-0">
                         <Link href="/" className="flex items-center gap-2">
@@ -55,32 +53,20 @@ export default function Navbar({ user, notificationCount = 0, pages = [] }: Navb
                         </Link>
                     </div>
 
-                    {/* Center: Desktop nav dropdowns */}
+                    {/* Center: Desktop navigation */}
                     <div className="hidden lg:flex items-center justify-center gap-1 flex-1 min-w-0 mx-2 flex-wrap">
                         <ResourcesDesktopDropdown />
                         <EthicalClearanceDesktopDropdown />
                         <SOPsDesktopSubmenuNav />
-                        <OurPagesDesktopDropdown pathname={pathname} pages={pages} />
                     </div>
 
                     {/* Right: actions */}
                     <div className="flex items-center gap-1.5 sm:gap-3">
-
-                        {/*
-                         * Case 16: single language switcher, always rendered in the
-                         * navbar bar. It is compact on phones and slightly larger on
-                         * sm+. The mobile sheet (NavbarMobileMenu) does NOT render a
-                         * second copy anymore — one switcher per viewport.
-                         */}
                         <NavbarLanguageSwitcher />
-
                         {user ? (
                             <>
                                 <NotificationDropdown count={notificationCount} />
-                                <NavbarUserMenu
-                                    user={user}
-                                    handleSignOut={handleSignOut}
-                                />
+                                <NavbarUserMenu user={user} handleSignOut={handleSignOut} />
                                 <NavbarMobileMenu
                                     user={user}
                                     isAdmin={isAdmin}
@@ -119,7 +105,6 @@ export default function Navbar({ user, notificationCount = 0, pages = [] }: Navb
                             </>
                         )}
                     </div>
-
                 </div>
             </div>
         </nav>
