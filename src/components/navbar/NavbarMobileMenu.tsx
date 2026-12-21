@@ -196,10 +196,6 @@ export default function NavbarMobileMenu({
                                 <ResourcesMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <EthicalClearanceMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <SOPsDropdown onNavigate={() => onOpenChange(false)} />
-                                {/* Admin-created dynamic pages */}
-                                {pages.map((page) => (
-                                    <MobileDynamicPageDropdown key={page.id} page={page} onNavigate={() => onOpenChange(false)} />
-                                ))}
                             </div>
                         </>
                     )}

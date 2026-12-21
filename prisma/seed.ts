@@ -136,9 +136,9 @@ async function main() {
     try {
         console.log("Seeding database...\n");
 
-        const secretariatEmail = process.env.SECRETARIAT_EMAIL || process.env.SUPER_ADMIN_EMAIL;
-        const secretariatPassword = process.env.SECRETARIAT_PASSWORD || process.env.SUPER_ADMIN_PASSWORD;
-        const secretariatName = process.env.SECRETARIAT_NAME || process.env.SUPER_ADMIN_NAME || "Secretariat";
+        const secretariatEmail = process.env.SECRETARIAT_EMAIL;
+        const secretariatPassword = process.env.SECRETARIAT_PASSWORD;
+        const secretariatName = process.env.SECRETARIAT_NAME || "Secretariat";
 
         const required = ["ADMIN_EMAIL", "ADMIN_PASSWORD"];
         for (const key of required) {
