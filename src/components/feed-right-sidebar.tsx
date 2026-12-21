@@ -18,6 +18,8 @@ import RecentHealthNews from "@/components/recent-health-news";
 
 interface FeedRightSidebarProps {
   isLoggedIn?: boolean;
+  /** Kept for backwards-compatible callers; management links live in navigation. */
+  isNewsManager?: boolean;
   userActivity?: Array<{ type: "post" | "comment" | "reaction"; id: string; description: string; createdAt: string | Date }>;
 }
 
