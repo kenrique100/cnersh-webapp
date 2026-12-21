@@ -125,9 +125,9 @@ const adminUser = {
     role: 'admin',
 } as unknown as NavbarUser;
 
-const superAdminUser = {
+const secretariatUser = {
     ...baseUser,
-    role: 'superadmin',
+    role: 'secretariat',
 } as unknown as NavbarUser;
 
 const defaultPages = [
@@ -200,7 +200,7 @@ describe('NavbarMobileMenu', () => {
         it('does not render the Admin badge', () => {
             render(<NavbarMobileMenu {...buildProps()} />);
             expect(screen.queryByText('Admin')).not.toBeInTheDocument();
-            expect(screen.queryByText('Super Admin')).not.toBeInTheDocument();
+            expect(screen.queryByText('Secretariat')).not.toBeInTheDocument();
         });
 
         it('renders the Logout button', () => {
@@ -273,13 +273,13 @@ describe('NavbarMobileMenu', () => {
             expect(screen.getByText('Admin')).toBeInTheDocument();
         });
 
-        it('renders the Super Admin badge when role is superadmin', () => {
+        it('renders the Secretariat badge when role is secretariat', () => {
             render(
                 <NavbarMobileMenu
-                    {...buildProps({ user: superAdminUser, isAdmin: true })}
+                    {...buildProps({ user: secretariatUser, isAdmin: true })}
                 />
             );
-            expect(screen.getByText('Super Admin')).toBeInTheDocument();
+            expect(screen.getByText('Secretariat')).toBeInTheDocument();
         });
 
         it('renders admin-only navigation items', () => {

@@ -155,8 +155,8 @@ describe("DashboardSidebar", () => {
             expect(screen.queryByText("Platform Stats")).not.toBeInTheDocument();
         });
 
-        it("renders superadmin sections including Analytics", () => {
-            render(<DashboardSidebar role="superadmin" collapsed={false} onToggle={onToggle} />);
+        it("renders secretariat sections including Analytics", () => {
+            render(<DashboardSidebar role="secretariat" collapsed={false} onToggle={onToggle} />);
             expect(screen.getByText("Platform Stats")).toBeInTheDocument();
             expect(screen.getByText("User Management")).toBeInTheDocument();
             expect(screen.getByText("Community")).toBeInTheDocument();

@@ -17,12 +17,12 @@ import {
 jest.mock("@/lib/auth-utils", () => ({ verifiedAuthSession: jest.fn() }));
 
 jest.mock("@/lib/permissions", () => ({
-    isAdminRole: (role: unknown) => role === "admin" || role === "superadmin",
+    isAdminRole: (role: unknown) => role === "admin" || role === "secretariat",
     canManageRole: (actor: string, target: string) => {
         const levels: Record<string, number> = {
             user: 0,
             admin: 1,
-            superadmin: 2,
+            secretariat: 2,
         };
         return (levels[actor] ?? -1) > (levels[target] ?? 99);
     },
@@ -192,7 +192,7 @@ describe("createTopic", () => {
         await expect(
             createTopic({ title: "T", content: "C", category: "General" })
         ).rejects.toThrow(
-            "Only admins and superadmins can access the community"
+            "Only admins and secretariats can access the community"
         );
     });
 
@@ -226,9 +226,9 @@ describe("createTopic", () => {
         );
     });
 
-    it("creates a topic for superadmin", async () => {
-        mockSession("super-1", "Super", "superadmin");
-        mockedDb.user.findUnique.mockResolvedValue({ role: "superadmin" });
+    it("creates a topic for secretariat", async () => {
+        mockSession("super-1", "Super", "secretariat");
+        mockedDb.user.findUnique.mockResolvedValue({ role: "secretariat" });
         mockedDb.communityTopic.create.mockResolvedValue({
             id: "t2",
             title: "Announcement",
@@ -300,7 +300,7 @@ describe("getTopics", () => {
         mockedDb.user.findUnique.mockResolvedValue({ role: "user" });
 
         await expect(getTopics()).rejects.toThrow(
-            "Only admins and superadmins can access the community"
+            "Only admins and secretariats can access the community"
         );
         expect(mockedDb.communityTopic.findMany).not.toHaveBeenCalled();
     });
@@ -465,7 +465,7 @@ describe("markTopicRead", () => {
         mockedDb.user.findUnique.mockResolvedValue({ role: "user" });
 
         await expect(markTopicRead("t1")).rejects.toThrow(
-            "Only admins and superadmins can access the community"
+            "Only admins and secretariats can access the community"
         );
     });
 });
@@ -486,7 +486,7 @@ describe("addReply", () => {
         await expect(
             addReply({ topicId: "t1", content: "Hello" })
         ).rejects.toThrow(
-            "Only admins and superadmins can access the community"
+            "Only admins and secretariats can access the community"
         );
     });
 
@@ -622,7 +622,7 @@ describe("deleteTopic", () => {
         mockedDb.user.findUnique.mockResolvedValue({ role: "user" });
 
         await expect(deleteTopic("t1")).rejects.toThrow(
-            "Only admins and superadmins can access the community"
+            "Only admins and secretariats can access the community"
         );
     });
 
@@ -642,13 +642,13 @@ describe("deleteTopic", () => {
         );
     });
 
-    it("prevents an admin from deleting superadmin content", async () => {
+    it("prevents an admin from deleting secretariat content", async () => {
         mockSession("admin-1");
         mockedDb.user.findUnique.mockResolvedValue({ role: "admin" });
         mockedDb.communityTopic.findUnique.mockResolvedValue({
             userId: "super-1",
             deleted: false,
-            user: { role: "superadmin" },
+            user: { role: "secretariat" },
         });
 
         await expect(deleteTopic("t1")).rejects.toThrow("Forbidden");
@@ -681,7 +681,7 @@ describe("deleteReply", () => {
         });
 
         await expect(deleteReply("r1")).rejects.toThrow(
-            "Only admins and superadmins can access the community"
+            "Only admins and secretariats can access the community"
         );
     });
 
@@ -720,7 +720,7 @@ describe("editReply", () => {
         mockedDb.user.findUnique.mockResolvedValue({ role: "user" });
 
         await expect(editReply("r1", "new content")).rejects.toThrow(
-            "Only admins and superadmins can access the community"
+            "Only admins and secretariats can access the community"
         );
     });
 
@@ -782,7 +782,7 @@ describe("toggleTopicLike", () => {
         mockedDb.user.findUnique.mockResolvedValue({ role: "user" });
 
         await expect(toggleTopicLike("t1")).rejects.toThrow(
-            "Only admins and superadmins can access the community"
+            "Only admins and secretariats can access the community"
         );
     });
 
@@ -839,7 +839,7 @@ describe("voteOnPoll", () => {
         mockedDb.user.findUnique.mockResolvedValue({ role: "user" });
 
         await expect(voteOnPoll("r1", 0)).rejects.toThrow(
-            "Only admins and superadmins can access the community"
+            "Only admins and secretariats can access the community"
         );
     });
 
@@ -933,11 +933,11 @@ describe("getCommunityUnreadCount", () => {
         expect(result).toBe(8);
     });
 
-    it("sums topicCount and replyCount for a superadmin", async () => {
-        mockSession("super-1", "Super", "superadmin");
+    it("sums topicCount and replyCount for a secretariat", async () => {
+        mockSession("super-1", "Super", "secretariat");
         mockedDb.$queryRaw.mockResolvedValueOnce([
             {
-                role: "superadmin",
+                role: "secretariat",
                 topicCount: BigInt(12),
                 replyCount: BigInt(0),
             },

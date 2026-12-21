@@ -72,7 +72,7 @@ function mockSession(
     } as Awaited<ReturnType<typeof verifiedAuthSession>>);
 }
 
-function mockAdmin(role: "admin" | "superadmin" = "admin"): void {
+function mockAdmin(role: "admin" | "secretariat" = "admin"): void {
     mockSession("admin-1", "Admin User", role);
     mockedDb.user.findUnique = jest.fn().mockResolvedValue({ role });
     syncDb();
@@ -343,8 +343,8 @@ describe("createPage", () => {
         expect(mockedRevalidateTag).toHaveBeenCalledWith(CACHE_TAGS.PAGES);
     });
 
-    it("superadmin can also create a page", async () => {
-        mockAdmin("superadmin");
+    it("secretariat can also create a page", async () => {
+        mockAdmin("secretariat");
 
         mockedDb.page.create.mockResolvedValue(buildPage({ name: "Governance" }));
         syncDb();
@@ -746,8 +746,8 @@ describe("deletePageItem", () => {
         );
     });
 
-    it("superadmin can also delete a page item", async () => {
-        mockAdmin("superadmin");
+    it("secretariat can also delete a page item", async () => {
+        mockAdmin("secretariat");
 
         mockedDb.pageItem.delete.mockResolvedValue({});
         syncDb();

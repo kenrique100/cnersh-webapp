@@ -55,12 +55,12 @@ jest.mock('@/lib/auth-utils', () => ({
 }));
 
 jest.mock('@/lib/permissions', () => ({
-    isAdminRole: (role: unknown) => role === 'admin' || role === 'superadmin',
+    isAdminRole: (role: unknown) => role === 'admin' || role === 'secretariat',
     canManageRole: (actor: string, target: string) => {
         const levels: Record<string, number> = {
             user: 0,
             admin: 1,
-            superadmin: 2,
+            secretariat: 2,
         };
         return (levels[actor] ?? -1) > (levels[target] ?? 99);
     },
@@ -1053,12 +1053,12 @@ describe('deletePost', () => {
         await expect(deletePost('p1')).rejects.toThrow('Forbidden');
     });
 
-    it('prevents an admin from deleting a superadmin post', async () => {
+    it('prevents an admin from deleting a secretariat post', async () => {
         mockSession('admin-id');
         mockedDb.post.findUnique = jest.fn().mockResolvedValue({
             userId: 'super-id',
             deleted: false,
-            user: { role: 'superadmin' },
+            user: { role: 'secretariat' },
         });
         mockedDb.user.findUnique = jest
             .fn()
