@@ -17,6 +17,7 @@ import FeedLeftSidebar from "@/components/feed-left-sidebar";
 import UserStorageGuard from "@/components/user-storage-guard";
 import FeedRightSidebar from "@/components/feed-right-sidebar";
 import ProjectTracker from "@/components/project-tracker";
+import RecentHealthNews from "@/components/recent-health-news";
 
 export default async function Home() {
     const session = await verifiedAuthSession().catch(() => null);
@@ -174,6 +175,10 @@ export default async function Home() {
                                     <ProjectTracker />
                                 </CardContent>
                             </Card>
+                        </div>
+
+                        <div className="mb-4">
+                            <RecentHealthNews isNewsManager={isAdmin} />
                         </div>
 
                         <div className="flex items-center gap-3 px-2 mb-4">
