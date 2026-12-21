@@ -1,0 +1,385 @@
+{
+  "_testOnly": true,
+  "_schemaVersion": "1.0.0",
+  "_notice": "Synthetic development data only. All people, organisations, contact details, sites, amounts, dates and references are fictional. Do not submit this fixture as a real CNERSH application. Never invent UploadThing URLs, file IDs, approvals, signatures or payment receipts.",
+  "scenario": {
+    "title": "Prevalence and factors associated with delayed diagnosis of hypertension among adults attending primary healthcare facilities in the Centre Region of Cameroon: a cross-sectional study",
+    "studyType": "Observational Study",
+    "researchField": "Public Health",
+    "design": "Cross-sectional",
+    "setting": "Three selected primary healthcare facilities in Yaoundé and surrounding Centre Region communities, Cameroon (fictional test sites)",
+    "population": "Adults aged 18 years and older attending the participating primary healthcare facilities during the recruitment period",
+    "plannedSampleSize": "420",
+    "fieldworkPeriod": {
+      "start": "2027-03-01",
+      "end": "2027-08-31"
+    },
+    "currency": "XAF",
+    "fictionalFundingAmount": "12500000",
+    "leadInvestigator": "Dr. Mireille Nguema",
+    "coordinatingInstitution": "Institut de Santé Communautaire de Yaoundé (fictional)",
+    "summary": "A fictional, non-interventional cross-sectional public-health study of delayed recognition of hypertension among adults attending selected primary healthcare facilities in Cameroon's Centre Region."
+  },
+  "stages": [
+    {
+      "stage": 1,
+      "totalStages": 18,
+      "name": "Protocol Info",
+      "fixtureFields": "protocolTitle, studyType, researchField, projectDescription, protocolDocument",
+      "pdfRequirement": "Master research protocol PDF"
+    },
+    {
+      "stage": 2,
+      "totalStages": 18,
+      "name": "Principal Investigator",
+      "fixtureFields": "piFullName, piInstitution, piDepartment, piEmail, piTelephone, piQualification, piExperience, piCv",
+      "pdfRequirement": "Principal investigator CV PDF"
+    },
+    {
+      "stage": 3,
+      "totalStages": 18,
+      "name": "Co-Investigators",
+      "fixtureFields": "coInvestigators[]",
+      "pdfRequirement": "Combined co-investigator CVs/training certificates if required"
+    },
+    {
+      "stage": 4,
+      "totalStages": 18,
+      "name": "Sponsor / Funding",
+      "fixtureFields": "sponsorName, sponsorCountry, fundingSourceType, fundingAmount, fundingCurrency, fundingDocument",
+      "pdfRequirement": "Funding award or self-funding declaration PDF"
+    },
+    {
+      "stage": 5,
+      "totalStages": 18,
+      "name": "Study Summary",
+      "fixtureFields": "studySummaryEnglish, studySummaryFrench, keywords",
+      "pdfRequirement": "No separate upload field"
+    },
+    {
+      "stage": 6,
+      "totalStages": 18,
+      "name": "Background",
+      "fixtureFields": "researchBackground, studyRationale",
+      "pdfRequirement": "No separate upload field"
+    },
+    {
+      "stage": 7,
+      "totalStages": 18,
+      "name": "Research Question",
+      "fixtureFields": "mainResearchQuestion, researchHypothesis",
+      "pdfRequirement": "No separate upload field"
+    },
+    {
+      "stage": 8,
+      "totalStages": 18,
+      "name": "Objectives",
+      "fixtureFields": "generalObjective, specificObjectives[]",
+      "pdfRequirement": "No separate upload field"
+    },
+    {
+      "stage": 9,
+      "totalStages": 18,
+      "name": "Literature Review",
+      "fixtureFields": "literatureReview, literatureReferences",
+      "pdfRequirement": "No separate upload field; references should be verified"
+    },
+    {
+      "stage": 10,
+      "totalStages": 18,
+      "name": "Methodology",
+      "fixtureFields": "methodStudyType, studyLocation, studyStartDate, studyEndDate, targetPopulation, sampleSize, samplingMethod, inclusionCriteria, exclusionCriteria, dataCollectionMethods, dataAnalysisPlan",
+      "pdfRequirement": "No separate upload field"
+    },
+    {
+      "stage": 11,
+      "totalStages": 18,
+      "name": "Ethics",
+      "fixtureFields": "participantProtection, confidentialityMeasures, potentialRisks, expectedBenefits, vulnerablePopulations, compensation",
+      "pdfRequirement": "No separate upload field"
+    },
+    {
+      "stage": 12,
+      "totalStages": 18,
+      "name": "Consent Documents",
+      "fixtureFields": "infoSheetEnglish, infoSheetFrench, consentFormEnglish, consentFormFrench",
+      "pdfRequirement": "Four PDFs: English/French participant information sheets and consent forms"
+    },
+    {
+      "stage": 13,
+      "totalStages": 18,
+      "name": "Data Collection Tools",
+      "fixtureFields": "dataCollectionToolsDescription, dataCollectionTools",
+      "pdfRequirement": "Questionnaire / case-report form PDF"
+    },
+    {
+      "stage": 14,
+      "totalStages": 18,
+      "name": "Budget",
+      "fixtureFields": "totalBudget, budgetCurrency, budgetDocument",
+      "pdfRequirement": "Detailed itemised budget PDF"
+    },
+    {
+      "stage": 15,
+      "totalStages": 18,
+      "name": "Authorization",
+      "fixtureFields": "authorizationInstitution, authorizationApprover, authorizationLetter",
+      "pdfRequirement": "Institutional authorization letter PDF"
+    },
+    {
+      "stage": 16,
+      "totalStages": 18,
+      "name": "Additional Documents",
+      "fixtureFields": "investigatorsBrochure, participantInsurance, protocolErrorInsurance, endOfTrialAgreement, foreignEthicsApproval, materialTransferAgreement, dataSharingAgreement",
+      "pdfRequirement": "Only applicable supporting documents; each as its own PDF"
+    },
+    {
+      "stage": 17,
+      "totalStages": 18,
+      "name": "Payment Proof",
+      "fixtureFields": "paymentReceipt, paymentReference, paymentDate",
+      "pdfRequirement": "Official payment receipt PDF, only when payment is due"
+    },
+    {
+      "stage": 18,
+      "totalStages": 18,
+      "name": "Review & Submit",
+      "fixtureFields": "confirmed",
+      "pdfRequirement": "No PDF; final review and confirmation"
+    }
+  ],
+  "submissionFixture": {
+    "_testOnly": true,
+    "_notice": "Entirely fictional developer fixture. Document references are intentionally blank; upload real test PDFs through the UI. Never submit this synthetic content as a real ethics application.",
+    "protocolTitle": "Prevalence and factors associated with delayed diagnosis of hypertension among adults attending primary healthcare facilities in the Centre Region of Cameroon: a cross-sectional study",
+    "studyType": "Observational Study",
+    "researchField": "Public Health",
+    "projectDescription": "A multicentre cross-sectional study assessing the prevalence of previously undiagnosed or delayed-diagnosis hypertension among adults attending selected primary healthcare facilities in the Centre Region of Cameroon. Trained study staff will administer a structured questionnaire and measure blood pressure using validated automated devices. No treatment will be assigned and clinical care will remain the responsibility of the participant's treating team.",
+    "protocolDocument": {
+      "url": "",
+      "name": ""
+    },
+    "piFullName": "Dr. Mireille Nguema",
+    "piInstitution": "Institut de Santé Communautaire de Yaoundé (fictional)",
+    "piDepartment": "Department of Epidemiology and Biostatistics",
+    "piEmail": "mireille.nguema.test@example.org",
+    "piTelephone": "+237 600 000 101",
+    "piQualification": "Doctor of Medicine; Master of Public Health",
+    "piExperience": "8",
+    "piCv": {
+      "url": "",
+      "name": ""
+    },
+    "coInvestigators": [
+      {
+        "name": "Dr. Alain Tchana",
+        "institution": "Institut de Santé Communautaire de Yaoundé (fictional)",
+        "email": "alain.tchana.test@example.org",
+        "role": "Site coordination and clinical oversight",
+        "cvUrl": "",
+        "cvName": ""
+      },
+      {
+        "name": "Ms. Solange Mvondo",
+        "institution": "Institut de Santé Communautaire de Yaoundé (fictional)",
+        "email": "solange.mvondo.test@example.org",
+        "role": "Data management and quality assurance",
+        "cvUrl": "",
+        "cvName": ""
+      }
+    ],
+    "sponsorName": "Centre for Community Health Research (fictional)",
+    "sponsorCountry": "Cameroon",
+    "fundingSourceType": "Non-profit",
+    "fundingAmount": "12500000",
+    "fundingCurrency": "XAF",
+    "fundingDocument": {
+      "url": "",
+      "name": ""
+    },
+    "studySummaryEnglish": "This study will estimate how common delayed recognition of high blood pressure is among adults attending selected primary healthcare facilities in the Centre Region of Cameroon. Adults aged 18 years or older who attend participating facilities during the study period may be invited. After the study is explained and written consent is obtained, participants will answer a short questionnaire and have their blood pressure measured using a validated automated device. The study will not provide experimental treatment or change routine care. The information may help health services improve screening and timely referral. Participation is voluntary, and declining will not affect care.",
+    "studySummaryFrench": "Cette étude évaluera la fréquence du dépistage tardif de l'hypertension artérielle chez les adultes fréquentant certains établissements de soins de santé primaires dans la région du Centre au Cameroun. Les adultes âgés d'au moins 18 ans pourront être invités à participer. Après une explication de l'étude et l'obtention du consentement éclairé écrit, les participants répondront à un questionnaire et leur pression artérielle sera mesurée à l'aide d'un appareil automatisé validé. L'étude ne prévoit aucun traitement expérimental et ne modifiera pas les soins habituels. Les résultats pourraient contribuer à améliorer le dépistage et l'orientation des patients. La participation est volontaire et le refus n'aura aucune incidence sur les soins.",
+    "keywords": "hypertension, delayed diagnosis, screening, primary healthcare, Cameroon, cross-sectional study",
+    "researchBackground": "Hypertension is a major risk factor for cardiovascular and renal disease. Many people with elevated blood pressure remain unaware of their condition, particularly where routine screening and continuity of primary care are inconsistent. Delayed recognition can postpone counselling, clinical assessment and treatment. Primary healthcare facilities provide an important opportunity to identify adults who may have undiagnosed elevated blood pressure. However, local evidence describing the frequency of delayed recognition and its associated factors in the selected Centre Region facilities is limited. This study will use a standardised cross-sectional approach to describe the problem in the participating facilities.",
+    "studyRationale": "Facility-level evidence can help health managers identify gaps in screening and referral. A consistent estimate, accompanied by information on access, prior screening and relevant participant characteristics, may guide practical service improvements. The study is designed to observe existing care and will not delay or replace clinical assessment.",
+    "mainResearchQuestion": "Among adults attending the selected primary healthcare facilities in the Centre Region of Cameroon, what proportion have evidence of hypertension that was not previously diagnosed or was recognised only after a delay, and which participant or health-service factors are associated with this outcome?",
+    "researchHypothesis": "Adults with fewer prior blood-pressure screening opportunities and greater barriers to accessing routine primary care may have higher odds of delayed recognition of hypertension.",
+    "generalObjective": "To estimate the prevalence of delayed recognition of hypertension and identify associated participant and health-service factors among adults attending selected primary healthcare facilities in the Centre Region of Cameroon.",
+    "specificObjectives": [
+      "Estimate the proportion of eligible adult participants with measured elevated blood pressure who report no previous diagnosis of hypertension.",
+      "Describe participants' prior blood-pressure screening and healthcare-seeking history.",
+      "Assess the association between selected sociodemographic characteristics and delayed recognition of hypertension.",
+      "Assess the association between healthcare access and prior screening opportunities and delayed recognition.",
+      "Describe referral advice provided when study measurements indicate a need for clinical follow-up."
+    ],
+    "literatureReview": "Published public-health research identifies hypertension as an important contributor to preventable cardiovascular morbidity. Evidence from community and facility settings shows that awareness and control depend on access to screening, continuity of care, health literacy and availability of appropriate services. The magnitude of undiagnosed or late-recognised hypertension varies by population and setting, so estimates from other countries should not be assumed to represent the selected facilities in Cameroon. This study will interpret its findings in relation to relevant WHO guidance, peer-reviewed epidemiological studies and current national policies. The final protocol should include a transparent search approach and references that can be independently verified.",
+    "literatureReferences": "Add only independently verified references before any real submission.",
+    "methodStudyType": "Cross-sectional",
+    "studyLocation": "Three selected primary healthcare facilities in Yaoundé and surrounding Centre Region communities, Cameroon (fictional test sites)",
+    "studyStartDate": "2027-03-01",
+    "studyEndDate": "2027-08-31",
+    "targetPopulation": "Adults aged 18 years and older attending the participating primary healthcare facilities during the recruitment period",
+    "sampleSize": "420",
+    "samplingMethod": "Consecutive recruitment of eligible consenting adults during defined clinic sessions, with recruitment logs and monitoring by site",
+    "inclusionCriteria": "Age 18 years or older; attendance at a participating facility during recruitment; able to understand an approved study information sheet in a language offered by the study; able and willing to provide informed consent",
+    "exclusionCriteria": "Younger than 18 years; unable to complete the consent process and no approved consent pathway applies; too clinically unwell to participate at the time of approach; previously enrolled in this study",
+    "dataCollectionMethods": "Trained research staff will screen eligibility, explain the study, obtain written consent, administer a structured questionnaire, and measure blood pressure using a validated automated device and a standardised resting protocol. Clinical care and referral decisions remain with the facility's authorised clinicians.",
+    "dataAnalysisPlan": "Describe the sample using counts, proportions and appropriate summary statistics. Estimate the proportion meeting the study's prespecified operational definition with confidence intervals. Use prespecified bivariate and multivariable analyses to examine associations, report effect estimates with confidence intervals, assess missingness and model assumptions, and avoid causal claims from cross-sectional data. Statistical code and a de-identified analysis dataset will be retained under the approved data-management plan.",
+    "participantProtection": "Participation will be voluntary. Trained staff will explain the study before any study-specific procedure and obtain informed consent before collecting questionnaire responses or study measurements. Refusal or withdrawal will not affect access to routine healthcare. Participants with concerning measurements will be directed promptly to the responsible clinical team according to the facility's approved clinical pathway. Study procedures will not replace clinical diagnosis or treatment.",
+    "confidentialityMeasures": "Each participant will be assigned a study code. Direct identifiers will be kept separate from research data, with access limited to authorised staff. Electronic records will be stored in access-controlled systems and any paper records in locked storage. Data exports for analysis will be coded and shared only with authorised recipients under documented agreements. The retention period, destruction process, access log and any cross-border transfer arrangements will follow the final approved protocol and applicable requirements.",
+    "potentialRisks": "Potential risks include temporary discomfort from the blood-pressure cuff, inconvenience, and a possible concern about privacy. Staff will use a private setting where feasible, explain that a measurement is not a definitive diagnosis, minimise collection of identifying information, and refer participants with concerning results to qualified clinical staff. No experimental treatment is administered.",
+    "expectedBenefits": "Participants may not receive a direct medical benefit. The study may contribute evidence to improve screening and referral practices. Any clinically relevant measurement will be communicated through the facility's approved clinical pathway without promising a diagnosis or treatment benefit from research participation.",
+    "vulnerablePopulations": "The study is intended to enrol adults aged 18 years and older who can provide informed consent. Children are excluded. If a participant's decision-making capacity is uncertain, recruitment will pause and the study team will follow the protocol and committee-approved consent safeguards; no substitute consent process will be assumed without prior approval.",
+    "compensation": "No payment will be offered for participation. Any reimbursement of reasonable transport costs, if later proposed, will be described in the protocol and reviewed by the ethics committee before implementation. No reimbursement amount is assumed in this test scenario.",
+    "infoSheetEnglish": {
+      "url": "",
+      "name": ""
+    },
+    "infoSheetFrench": {
+      "url": "",
+      "name": ""
+    },
+    "consentFormEnglish": {
+      "url": "",
+      "name": ""
+    },
+    "consentFormFrench": {
+      "url": "",
+      "name": ""
+    },
+    "dataCollectionTools": {
+      "url": "",
+      "name": ""
+    },
+    "dataCollectionToolsDescription": "A structured interviewer-administered questionnaire will capture age band, sex, relevant medical history, prior blood-pressure screening, awareness of hypertension, healthcare access and selected behavioural factors. A standardised case-report form will record study code, consent status, date/site, blood-pressure readings and referral advice. The questionnaire and case-report form will be piloted for clarity before study launch.",
+    "totalBudget": "12500000",
+    "budgetCurrency": "XAF",
+    "budgetDocument": {
+      "url": "",
+      "name": ""
+    },
+    "authorizationInstitution": "Institut de Santé Communautaire de Yaoundé (fictional)",
+    "authorizationApprover": "Director of Research (fictional role)",
+    "authorizationLetter": {
+      "url": "",
+      "name": ""
+    },
+    "investigatorsBrochure": {
+      "url": "",
+      "name": ""
+    },
+    "participantInsurance": {
+      "url": "",
+      "name": ""
+    },
+    "protocolErrorInsurance": {
+      "url": "",
+      "name": ""
+    },
+    "endOfTrialAgreement": {
+      "url": "",
+      "name": ""
+    },
+    "foreignEthicsApproval": {
+      "url": "",
+      "name": ""
+    },
+    "materialTransferAgreement": {
+      "url": "",
+      "name": ""
+    },
+    "dataSharingAgreement": {
+      "url": "",
+      "name": ""
+    },
+    "paymentReceipt": {
+      "url": "",
+      "name": ""
+    },
+    "paymentReference": "TEST-CNERSH-FEE-2027-0001",
+    "paymentDate": "2027-02-15",
+    "confirmed": false
+  },
+  "pdfUploadChecklist": [
+    {
+      "stage": 1,
+      "file": "01_Master_Research_Protocol.pdf",
+      "requiredForTest": "Recommended for complete end-to-end upload test",
+      "contents": "Versioned full protocol: synopsis, background, rationale, questions, objectives, design, setting, eligibility, recruitment, procedures, sample-size rationale, analysis, ethics, data management, dissemination, references and appendices."
+    },
+    {
+      "stage": 2,
+      "file": "02_PI_CV.pdf",
+      "requiredForTest": "Optional in current client validator; include to test upload",
+      "contents": "Education, appointments, research experience, relevant ethics/GCP training, selected publications and date."
+    },
+    {
+      "stage": 4,
+      "file": "04_Funding_Award_or_Self_Funding_Declaration.pdf",
+      "requiredForTest": "Optional in current client validator; include to test upload",
+      "contents": "Funder, award/reference, amount/currency, covered costs, schedule, sponsor responsibilities and conflicts; or signed self-funding declaration."
+    },
+    {
+      "stage": 12,
+      "file": "12A_Participant_Information_Sheet_EN.pdf",
+      "requiredForTest": "Upload test",
+      "contents": "English participant information, purpose, procedures, duration, risks, benefits, confidentiality, voluntariness, withdrawal and contact details."
+    },
+    {
+      "stage": 12,
+      "file": "12B_Participant_Information_Sheet_FR.pdf",
+      "requiredForTest": "Upload test",
+      "contents": "French equivalent of the participant information sheet, consistent with the English version."
+    },
+    {
+      "stage": 12,
+      "file": "12C_Informed_Consent_Form_EN.pdf",
+      "requiredForTest": "Upload test",
+      "contents": "English consent statement, voluntary choice, comprehension confirmation, signature/date fields and investigator contact."
+    },
+    {
+      "stage": 12,
+      "file": "12D_Informed_Consent_Form_FR.pdf",
+      "requiredForTest": "Upload test",
+      "contents": "French equivalent of the consent form, consistent with the English version."
+    },
+    {
+      "stage": 13,
+      "file": "13_Data_Collection_Tools.pdf",
+      "requiredForTest": "Upload test",
+      "contents": "Questionnaire and case-report form, participant code fields, response options, measurement fields, skip logic and version/date."
+    },
+    {
+      "stage": 14,
+      "file": "14_Detailed_Budget.pdf",
+      "requiredForTest": "Optional in current client validator; include to test upload",
+      "contents": "Itemised quantities, unit costs, totals, currency, justifications and funding source."
+    },
+    {
+      "stage": 15,
+      "file": "15_Institutional_Authorization_Letter.pdf",
+      "requiredForTest": "Optional in current client validator; include to test upload",
+      "contents": "Institutional permission on official letterhead, scope, sites, dates, authorised signatory and reference."
+    },
+    {
+      "stage": 16,
+      "file": "16_Additional_Supporting_Documents.pdf",
+      "requiredForTest": "Upload only applicable items",
+      "contents": "Separate applicable PDFs for investigator brochure, participant insurance, protocol-error insurance, end-of-trial agreement, foreign ethics approval, material transfer agreement and data-sharing agreement."
+    },
+    {
+      "stage": 17,
+      "file": "17_Official_Payment_Receipt.pdf",
+      "requiredForTest": "Only if payment is due in the test environment",
+      "contents": "Genuine test-environment receipt with reference, date, amount and payer. Do not fabricate a real-world receipt."
+    }
+  ],
+  "developerTestNotes": {
+    "documentReferences": "All document url/name values are intentionally blank in submissionFixture. Upload actual PDFs through the application's upload control during UI testing; do not create fake file URLs or IDs.",
+    "finalConfirmation": "submissionFixture.confirmed is false by design. A tester must review the form and deliberately confirm in the UI.",
+    "environment": "Use a dedicated applicant-role test account and a non-production test environment/database. Do not use admin or secretariat accounts for applicant submission tests.",
+    "expectedResult": "Successful test submission should return a tracking code and open the submitted protocol detail page; submission is not ethics approval.",
+    "providerLimit": "The current UploadThing configuration is 16 MiB per file for this endpoint, subject to account/provider constraints.",
+    "validationCaveat": "The detailed stage validation described in the companion test pack is primarily client-side. Do not treat this fixture as proof that server-side validation enforces every field requirement."
+  }
+}
