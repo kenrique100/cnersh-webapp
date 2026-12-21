@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { FileTextIcon, LinkIcon, XIcon } from "lucide-react";
+import { FileTextIcon, XIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { uploadFile } from "@/lib/uploadthing-client";
@@ -242,27 +242,6 @@ export function ProtocolDocumentField({
                 <p className="text-xs text-gray-500 dark:text-gray-400">
                     PDF documents are uploaded to UploadThing. Current provider/account file-size limits still apply.
                 </p>
-                <div className="flex items-center gap-3" aria-hidden="true">
-                    <span className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
-                    <span className="text-xs font-medium uppercase tracking-wide text-gray-400">or add a URL</span>
-                    <span className="h-px flex-1 bg-gray-200 dark:bg-gray-700" />
-                </div>
-                <div className="relative">
-                    <LinkIcon className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-gray-400" aria-hidden="true" />
-                    <Input
-                        id={id}
-                        name={id}
-                        type="url"
-                        value={value.url}
-                        onChange={(event) => onChange({ url: event.target.value, name: value.name || "Linked document", fileId: undefined })}
-                        placeholder="https://example.org/document.pdf"
-                        required={required && !value.url}
-                        aria-invalid={Boolean(error)}
-                        aria-describedby={[hint ? `${id}-hint` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined}
-                        data-testid={`input-${id}`}
-                        className="min-h-11 pl-9 pr-10"
-                    />
-                </div>
                 {value.url && (
                     <div className="flex min-w-0 items-center justify-between gap-2 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-900 dark:border-green-900 dark:bg-green-950/30 dark:text-green-100">
                         <span className="flex min-w-0 items-center gap-2">
