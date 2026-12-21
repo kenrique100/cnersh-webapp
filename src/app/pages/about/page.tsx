@@ -1,3 +1,11 @@
+import { createPublicPageMetadata } from "@/lib/page-metadata";
+
+export const metadata = createPublicPageMetadata({
+    title: "About CNERSH",
+    description: "Learn about CNERSH, its mission, values and role in protecting research participants and promoting ethical health research in Cameroon.",
+    path: "/pages/about",
+});
+
 import Image from "next/image";
 import Link from "next/link";
 import {

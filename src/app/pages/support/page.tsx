@@ -1,3 +1,11 @@
+import { createPublicPageMetadata } from "@/lib/page-metadata";
+
+export const metadata = createPublicPageMetadata({
+    title: "Contact Support",
+    description: "Get support with CNERSH account access, research ethics enquiries and application assistance.",
+    path: "/pages/support",
+});
+
 import Image from "next/image";
 import Link from "next/link";
 
