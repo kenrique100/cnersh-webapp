@@ -6,7 +6,7 @@ import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { verifiedAuthSession } from "@/lib/auth-utils";
 import { db } from "@/lib/db";
 import { isAdminRole } from "@/lib/permissions";
-import { healthNewsInputSchema, healthNewsSortSchema, HEALTH_NEWS_MAX_AGE_DAYS, HEALTH_NEWS_ARCHIVE_GRACE_DAYS, HEALTH_NEWS_PAGE_SIZE, HEALTH_NEWS_RELEVANCE, type HealthNewsSort } from "@/lib/health-news-schema";
+import { healthNewsInputSchema, HEALTH_NEWS_MAX_AGE_DAYS, HEALTH_NEWS_ARCHIVE_GRACE_DAYS, HEALTH_NEWS_PAGE_SIZE } from "@/lib/health-news-schema";
 
 const DAY = 24 * 60 * 60 * 1000;
 const rateWindows = new Map<string, { count: number; resetAt: number }>();
@@ -57,48 +57,21 @@ function invalidateNews() {
   revalidatePath("/admin/health-news");
 }
 
-async function queryPublicHealthNews(sort: HealthNewsSort, offset: number) {
+async function queryPublicHealthNews(offset: number) {
   const cutoff = new Date(Date.now() - HEALTH_NEWS_MAX_AGE_DAYS * DAY);
   const limit = HEALTH_NEWS_PAGE_SIZE + 1;
-  const { viewWeight, clickWeight, gravity, ageOffsetHours } = HEALTH_NEWS_RELEVANCE;
 
-  const rows = sort === "relevant"
-    ? await db.$queryRaw<Array<{ id: string; title: string; url: string; category: string; createdAt: Date; creatorName: string | null; creatorImage: string | null; viewCount: bigint; clickCount: bigint }>>`
-        SELECT n."id", n."title", n."url", n."category", n."createdAt",
-          u."name" AS "creatorName", u."image" AS "creatorImage",
-          (SELECT COUNT(*) FROM "health_news_view" v WHERE v."newsId" = n."id") AS "viewCount",
-          (SELECT COUNT(*) FROM "health_news_click" c WHERE c."newsId" = n."id") AS "clickCount"
-        FROM "health_news" n
-        JOIN "user" u ON u."id" = n."createdById"
-        WHERE n."status" = 'ACTIVE' AND n."createdAt" > ${cutoff}
-        ORDER BY (
-          ((SELECT COUNT(*) FROM "health_news_view" v WHERE v."newsId" = n."id") * ${viewWeight} +
-           (SELECT COUNT(*) FROM "health_news_click" c WHERE c."newsId" = n."id") * ${clickWeight}) /
-          POWER((EXTRACT(EPOCH FROM (NOW() - n."createdAt")) / 3600.0) + ${ageOffsetHours}, ${gravity})
-        ) DESC, n."createdAt" DESC
-        LIMIT ${limit} OFFSET ${offset}
-      `
-    : sort === "mostViewed"
-      ? await db.$queryRaw<Array<{ id: string; title: string; url: string; category: string; createdAt: Date; creatorName: string | null; creatorImage: string | null; viewCount: bigint; clickCount: bigint }>>`
-          SELECT n."id", n."title", n."url", n."category", n."createdAt",
-            u."name" AS "creatorName", u."image" AS "creatorImage",
-            (SELECT COUNT(*) FROM "health_news_view" v WHERE v."newsId" = n."id") AS "viewCount",
-            (SELECT COUNT(*) FROM "health_news_click" c WHERE c."newsId" = n."id") AS "clickCount"
-          FROM "health_news" n JOIN "user" u ON u."id" = n."createdById"
-          WHERE n."status" = 'ACTIVE' AND n."createdAt" > ${cutoff}
-          ORDER BY "viewCount" DESC, n."createdAt" DESC
-          LIMIT ${limit} OFFSET ${offset}
-        `
-      : await db.$queryRaw<Array<{ id: string; title: string; url: string; category: string; createdAt: Date; creatorName: string | null; creatorImage: string | null; viewCount: bigint; clickCount: bigint }>>`
-          SELECT n."id", n."title", n."url", n."category", n."createdAt",
-            u."name" AS "creatorName", u."image" AS "creatorImage",
-            (SELECT COUNT(*) FROM "health_news_view" v WHERE v."newsId" = n."id") AS "viewCount",
-            (SELECT COUNT(*) FROM "health_news_click" c WHERE c."newsId" = n."id") AS "clickCount"
-          FROM "health_news" n JOIN "user" u ON u."id" = n."createdById"
-          WHERE n."status" = 'ACTIVE' AND n."createdAt" > ${cutoff}
-          ORDER BY n."createdAt" DESC
-          LIMIT ${limit} OFFSET ${offset}
-        `;
+  const rows = await db.$queryRaw<Array<{ id: string; title: string; url: string; category: string; createdAt: Date; creatorName: string | null; creatorImage: string | null; viewCount: bigint; clickCount: bigint }>>`
+    SELECT n."id", n."title", n."url", n."category", n."createdAt",
+      u."name" AS "creatorName", u."image" AS "creatorImage",
+      (SELECT COUNT(*) FROM "health_news_view" v WHERE v."newsId" = n."id") AS "viewCount",
+      (SELECT COUNT(*) FROM "health_news_click" c WHERE c."newsId" = n."id") AS "clickCount"
+    FROM "health_news" n
+    JOIN "user" u ON u."id" = n."createdById"
+    WHERE n."status" = 'ACTIVE' AND n."createdAt" > ${cutoff}
+    ORDER BY n."createdAt" DESC
+    LIMIT ${limit} OFFSET ${offset}
+  `;
 
   const items = rows.map((row) => ({
     id: row.id, title: row.title, url: row.url, category: row.category,
@@ -108,17 +81,15 @@ async function queryPublicHealthNews(sort: HealthNewsSort, offset: number) {
   return { items: items.slice(0, HEALTH_NEWS_PAGE_SIZE), hasMore: items.length > HEALTH_NEWS_PAGE_SIZE };
 }
 
-
 const cachedPublicHealthNews = unstable_cache(
-  async (sort: HealthNewsSort, offset: number) => queryPublicHealthNews(sort, offset),
-  ["health-news-public-list-v1"],
+  async (offset: number) => queryPublicHealthNews(offset),
+  ["health-news-public-list-v2"],
   { revalidate: 60, tags: ["health-news"] },
 );
 
-export async function getPublicHealthNews(sortInput: HealthNewsSort = "recent", offsetInput = 0) {
-  const sort = healthNewsSortSchema.parse(sortInput);
+export async function getPublicHealthNews(offsetInput = 0) {
   const offset = Number.isFinite(offsetInput) ? Math.max(0, Math.min(10000, Math.floor(offsetInput))) : 0;
-  return cachedPublicHealthNews(sort, offset);
+  return cachedPublicHealthNews(offset);
 }
 
 export async function recordHealthNewsView(newsId: string) {

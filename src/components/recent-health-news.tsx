@@ -10,7 +10,6 @@ import {
   recordHealthNewsClick,
   recordHealthNewsView,
 } from "@/app/actions/health-news";
-import type { HealthNewsSort } from "@/lib/health-news-schema";
 
 type NewsItem = {
   id: string;
@@ -25,7 +24,6 @@ type NewsItem = {
 };
 
 export default function RecentHealthNews() {
-  const [sort, setSort] = React.useState<HealthNewsSort>("recent");
   const [dismissed, setDismissed] = React.useState(false);
   const [items, setItems] = React.useState<NewsItem[]>([]);
   const [expanded, setExpanded] = React.useState(false);
@@ -43,9 +41,9 @@ export default function RecentHealthNews() {
 
     try {
       const offset = reset ? 0 : itemCount.current;
-      const result = await getPublicHealthNews(sort, offset);
+      const result = await getPublicHealthNews(offset);
 
-      // Ignore stale responses if the user changes the sort while a request is in flight.
+      // Ignore stale responses if a previous request is still in flight.
       if (currentRequest !== requestId.current) return;
 
       itemCount.current = reset ? result.items.length : offset + result.items.length;
@@ -58,25 +56,13 @@ export default function RecentHealthNews() {
         setLoading(false);
       }
     }
-  }, [sort]);
-
-  // Reset the sort-scoped state here (an event handler), not in the effect.
-  // On mount the initial state already equals the reset values, so this is
-  // only needed when the user changes the sort.
-  const handleSortChange = React.useCallback((newSort: HealthNewsSort) => {
-    if (newSort === sort) return;
-    itemCount.current = 0;
-    setItems([]);
-    setExpanded(false);
-    setHasMore(true);
-    setSort(newSort);
-  }, [sort]);
+  }, []);
 
   React.useEffect(() => {
     void load(true);
 
     return () => {
-      // Invalidate requests from a previous sort value or unmounted component.
+      // Invalidate requests from an unmounted component.
       requestId.current += 1;
     };
   }, [load]);
@@ -144,23 +130,6 @@ export default function RecentHealthNews() {
               <X className="size-4" />
             </button>
           </div>
-        </div>
-
-        <div className="mb-3 flex justify-end">
-          <label className="sr-only" htmlFor="cnersh-news-sort">
-            Sort CNERSH news
-          </label>
-          <select
-              id="cnersh-news-sort"
-              aria-label="Sort CNERSH news"
-              value={sort}
-              onChange={(event) => handleSortChange(event.target.value as HealthNewsSort)}
-              className="max-w-[145px] rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
-          >
-            <option value="recent">Recent</option>
-            <option value="relevant">Relevant</option>
-            <option value="mostViewed">Most Viewed</option>
-          </select>
         </div>
 
         {items.length > 0 ? (
