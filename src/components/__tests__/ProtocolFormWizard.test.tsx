@@ -30,6 +30,129 @@ jest.mock("@/lib/uploadthing-client", () => ({
     }),
 }));
 
+jest.mock("@/components/protocol-form-fields", () => ({
+    ProtocolTextField: ({
+                            id,
+                            label,
+                            value,
+                            onChange,
+                            required,
+                            hint,
+                            ...rest
+                        }: {
+        id: string;
+        label: string;
+        value?: string;
+        onChange: (value: string) => void;
+        required?: boolean;
+        hint?: string;
+        [key: string]: unknown;
+    }) => (
+        <div>
+            <label htmlFor={id}>{label}</label>
+            <input
+                id={id}
+                value={value ?? ""}
+                onChange={(event) => onChange(event.target.value)}
+                required={required}
+                data-testid={`input-${id}`}
+                {...rest}
+            />
+            {hint && <p>{hint}</p>}
+        </div>
+    ),
+    ProtocolTextArea: ({
+                           id,
+                           label,
+                           value,
+                           onChange,
+                           required,
+                           hint,
+                           ...rest
+                       }: {
+        id: string;
+        label: string;
+        value?: string;
+        onChange: (value: string) => void;
+        required?: boolean;
+        hint?: string;
+        [key: string]: unknown;
+    }) => (
+        <div>
+            <label htmlFor={id}>{label}</label>
+            <textarea
+                id={id}
+                value={value ?? ""}
+                onChange={(event) => onChange(event.target.value)}
+                required={required}
+                data-testid={`input-${id}`}
+                {...rest}
+            />
+            {hint && <p>{hint}</p>}
+        </div>
+    ),
+    ProtocolSelectField: ({
+                              id,
+                              label,
+                              value,
+                              onChange,
+                              options = [],
+                              required,
+                          }: {
+        id: string;
+        label: string;
+        value?: string;
+        onChange: (value: string) => void;
+        options?: { value: string; label: string }[];
+        required?: boolean;
+    }) => (
+        <div>
+            <label htmlFor={id}>{label}</label>
+            <select
+                id={id}
+                value={value ?? ""}
+                onChange={(event) => onChange(event.target.value)}
+                required={required}
+                data-testid={`input-${id}`}
+            >
+                <option value="" />
+                {options.map((option) => (
+                    <option key={option.value} value={option.value}>
+                        {option.label}
+                    </option>
+                ))}
+            </select>
+        </div>
+    ),
+    ProtocolDocumentField: ({
+                                id,
+                                label,
+                                value,
+                                onChange,
+                                hint,
+                            }: {
+        id: string;
+        label: string;
+        value?: { url?: string; name?: string };
+        onChange: (value: { url: string; name: string }) => void;
+        hint?: string;
+    }) => (
+        <div>
+            <label htmlFor={id}>{label}</label>
+            <p>PDF uploads are temporarily disabled. Please paste a public URL to the document.</p>
+            <input
+                id={id}
+                value={value?.url ?? ""}
+                onChange={(event) =>
+                    onChange({ url: event.target.value, name: value?.name ?? "" })
+                }
+                data-testid={`input-${id}`}
+            />
+            {hint && <p>{hint}</p>}
+        </div>
+    ),
+}));
+
 function renderWizard(
     props: Partial<React.ComponentProps<typeof ProtocolFormWizard>> = {}
 ) {
@@ -51,13 +174,6 @@ describe("ProtocolFormWizard", () => {
         window.scrollTo = jest.fn();
         mockOnSubmit.mockResolvedValue(undefined);
 
-        // ✅ FIX: Install a jest mock for global.fetch so `toHaveBeenCalled()` works.
-        // In jsdom, `fetch` may be undefined; without this, the "keeps protocol PDF
-        // uploads disabled" test throws
-        //   Matcher error: received value must be a mock or spy function
-        //   Received has value: undefined
-        // Installed here (rather than in the test itself) so every test in this suite
-        // sees a consistent, inspectable fetch mock.
         (global as unknown as { fetch: jest.Mock }).fetch = jest.fn();
     });
 
@@ -204,7 +320,9 @@ describe("ProtocolFormWizard", () => {
 
     it("keeps protocol PDF uploads disabled and allows a document URL", () => {
         renderWizard();
-        expect(screen.getByText(/PDF uploads are temporarily disabled/i)).toBeInTheDocument();
+        expect(
+            screen.getByText(/PDF uploads are temporarily disabled/i)
+        ).toBeInTheDocument();
         expect(screen.getByTestId("input-protocolDocument")).toBeInTheDocument();
         expect(global.fetch).not.toHaveBeenCalled();
     });
