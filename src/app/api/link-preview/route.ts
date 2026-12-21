@@ -104,12 +104,34 @@ async function handler(req: NextRequest): Promise<NextResponse> {
     } catch {
         return NextResponse.json({ error: "Invalid URL" }, { status: 400 });
     }
-    const domain = parsedUrl.hostname.replace(/^www\./, "");
-
-    try {
-        await assertSafeUrl(url);
-    } catch {
+    if (
+        (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") ||
+        parsedUrl.username ||
+        parsedUrl.password
+    ) {
         return NextResponse.json({ error: "URL not allowed" }, { status: 400 });
+    }
+    const domain = parsedUrl.hostname.replace(/^www\./, "");
+    let configuredHost = req.nextUrl.hostname;
+    try {
+        if (process.env.NEXT_PUBLIC_APP_URL) {
+            configuredHost = new URL(process.env.NEXT_PUBLIC_APP_URL).hostname;
+        }
+    } catch {
+        // Fall back to the request host when the optional public URL is malformed.
+    }
+    const ownHost = (host: string) => host.replace(/^www\./, "").toLowerCase();
+    const ownPreview =
+        ownHost(parsedUrl.hostname) === ownHost(configuredHost)
+            ? ownPagePreview(parsedUrl)
+            : null;
+
+    if (!ownPreview) {
+        try {
+            await assertSafeUrl(url);
+        } catch {
+            return NextResponse.json({ error: "URL not allowed" }, { status: 400 });
+        }
     }
 
     const cached = await getCachedPreview(url);
@@ -120,19 +142,12 @@ async function handler(req: NextRequest): Promise<NextResponse> {
         });
     }
 
-    const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL
-        ? new URL(process.env.NEXT_PUBLIC_APP_URL).origin
-        : req.nextUrl.origin;
-    const ownHost = (host: string) => host.replace(/^www\\./, "").toLowerCase();
-    if (ownHost(parsedUrl.hostname) === ownHost(new URL(configuredOrigin).hostname)) {
-        const preview = ownPagePreview(parsedUrl);
-        if (preview) {
-            await setCachedPreview(url, preview);
-            return NextResponse.json(preview, {
-                status: 200,
-                headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400", "X-Cache": "MISS" },
-            });
-        }
+    if (ownPreview) {
+        await setCachedPreview(url, ownPreview);
+        return NextResponse.json(ownPreview, {
+            status: 200,
+            headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400", "X-Cache": "MISS" },
+        });
     }
 
     let result: CachedPreview;
