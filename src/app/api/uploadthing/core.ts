@@ -5,7 +5,7 @@ import { db } from "@/lib/db";
 import { performBasicMalwareCheck, validateMimeType } from "@/lib/file-validation";
 import { sanitizeFilename } from "@/lib/sanitize-filename";
 import { utapi } from "@/lib/uploadthing";
-import { PROTOCOL_SUBMISSION, UPLOAD_PURPOSES } from "@/lib/upload-policy";
+import { UPLOAD_PURPOSES } from "@/lib/upload-policy";
 
 const f = createUploadthing();
 
