@@ -95,7 +95,7 @@ export async function getUserDashboardData() {
     }
 }
 
-/** Dashboard stats for admin and super admin */
+/** Dashboard stats for admin and Secretariat */
 export async function getAdminDashboardData() {
     const session = await verifiedAuthSession();
 
@@ -109,8 +109,8 @@ export async function getAdminDashboardData() {
             return null;
         }
 
-        const isSuperAdmin = user.role === "superadmin";
-        const visibleUserFilter = isSuperAdmin ? {} : { role: "user" as const };
+        const issecretariat = user.role === "secretariat";
+        const visibleUserFilter = issecretariat ? {} : { role: "user" as const };
 
         const [
             totalUsers,
@@ -141,7 +141,7 @@ export async function getAdminDashboardData() {
             db.communityTopic.count({ where: { deleted: false } }),
             db.report.count({ where: { status: "PENDING" } }),
             db.auditLog.findMany({
-                where: isSuperAdmin ? {} : { userId: session.user.id },
+                where: issecretariat ? {} : { userId: session.user.id },
                 include: {
                     user: { select: { name: true, email: true } },
                 },
@@ -184,7 +184,7 @@ export async function getAdminDashboardData() {
         ]);
 
         return {
-            isSuperAdmin,
+            issecretariat,
             stats: {
                 totalUsers,
                 activeUsers: totalUsers - bannedUsers,

@@ -5,7 +5,7 @@ import { Pool } from "pg";
 import { hashPassword } from "better-auth/crypto";
 import { randomUUID } from "crypto";
 
-type SeedRole = "superadmin" | "admin";
+type SeedRole = "secretariat" | "admin";
 
 async function upsertUser(
     prisma: PrismaClient,
@@ -155,8 +155,8 @@ async function main() {
             password: process.env.SUPER_ADMIN_PASSWORD!,
             name:
                 process.env.SUPER_ADMIN_NAME ||
-                "Super Admin",
-            role: "superadmin",
+                "Secretariat",
+            role: "secretariat",
         });
 
         await upsertUser(prisma, {

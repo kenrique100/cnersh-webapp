@@ -6,7 +6,7 @@ export const activeUserFilter = {
 
 /**
  * Same as `activeUserFilter`, but scoped to one role.
- * Example: `activeUserWithRoleFilter("superadmin")`.
+ * Example: `activeUserWithRoleFilter("secretariat")`.
  */
 export function activeUserWithRoleFilter(role: string): Prisma.UserWhereInput {
     return {

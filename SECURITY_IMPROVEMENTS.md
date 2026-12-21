@@ -9,7 +9,7 @@ flowchart TB
     User[Applicant or public user]
     Reviewer[Assigned reviewer]
     Admin[Administrator]
-    Super[Superadministrator]
+    Super[secretariatistrator]
     Edge[Next.js route or server action]
     Auth[Session authentication]
     Policy[Role and object policy]
@@ -48,17 +48,17 @@ classDiagram
       +moderation
       +manage users
     }
-    class Superadmin {
+    class secretariat {
       +manage administrators
       +assign privileged roles
     }
     User <|-- Admin
-    Admin <|-- Superadmin
+    Admin <|-- secretariat
 ```
 
 - An administrator may manage ordinary users only.
-- An administrator cannot grant administrator or superadministrator.
-- A superadministrator may manage lower roles but not a peer superadministrator.
+- An administrator cannot grant administrator or secretariatistrator.
+- A secretariatistrator may manage lower roles but not a peer secretariatistrator.
 - Role assignment and target management are separate policy decisions.
 
 ## Implemented controls

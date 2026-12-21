@@ -28,17 +28,17 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
 }
 
 /**
- * Notify the protocol's reviewer and every superadmin.
+ * Notify the protocol's reviewer and every secretariat.
  * Never broadcasts to all admins.
  */
-async function notifyReviewerAndSuperadmins(opts: {
+async function notifyReviewerAndsecretariats(opts: {
     projectId: string;
     message: string;
     excludeUserId?: string;
 }) {
     const reviewer = await getCurrentReviewer(opts.projectId);
-    const superadmins = await db.user.findMany({
-        where: activeUserWithRoleFilter("superadmin"),
+    const secretariats = await db.user.findMany({
+        where: activeUserWithRoleFilter("secretariat"),
         select: { id: true, email: true, name: true },
     });
 
@@ -50,7 +50,7 @@ async function notifyReviewerAndSuperadmins(opts: {
             name: reviewer.reviewer.name,
         });
     }
-    for (const s of superadmins) recipients.push({ id: s.id, email: s.email, name: s.name });
+    for (const s of secretariats) recipients.push({ id: s.id, email: s.email, name: s.name });
 
     const dedup = new Map<string, { id: string; email: string | null; name: string | null }>();
     for (const r of recipients) {
@@ -81,17 +81,17 @@ async function notifyReviewerAndSuperadmins(opts: {
     }
 }
 
-/** True when the caller is the protocol's current reviewer or a superadmin. */
-async function assertReviewerOrSuperadmin(projectId: string, userId: string) {
+/** True when the caller is the protocol's current reviewer or a secretariat. */
+async function assertReviewerOrsecretariat(projectId: string, userId: string) {
     const user = await db.user.findUnique({
         where: { id: userId },
         select: { role: true },
     });
-    if (user?.role === "superadmin") return;
+    if (user?.role === "secretariat") return;
     const current = await getCurrentReviewer(projectId);
     if (current?.reviewerId !== userId) {
         throw new Error(
-            "Forbidden: Only the protocol's reviewer or a superadmin may access this"
+            "Forbidden: Only the protocol's reviewer or a secretariat may access this"
         );
     }
 }
@@ -123,10 +123,10 @@ export async function reportSAE(data: {
         select: { role: true },
     });
     const isOwner = project.userId === session.user.id;
-    const isSuperAdmin = user?.role === "superadmin";
+    const issecretariat = user?.role === "secretariat";
 
-    if (!isOwner && !isSuperAdmin) {
-        await assertReviewerOrSuperadmin(input.projectId, session.user.id);
+    if (!isOwner && !issecretariat) {
+        await assertReviewerOrsecretariat(input.projectId, session.user.id);
     }
 
     if (project.status !== "APPROVED" && project.status !== "APPROVED_WITH_CONDITIONS") {
@@ -184,14 +184,14 @@ export async function reportSAE(data: {
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable }
     );
 
-    await notifyReviewerAndSuperadmins({
+    await notifyReviewerAndsecretariats({
         projectId: input.projectId,
         message: `SAE reported for protocol "${project.title}" (${input.eventType.replaceAll("_", " ")})${isLate ? " - LATE SUBMISSION" : ""}`,
         excludeUserId: session.user.id,
-    }).catch((error) => console.error("Error notifying reviewer/superadmins about SAE:", error));
+    }).catch((error) => console.error("Error notifying reviewer/secretariats about SAE:", error));
 
     if (input.eventType === "LIFE_THREATENING" || input.eventType === "FATAL") {
-        await notifyReviewerAndSuperadmins({
+        await notifyReviewerAndsecretariats({
             projectId: input.projectId,
             message: `URGENT: ${input.eventType} event reported for protocol "${project.title}". Immediate action required.`,
             excludeUserId: session.user.id,
@@ -220,10 +220,10 @@ export async function getProjectSAEReports(projectId: string) {
         select: { role: true },
     });
     const isOwner = project.userId === session.user.id;
-    const isSuperAdmin = user?.role === "superadmin";
+    const issecretariat = user?.role === "secretariat";
 
-    if (!isOwner && !isSuperAdmin) {
-        await assertReviewerOrSuperadmin(validProjectId, session.user.id);
+    if (!isOwner && !issecretariat) {
+        await assertReviewerOrsecretariat(validProjectId, session.user.id);
     }
 
     return db.sAEReport.findMany({
@@ -235,7 +235,7 @@ export async function getProjectSAEReports(projectId: string) {
 
 /**
  * Admin-scoped: a regular admin sees only reports for protocols they are the
- * current reviewer of; the superadmin sees all.
+ * current reviewer of; the secretariat sees all.
  */
 export async function getAllSAEReports() {
     const session = await verifiedAuthSession();
@@ -243,14 +243,14 @@ export async function getAllSAEReports() {
         where: { id: session.user.id },
         select: { role: true },
     });
-    if (user?.role !== "admin" && user?.role !== "superadmin") {
+    if (user?.role !== "admin" && user?.role !== "secretariat") {
         throw new Error("Forbidden");
     }
 
-    const isSuperAdmin = user.role === "superadmin";
+    const issecretariat = user.role === "secretariat";
     return db.sAEReport.findMany({
         where: {
-            project: isSuperAdmin
+            project: issecretariat
                 ? { deleted: false }
                 : {
                     deleted: false,

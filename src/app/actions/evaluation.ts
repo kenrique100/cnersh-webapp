@@ -275,7 +275,7 @@ export async function getProjectEvaluationReports(projectId: string) {
         where: { id: session.user.id },
         select: { role: true },
     });
-    if (user?.role !== "admin" && user?.role !== "superadmin") {
+    if (user?.role !== "admin" && user?.role !== "secretariat") {
         throw new Error("Forbidden: Evaluation reports are restricted to admin users");
     }
 
@@ -285,9 +285,9 @@ export async function getProjectEvaluationReports(projectId: string) {
     });
     if (!project) throw new Error("Protocol not found");
 
-    // P16: only the current reviewer or superadmin may read evaluation reports.
-    const isSuperAdmin = user.role === "superadmin";
-    if (!isSuperAdmin) {
+    // P16: only the current reviewer or secretariat may read evaluation reports.
+    const issecretariat = user.role === "secretariat";
+    if (!issecretariat) {
         const mine = await db.reviewAssignment.findFirst({
             where: {
                 projectId: validProjectId,
@@ -298,7 +298,7 @@ export async function getProjectEvaluationReports(projectId: string) {
         });
         if (!mine) {
             throw new Error(
-                "Forbidden: Only the protocol's reviewer or a superadmin may read evaluation reports"
+                "Forbidden: Only the protocol's reviewer or a secretariat may read evaluation reports"
             );
         }
     }
@@ -311,7 +311,7 @@ export async function getProjectEvaluationReports(projectId: string) {
         },
         select: { id: true },
     });
-    if (excluded && !isSuperAdmin) {
+    if (excluded && !issecretariat) {
         throw new Error("Forbidden: Excluded reviewers cannot access evaluation reports");
     }
 

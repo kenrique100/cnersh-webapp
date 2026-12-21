@@ -6,7 +6,7 @@ import { sendNotificationEmail } from "@/lib/send-notification-email";
 import ProtocolRenewalReminder from "@/emails/protocol-renewal-reminder";
 
 /**
- * Sends a notification to all admin and superadmin users.
+ * Sends a notification to all admin and secretariat users.
  * Also sends email notifications via Resend.
  */
 export async function notifyAdmins(data: {
@@ -17,7 +17,7 @@ export async function notifyAdmins(data: {
 }) {
     const admins = await db.user.findMany({
         where: {
-            role: { in: ["admin", "superadmin"] },
+            role: { in: ["admin", "secretariat"] },
             banned: { not: true },
             ...(data.excludeUserId ? { id: { not: data.excludeUserId } } : {}),
         },
