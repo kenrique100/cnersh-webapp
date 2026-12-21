@@ -151,6 +151,7 @@ describe("DashboardSidebar", () => {
             expect(screen.getByText("Protocol Review")).toBeInTheDocument();
             expect(screen.getByText("Feed Moderation")).toBeInTheDocument();
             expect(screen.getByText("Manage Pages")).toBeInTheDocument();
+            expect(screen.getByRole("link", { name: "Manage News" })).toHaveAttribute("href", "/admin/health-news");
             expect(screen.getByText("Reports")).toBeInTheDocument();
             expect(screen.getByText("Audit Logs")).toBeInTheDocument();
             expect(screen.queryByText("Platform Stats")).not.toBeInTheDocument();

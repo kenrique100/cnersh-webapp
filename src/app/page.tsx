@@ -178,7 +178,7 @@ export default async function Home() {
                         </div>
 
                         <div className="mb-4">
-                            <RecentHealthNews isNewsManager={isAdmin} />
+                            <RecentHealthNews />
                         </div>
 
                         <div className="flex items-center gap-3 px-2 mb-4">
