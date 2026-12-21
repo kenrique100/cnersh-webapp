@@ -40,9 +40,6 @@ export const ourFileRouter = {
         .input(uploadInputSchema)
         .middleware(async ({ input }) => {
             const session = await verifiedAuthSession();
-            if (input.uploadPurpose === PROTOCOL_SUBMISSION) {
-                throw new Error("Protocol document uploads are temporarily disabled.");
-            }
             return { userId: session.user.id };
         })
         .onUploadComplete(async ({ metadata, file }) => {
