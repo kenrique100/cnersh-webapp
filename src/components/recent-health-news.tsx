@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { ChevronDown, Eye, MousePointerClick, Newspaper, X } from "lucide-react";
+import { ChevronDown, Eye, MousePointerClick, X } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Card } from "@/components/ui/card";
 import {
@@ -27,7 +27,7 @@ export default function RecentHealthNews() {
   const [dismissed, setDismissed] = React.useState(false);
   const [items, setItems] = React.useState<NewsItem[]>([]);
   const [expanded, setExpanded] = React.useState(false);
-  const [loading, setLoading] = React.useState(false);
+  const [loading, setLoading] = React.useState(true);
   const [hasMore, setHasMore] = React.useState(true);
 
   const topRef = React.useRef<HTMLDivElement>(null);
@@ -58,10 +58,17 @@ export default function RecentHealthNews() {
     }
   }, []);
 
+  const scrollToCard = React.useCallback(() => {
+    requestAnimationFrame(() => {
+      topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }, []);
+
   React.useEffect(() => {
-    void load(true);
+    const handle = window.setTimeout(() => void load(true), 0);
 
     return () => {
+      window.clearTimeout(handle);
       // Invalidate requests from an unmounted component.
       requestId.current += 1;
     };
@@ -93,14 +100,17 @@ export default function RecentHealthNews() {
     return () => observer.disconnect();
   }, [items, dismissed]);
 
+  const expand = () => {
+    setExpanded(true);
+    void load(false);
+    scrollToCard();
+  };
+
   const collapse = () => {
     setExpanded(false);
     itemCount.current = Math.min(itemCount.current, 4);
     setItems((current) => current.slice(0, 4));
-
-    requestAnimationFrame(() => {
-      topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    scrollToCard();
   };
 
   if (dismissed) return null;
@@ -150,38 +160,38 @@ export default function RecentHealthNews() {
                     </a>
 
                     <div className="mt-2 flex min-w-0 items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400">
-                <span className="flex shrink-0 -space-x-2">
-                  {item.creatorImage ? (
-                      <Image
-                          src={item.creatorImage}
-                          alt=""
-                          width={24}
-                          height={24}
-                          className="size-6 rounded-full border-2 border-white dark:border-gray-950 object-cover"
-                          unoptimized
-                      />
-                  ) : (
-                      <span className="flex size-6 items-center justify-center rounded-full border-2 border-white bg-sky-700 dark:border-gray-950 text-[9px] font-bold text-white">
-                      {item.creatorName.slice(0, 1).toUpperCase()}
-                    </span>
-                  )}
-                  <span className="flex size-6 items-center justify-center rounded-full border-2 border-white bg-emerald-700 dark:border-gray-950 text-[9px] font-bold text-white">
-                    C
-                  </span>
-                </span>
+                      <span className="flex shrink-0 -space-x-2">
+                        {item.creatorImage ? (
+                            <Image
+                                src={item.creatorImage}
+                                alt=""
+                                width={24}
+                                height={24}
+                                className="size-6 rounded-full border-2 border-white dark:border-gray-950 object-cover"
+                                unoptimized
+                            />
+                        ) : (
+                            <span className="flex size-6 items-center justify-center rounded-full border-2 border-white bg-sky-700 dark:border-gray-950 text-[9px] font-bold text-white">
+                              {item.creatorName.slice(0, 1).toUpperCase()}
+                            </span>
+                        )}
+                        <span className="flex size-6 items-center justify-center rounded-full border-2 border-white bg-emerald-700 dark:border-gray-950 text-[9px] font-bold text-white">
+                          C
+                        </span>
+                      </span>
                       <span className="shrink-0">
-                  {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
-                </span>
+                        {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
+                      </span>
                       <span aria-hidden="true">·</span>
                       <span className="min-w-0 truncate">{item.category}</span>
                       <span aria-hidden="true">·</span>
                       <span className="inline-flex shrink-0 items-center gap-1">
-                  <Eye className="size-3" />
+                        <Eye className="size-3" />
                         {item.viewCount.toLocaleString()}
-                </span>
+                      </span>
                       <span className="sr-only">
-                  {item.clickCount.toLocaleString()} clicks
-                </span>
+                        {item.clickCount.toLocaleString()} clicks
+                      </span>
                     </div>
                     <div className="mt-1 flex items-center gap-1 text-[10px] text-gray-500 dark:text-gray-500">
                       <MousePointerClick className="size-3" />
@@ -197,9 +207,9 @@ export default function RecentHealthNews() {
         )}
 
         <div className="mt-3 flex items-center justify-between gap-2 pb-1">
-        <span className="text-[10px] text-gray-500 dark:text-gray-500">
-          Official updates from CNERSH
-        </span>
+          <span className="text-[10px] text-gray-500 dark:text-gray-500">
+            Official updates from CNERSH
+          </span>
           {expanded ? (
               <button
                   type="button"
@@ -214,10 +224,7 @@ export default function RecentHealthNews() {
                   type="button"
                   aria-expanded="false"
                   disabled={loading}
-                  onClick={() => {
-                    setExpanded(true);
-                    void load(false);
-                  }}
+                  onClick={expand}
                   className="inline-flex items-center gap-1 text-xs font-semibold text-sky-300 hover:text-white disabled:opacity-50"
               >
                 {loading ? "Loading…" : "More news"} <ChevronDown className="size-3" />
