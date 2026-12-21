@@ -187,6 +187,7 @@ export async function updateHealthNews(idInput: string, input: unknown, expected
 }
 
 export async function setHealthNewsStatus(idInput: string, action: "archive" | "restore") {
+  if (action !== "archive" && action !== "restore") throw new Error("Invalid action");
   const session = await requireNewsManager();
   const id = zId(idInput);
   const now = new Date();

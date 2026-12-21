@@ -21,13 +21,15 @@ export default function RecentHealthNews() {
   const [hasMore, setHasMore] = React.useState(true);
   const topRef = React.useRef<HTMLDivElement>(null);
   const viewed = React.useRef(new Set<string>());
+  const itemCount = React.useRef(0);
   const observer = React.useRef<IntersectionObserver | null>(null);
 
   const load = React.useCallback(async (reset: boolean) => {
     setLoading(true);
     try {
-      const offset = reset ? 0 : items.length;
+      const offset = reset ? 0 : itemCount.current;
       const result = await getPublicHealthNews(sort, offset);
+      itemCount.current = reset ? result.items.length : offset + result.items.length;
       setItems((current) => reset ? result.items : [...current, ...result.items]);
       setHasMore(result.hasMore);
     } catch {
@@ -35,9 +37,9 @@ export default function RecentHealthNews() {
     } finally {
       setLoading(false);
     }
-  }, [items.length, sort]);
+  }, [sort]);
 
-  React.useEffect(() => { void load(true); }, [sort]);
+  React.useEffect(() => { void load(true); }, [load]);
 
   React.useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
@@ -58,6 +60,7 @@ export default function RecentHealthNews() {
 
   const collapse = () => {
     setExpanded(false);
+    itemCount.current = Math.min(itemCount.current, 4);
     setItems((current) => current.slice(0, 4));
     requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
@@ -69,7 +72,7 @@ export default function RecentHealthNews() {
           <Newspaper className="size-4 shrink-0 text-blue-600 dark:text-blue-400" />
           <h3 className="truncate text-sm font-bold text-zinc-900 dark:text-zinc-100">Recent Health News</h3>
         </div>
-        <select aria-label="Sort health news" value={sort} onChange={(event) => { setSort(event.target.value as HealthNewsSort); setItems([]); setExpanded(false); setHasMore(true); }} className="max-w-[125px] rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
+        <select aria-label="Sort health news" value={sort} onChange={(event) => { setSort(event.target.value as HealthNewsSort); itemCount.current = 0; setItems([]); setExpanded(false); setHasMore(true); }} className="max-w-[125px] rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">
           <option value="recent">Recent</option>
           <option value="relevant">Relevant</option>
           <option value="mostViewed">Most Viewed</option>
