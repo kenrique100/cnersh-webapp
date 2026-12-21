@@ -20,6 +20,54 @@ function fallback(domain: string, title = domain): CachedPreview {
     return { title, description: "", image: thumbnail, favicon, domain };
 }
 
+const OWN_PAGE_METADATA: Record<string, { title: string; description: string }> = {
+    "/pages": {
+        title: "CNERSH Public Information",
+        description: "Official information, resources and public pages from the Cameroon National Ethics Committee for Research in Health.",
+    },
+    "/pages/about": {
+        title: "About CNERSH",
+        description: "Learn about CNERSH, its mission, values and role in protecting research participants and promoting ethical health research in Cameroon.",
+    },
+    "/pages/accessibility": {
+        title: "CNERSH Accessibility",
+        description: "Accessibility information and inclusive access commitments for the CNERSH platform.",
+    },
+    "/pages/article": {
+        title: "CNERSH Privacy Information",
+        description: "Information about privacy, responsible data use and safeguards for people using the CNERSH platform.",
+    },
+    "/pages/contract-rex": {
+        title: "Contract Rex Org",
+        description: "Information about Contract Rex Org and its relationship to the CNERSH platform.",
+    },
+    "/pages/privacy-terms": {
+        title: "CNERSH Privacy and Terms",
+        description: "Read the privacy information and terms governing use of the CNERSH platform.",
+    },
+    "/pages/support": {
+        title: "Contact CNERSH Support",
+        description: "Get support with CNERSH account access, research ethics enquiries and application assistance.",
+    },
+};
+
+function ownPagePreview(url: URL): CachedPreview | null {
+    const pathname = url.pathname.replace(/\\/+$/, "") || "/";
+    const metadata = OWN_PAGE_METADATA[pathname];
+    if (!metadata) return null;
+    const image = new URL(
+        "/api/link-preview/thumbnail?title=" + encodeURIComponent(metadata.title) + "&domain=CNERSH",
+        url.origin,
+    ).toString();
+    return {
+        title: metadata.title,
+        description: metadata.description,
+        image,
+        favicon: new URL("/favicon.ico", url.origin).toString(),
+        domain: url.hostname.replace(/^www\\./, ""),
+    };
+}
+
 async function safeFetchHtml(startUrl: string): Promise<{ html: string; finalUrl: string } | null> {
     let currentUrl = startUrl;
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
@@ -70,6 +118,21 @@ async function handler(req: NextRequest): Promise<NextResponse> {
             status: 200,
             headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400", "X-Cache": "HIT" },
         });
+    }
+
+    const configuredOrigin = process.env.NEXT_PUBLIC_APP_URL
+        ? new URL(process.env.NEXT_PUBLIC_APP_URL).origin
+        : req.nextUrl.origin;
+    const ownHost = (host: string) => host.replace(/^www\\./, "").toLowerCase();
+    if (ownHost(parsedUrl.hostname) === ownHost(new URL(configuredOrigin).hostname)) {
+        const preview = ownPagePreview(parsedUrl);
+        if (preview) {
+            await setCachedPreview(url, preview);
+            return NextResponse.json(preview, {
+                status: 200,
+                headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400", "X-Cache": "MISS" },
+            });
+        }
     }
 
     let result: CachedPreview;
