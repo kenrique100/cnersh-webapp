@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const mockCreatePost = jest.fn();
@@ -202,19 +202,40 @@ beforeEach(() => {
 
 describe("PostComposer", () => {
     describe("URL paste detection", () => {
-        it("detects a pasted URL and displays its preview", async () => {
-            const { user } = setup();
+        // ✅ FIX: `userEvent.paste(textarea, text)` doesn't reliably set
+        // `event.clipboardData` in jsdom. The component's `onPaste` handler
+        // calls `event.clipboardData.getData("text/plain")` — if
+        // `clipboardData` is undefined, the handler throws and the state
+        // updates (setLinkUrl / setShowLinkInput) never happen, leaving the
+        // DOM without the "Paste a link URL" input or the preview.
+        //
+        // Use `fireEvent.paste` with an explicit `clipboardData` stub so the
+        // handler always receives a working `getData` method.
+        it("detects a pasted URL and displays its preview", () => {
+            setup();
             const textarea = screen.getByPlaceholderText(/share an update/i);
-            await user.paste(textarea, "Read this: https://example.com/research/article.");
-            expect(screen.getByPlaceholderText(/paste a link url/i)).toHaveValue("https://example.com/research/article");
-            expect(screen.getByTestId("link-preview")).toHaveTextContent("https://example.com/research/article");
+            fireEvent.paste(textarea, {
+                clipboardData: {
+                    getData: () => "Read this: https://example.com/research/article.",
+                },
+            });
+            expect(
+                screen.getByPlaceholderText(/paste a link url/i),
+            ).toHaveValue("https://example.com/research/article");
+            expect(screen.getByTestId("link-preview")).toHaveTextContent(
+                "https://example.com/research/article",
+            );
         });
 
-        it("ignores unsafe pasted URL schemes", async () => {
-            const { user } = setup();
+        it("ignores unsafe pasted URL schemes", () => {
+            setup();
             const textarea = screen.getByPlaceholderText(/share an update/i);
-            await user.paste(textarea, "javascript:alert(1)");
-            expect(screen.queryByPlaceholderText(/paste a link url/i)).not.toBeInTheDocument();
+            fireEvent.paste(textarea, {
+                clipboardData: { getData: () => "javascript:alert(1)" },
+            });
+            expect(
+                screen.queryByPlaceholderText(/paste a link url/i),
+            ).not.toBeInTheDocument();
             expect(screen.queryByTestId("link-preview")).not.toBeInTheDocument();
         });
     });
@@ -361,12 +382,6 @@ describe("PostComposer", () => {
             ).not.toBeInTheDocument();
         });
 
-        // ✅ FIX: The component uses mutually-exclusive UI toggles — opening
-        // Video hides Photo's upload control. Media mixing still works at the
-        // *state* level: uploading image → uploading video → both appear in
-        // `createPost`. That state-level behaviour is already covered by
-        // "uploads audio alongside photos and videos in the same post" below.
-        // This test now asserts the actual UI toggle behaviour.
         it("hides the image upload control when Video is opened (mutually exclusive toggles)", async () => {
             const { user } = setup();
             await user.click(screen.getByRole("button", { name: /photo/i }));
