@@ -119,7 +119,7 @@ export default function NavbarMobileMenu({
                                                 ? "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200"
                                                 : "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300"
                                         )}>
-                                            {user?.role === "superadmin" ? "Secretariat" : "Admin"}
+                                            {user?.role === "secretariat" ? "Secretariat" : "Admin"}
                                         </span>
                                     )}
                                 </div>

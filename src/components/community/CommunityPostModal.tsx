@@ -90,7 +90,7 @@ export function CommunityPostModal({
                                 </Avatar>
                                 <div>
                                     <p className="font-semibold text-lg">
-                                        {selectedUser.role === "admin" || selectedUser.role === "superadmin"
+                                        {selectedUser.role === "admin" || selectedUser.role === "secretariat"
                                             ? "CNERSH Admin"
                                             : selectedUser.name || "Unknown"}
                                     </p>

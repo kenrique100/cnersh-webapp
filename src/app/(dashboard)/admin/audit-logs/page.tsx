@@ -53,7 +53,7 @@ export default async function AuditLogsPage() {
         select: { role: true },
     });
 
-    if (user?.role !== "admin" && user?.role !== "superadmin") {
+    if (user?.role !== "admin" && user?.role !== "secretariat") {
         redirect("/dashboard");
     }
 

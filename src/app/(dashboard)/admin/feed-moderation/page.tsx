@@ -21,7 +21,7 @@ export default async function FeedModerationPage() {
         console.error("Error fetching user for feed moderation:", error);
     }
 
-    if (userRole !== "admin" && userRole !== "superadmin") {
+    if (userRole !== "admin" && userRole !== "secretariat") {
         redirect("/dashboard");
     }
 
