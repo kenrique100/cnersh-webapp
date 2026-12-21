@@ -24,8 +24,7 @@ import {
     NewspaperIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { NavbarPage, NavbarProps, NavItem } from "./types";
-import { OurPagesDropdown } from "./NavbarOurPagesDropdown";
+import type { NavbarProps, NavItem } from "./types";
 import { ResourcesMobileDropdown } from "./NavbarResourcesDropdown";
 import { EthicalClearanceMobileDropdown } from "./NavbarEthicalClearanceDropdown";
 import { SOPsDropdown } from "./NavbarSOPsDropdown";
@@ -65,22 +64,20 @@ interface NavbarMobileMenuProps {
     isAdmin: boolean;
     notificationCount: number;
     pathname: string;
-    pages: NavbarPage[];
     handleSignOut: () => Promise<void>;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 }
 
 export default function NavbarMobileMenu({
-                                             user,
-                                             isAdmin,
-                                             notificationCount,
-                                             pathname,
-                                             pages,
-                                             handleSignOut,
-                                             open,
-                                             onOpenChange,
-                                         }: NavbarMobileMenuProps) {
+    user,
+    isAdmin,
+    notificationCount,
+    pathname,
+    handleSignOut,
+    open,
+    onOpenChange,
+}: NavbarMobileMenuProps) {
     const isSecretariat = user?.role === "secretariat";
     const mobileNavItems = isAdmin
         ? adminMobileNavItems.filter((item) => !isSecretariat || item.href !== "/protocols")
@@ -97,7 +94,7 @@ export default function NavbarMobileMenu({
                 <div className="flex flex-col gap-2 p-4 pt-8">
                     {user ? (
                         <>
-                            {/* User Info Header */}
+                            {/* User info */}
                             <div className="flex items-center gap-3 pb-4 border-b border-gray-200 dark:border-gray-800">
                                 <UserAvatar
                                     name={user.name}
@@ -110,9 +107,7 @@ export default function NavbarMobileMenu({
                                     <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
                                         {user.name || "User"}
                                     </p>
-                                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                                        {user.email}
-                                    </p>
+                                    <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{user.email}</p>
                                     {isAdmin && (
                                         <span className={cn(
                                             "mt-1 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium w-fit",
@@ -126,7 +121,7 @@ export default function NavbarMobileMenu({
                                 </div>
                             </div>
 
-                            {/* All Navigation Links */}
+                            {/* Account navigation */}
                             <div className="flex flex-col gap-0.5 py-2">
                                 {mobileNavItems.map((item) => {
                                     const Icon = item.icon;
@@ -156,9 +151,8 @@ export default function NavbarMobileMenu({
                                 })}
                             </div>
 
-                            {/* Top-level info dropdowns */}
+                            {/* Information navigation */}
                             <div className="border-t border-gray-200 dark:border-gray-800 pt-2">
-                                <OurPagesDropdown pathname={pathname} pages={pages} onNavigate={() => onOpenChange(false)} />
                                 <ResourcesMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <EthicalClearanceMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <SOPsDropdown onNavigate={() => onOpenChange(false)} />
@@ -178,23 +172,18 @@ export default function NavbarMobileMenu({
                         </>
                     ) : (
                         <>
-                            {/* Sign In / Sign Up */}
+                            {/* Sign in / Sign up */}
                             <div className="flex flex-col gap-2 pb-4 border-b border-gray-200 dark:border-gray-800">
                                 <Link href="/sign-in" onClick={() => onOpenChange(false)}>
-                                    <Button variant="outline" className="w-full text-sm font-medium">
-                                        Sign In
-                                    </Button>
+                                    <Button variant="outline" className="w-full text-sm font-medium">Sign In</Button>
                                 </Link>
                                 <Link href="/sign-up" onClick={() => onOpenChange(false)}>
-                                    <Button className="w-full bg-blue-700 hover:bg-blue-800 text-white text-sm font-medium">
-                                        Sign Up
-                                    </Button>
+                                    <Button className="w-full bg-blue-700 hover:bg-blue-800 text-white text-sm font-medium">Sign Up</Button>
                                 </Link>
                             </div>
 
-                            {/* Top-level info dropdowns */}
+                            {/* Information navigation */}
                             <div className="py-2">
-                                <OurPagesDropdown pathname={pathname} onNavigate={() => onOpenChange(false)} />
                                 <ResourcesMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <EthicalClearanceMobileDropdown onNavigate={() => onOpenChange(false)} />
                                 <SOPsDropdown onNavigate={() => onOpenChange(false)} />
