@@ -96,7 +96,7 @@ function makeReplies(count: number) {
 const baseProps = {
     currentUserId: "u1",
     isAdmin: false,
-    isSuperAdmin: false,
+    issecretariat: false,
     users,
     messageText: "",
     setMessageText: jest.fn(),
@@ -414,7 +414,7 @@ describe("CommunityCommentSection — chat disabled", () => {
             <CommunityCommentSection
                 {...baseProps}
                 currentUserId="u2"
-                isSuperAdmin
+                issecretariat
                 selectedTopic={makeTopic({ userId: "u1" })}
                 messagesEndRef={React.createRef<HTMLDivElement>()}
             />
@@ -427,7 +427,7 @@ describe("CommunityCommentSection — chat disabled", () => {
             <CommunityCommentSection
                 {...baseProps}
                 currentUserId="u2"
-                isSuperAdmin={false}
+                issecretariat={false}
                 selectedTopic={makeTopic({ userId: "u1" })}
                 messagesEndRef={React.createRef<HTMLDivElement>()}
             />

@@ -504,7 +504,7 @@ describe("UserManagementClient", () => {
                 hasDeletePermission: false,
             },
         });
-        render(<UserManagementClient {...defaultProps} currentRole="superadmin" />);
+        render(<UserManagementClient {...defaultProps} currentRole="secretariat" />);
         await user.clear(screen.getByDisplayValue("Alice"));
         await user.type(screen.getByLabelText("Name"), "Alice Updated");
         await user.selectOptions(screen.getByLabelText("Role"), "admin");
@@ -608,14 +608,14 @@ describe("UserManagementClient", () => {
         expect(options.map((o) => o.textContent)).toEqual(["user"]);
     });
 
-    it("allows a superadmin to assign all known roles", () => {
+    it("allows a secretariat to assign all known roles", () => {
         mockedUseUsers.mockReturnValue({ ...baseUserStore, isOpen: true });
-        render(<UserManagementClient {...defaultProps} currentRole="superadmin" />);
+        render(<UserManagementClient {...defaultProps} currentRole="secretariat" />);
         const options = screen.getAllByRole("option");
         expect(options.map((o) => o.textContent)).toEqual([
             "user",
             "admin",
-            "superadmin",
+            "secretariat",
         ]);
     });
 
