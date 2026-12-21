@@ -82,6 +82,7 @@ jest.mock('lucide-react', () => ({
     FileTextIcon: () => <span />,
     FlagIcon: () => <span />,
     ScrollTextIcon: () => <span />,
+    NewspaperIcon: () => <span />,
     ChevronDownIcon: () => <span />,
 }));
 
@@ -285,6 +286,7 @@ describe('NavbarMobileMenu', () => {
             );
             expect(screen.queryByText('Protocols')).not.toBeInTheDocument();
             expect(screen.getByText('Protocol Review')).toBeInTheDocument();
+            expect(screen.getByText('Manage News')).toBeInTheDocument();
         });
 
         it('renders the Secretariat badge when role is secretariat', () => {
@@ -308,6 +310,7 @@ describe('NavbarMobileMenu', () => {
                 'Feed Moderation',
                 'Community Mod.',
                 'Manage Pages',
+                'Manage News',
                 'Reports',
                 'Audit Logs',
             ];

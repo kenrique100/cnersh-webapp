@@ -21,6 +21,7 @@ import {
     FileTextIcon,
     FlagIcon,
     ScrollTextIcon,
+    NewspaperIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { NavbarPage, NavbarProps, NavItem } from "./types";
@@ -51,6 +52,7 @@ const adminMobileNavItems: NavItem[] = [
     { href: "/admin/feed-moderation", label: "Feed Moderation", icon: ShieldIcon },
     { href: "/admin/community-moderation", label: "Community Mod.", icon: MessageSquareIcon },
     { href: "/admin/pages", label: "Manage Pages", icon: FileTextIcon },
+    { href: "/admin/health-news", label: "Manage News", icon: NewspaperIcon },
     { href: "/admin/reports", label: "Reports", icon: FlagIcon },
     { href: "/admin/audit-logs", label: "Audit Logs", icon: ScrollTextIcon },
     { href: "/feeds", label: "Feeds", icon: PenSquareIcon },

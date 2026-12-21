@@ -4,11 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Newspaper,
   SearchIcon,
-  PenLineIcon,
-  MessageCircleIcon,
-  HeartIcon,
   FileTextIcon,
   ChevronDownIcon,
   Users,
@@ -18,22 +14,11 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import ProjectTracker from "@/components/project-tracker";
-
-interface UserActivityItem {
-  type: "post" | "comment" | "reaction";
-  id: string;
-  description: string;
-  /**
-   * ISO 8601 string produced by the server actions (Case 13). We accept
-   * `Date` as well so any legacy in-memory caller still type-checks, but
-   * the wire format is now a string.
-   */
-  createdAt: string | Date;
-}
+import RecentHealthNews from "@/components/recent-health-news";
 
 interface FeedRightSidebarProps {
-  userActivity?: UserActivityItem[];
   isLoggedIn?: boolean;
+  userActivity?: Array<{ type: "post" | "comment" | "reaction"; id: string; description: string; createdAt: string | Date }>;
 }
 
 interface OurPagesItem {
@@ -49,32 +34,6 @@ const ourPagesItems: OurPagesItem[] = [
   { href: "/pages/article", label: "Article", icon: Users },
   { href: "/membership.pdf", label: "Community Members", icon: DownloadIcon, external: true },
 ];
-
-function formatActivityDate(date: string | Date): string {
-  const d = new Date(date);
-  const now = new Date();
-  const diffMs = now.getTime() - d.getTime();
-  const diffMins = Math.floor(diffMs / 60000);
-  if (diffMins < 1) return "Just now";
-  if (diffMins < 60) return `${diffMins}m ago`;
-  const diffHours = Math.floor(diffMins / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays < 7) return `${diffDays}d ago`;
-  return d.toLocaleDateString();
-}
-
-const activityIcons = {
-  post: PenLineIcon,
-  comment: MessageCircleIcon,
-  reaction: HeartIcon,
-};
-
-const activityColors = {
-  post: "text-blue-600 dark:text-blue-400",
-  comment: "text-blue-600 dark:text-blue-400",
-  reaction: "text-blue-600 dark:text-blue-400",
-};
 
 export default function FeedRightSidebar({
                                            userActivity = [],
@@ -170,70 +129,7 @@ export default function FeedRightSidebar({
           </CardContent>
         </Card>
 
-        {isLoggedIn && (
-            <Card
-                className={cn(
-                    "overflow-hidden rounded-lg border border-zinc-200 bg-white p-4 shadow-sm",
-                    "dark:bg-zinc-900 dark:shadow-zinc-800/20"
-                )}
-            >
-              <div className="mb-3 flex items-center gap-2">
-                <Newspaper className="size-4 text-blue-600 dark:text-blue-400" />
-                <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                  Your Activity
-                </h3>
-              </div>
-
-              {userActivity.length > 0 ? (
-                  <ul className="space-y-2">
-                    {userActivity.slice(0, 8).map((activity) => {
-                      const Icon = activityIcons[activity.type];
-                      const colorClass = activityColors[activity.type];
-                      return (
-                          <li key={activity.id} className="flex items-start gap-2">
-                            <div className={cn("flex items-center justify-center w-6 h-6 shrink-0 mt-0.5", colorClass)}>
-                              <Icon className="size-3" />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-xs text-zinc-700 dark:text-zinc-300 line-clamp-2 leading-relaxed">
-                                {activity.description}
-                              </p>
-                              <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">
-                                {formatActivityDate(activity.createdAt)}
-                              </p>
-                            </div>
-                          </li>
-                      );
-                    })}
-                  </ul>
-              ) : (
-                  <p className="text-sm text-zinc-500 dark:text-zinc-400">
-                    No recent activity. Start posting, commenting, and reacting!
-                  </p>
-              )}
-            </Card>
-        )}
-
-        {!isLoggedIn && (
-            <Card
-                className={cn(
-                    "overflow-hidden rounded-lg border border-zinc-200 bg-white p-4 shadow-sm",
-                    "dark:bg-zinc-900 dark:shadow-zinc-800/20"
-                )}
-            >
-              <div className="mb-3 flex items-center gap-2">
-                <Newspaper className="size-4 text-blue-600 dark:text-blue-400" />
-                <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                  Public community updates
-                </h3>
-              </div>
-
-              <p className="text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                Read public updates from the CNERSH community. Sign in to post,
-                comment, or react.
-              </p>
-            </Card>
-        )}
+        <RecentHealthNews />
       </div>
   );
 }
