@@ -4,7 +4,6 @@ import { genUploader } from "uploadthing/client";
 import type { OurFileRouter } from "@/app/api/uploadthing/core";
 import {
     isPublicUploadMimeType,
-    PROTOCOL_SUBMISSION,
     type UploadPurpose,
 } from "@/lib/upload-policy";
 
@@ -25,10 +24,6 @@ export async function uploadFile(
     file: File,
     options?: { purpose?: UploadPurpose },
 ): Promise<UploadedFileData> {
-    if (options?.purpose === PROTOCOL_SUBMISSION) {
-        throw new Error("Protocol document uploads are temporarily disabled.");
-    }
-
     if (!isPublicUploadMimeType(file.type)) {
         throw new Error("Unsupported file type. Upload an image, video, audio file, or PDF.");
     }
