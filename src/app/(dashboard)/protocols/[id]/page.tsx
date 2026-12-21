@@ -144,7 +144,7 @@ export default async function ProjectDetailPage({
                     a.status === "PENDING_COI" ||
                     a.status === "COMPLETED")
         ) ?? false;
-    const issecretariat = session.user.role === "secretariat";
+    const isSecretariat = session.user.role === "secretariat";
 
     // Determine which PI-specific actions are available based on status
     const canFileSAE =
@@ -273,7 +273,7 @@ export default async function ProjectDetailPage({
                             isOwner={isOwner}
                             isAdmin={isAdmin}
                             isCurrentReviewer={isCurrentReviewer}
-                            issecretariat={issecretariat}
+                            isSecretariat={isSecretariat}
                             projectTitle={project.title}
                             projectObjectives={project.objectives}
                             projectDescription={project.description}

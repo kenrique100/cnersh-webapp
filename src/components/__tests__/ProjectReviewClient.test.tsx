@@ -266,7 +266,7 @@ describe("ProjectReviewClient", () => {
         render(
             <ProjectReviewClient
                 projects={[...PROJECTS]}
-                issecretariat={true}
+                isSecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -274,7 +274,7 @@ describe("ProjectReviewClient", () => {
     });
 
     it("does not show assign section when not secretariat", () => {
-        render(<ProjectReviewClient projects={[...PROJECTS]} issecretariat={false} />);
+        render(<ProjectReviewClient projects={[...PROJECTS]} isSecretariat={false} />);
         expect(screen.queryByText("Manual Assign:")).not.toBeInTheDocument();
     });
 
@@ -282,7 +282,7 @@ describe("ProjectReviewClient", () => {
         render(
             <ProjectReviewClient
                 projects={[PROJECTS[1]]}
-                issecretariat={true}
+                isSecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -294,7 +294,7 @@ describe("ProjectReviewClient", () => {
         render(
             <ProjectReviewClient
                 projects={[PROJECTS[0]]}
-                issecretariat={true}
+                isSecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -306,7 +306,7 @@ describe("ProjectReviewClient", () => {
         render(
             <ProjectReviewClient
                 projects={[PROJECTS[0]]}
-                issecretariat={true}
+                isSecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -326,7 +326,7 @@ describe("ProjectReviewClient", () => {
         render(
             <ProjectReviewClient
                 projects={[PROJECTS[0]]}
-                issecretariat={true}
+                isSecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -342,7 +342,7 @@ describe("ProjectReviewClient", () => {
         render(
             <ProjectReviewClient
                 projects={[PROJECTS[1]]}
-                issecretariat={true}
+                isSecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -354,7 +354,7 @@ describe("ProjectReviewClient", () => {
         render(
             <ProjectReviewClient
                 projects={[PROJECTS[1]]}
-                issecretariat={true}
+                isSecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -374,7 +374,7 @@ describe("ProjectReviewClient", () => {
         render(
             <ProjectReviewClient
                 projects={[PROJECTS[1]]}
-                issecretariat={true}
+                isSecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -391,7 +391,7 @@ describe("ProjectReviewClient", () => {
         const { container } = render(
             <ProjectReviewClient
                 projects={[PROJECTS[0]]}
-                issecretariat={true}
+                isSecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -409,7 +409,7 @@ describe("ProjectReviewClient", () => {
         const { container } = render(
             <ProjectReviewClient
                 projects={[PROJECTS[0]]}
-                issecretariat={true}
+                isSecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
@@ -438,7 +438,7 @@ describe("ProjectReviewClient", () => {
         const { container } = render(
             <ProjectReviewClient
                 projects={[PROJECTS[0]]}
-                issecretariat={true}
+                isSecretariat={true}
                 adminUsers={ADMIN_USERS}
             />,
         );
