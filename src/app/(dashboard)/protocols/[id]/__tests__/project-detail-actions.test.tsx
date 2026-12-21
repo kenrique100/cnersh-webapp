@@ -90,13 +90,15 @@ const mockedUpdateProject = jest.mocked(updateProject);
 const mockedForwardProjectToFeed = jest.mocked(forwardProjectToFeed);
 const mockedResubmitProtocol = jest.mocked(resubmitProtocol);
 
+// ✅ FIX: renamed `issecretariat` → `isSecretariat` to match the prop name
+// declared on `ProjectDetailActionsProps`.
 const defaultProps = {
     projectId: "project-1",
     currentStatus: "SUBMITTED",
     isOwner: true,
     isAdmin: false,
     isCurrentReviewer: false,
-    issecretariat: false,
+    isSecretariat: false,
     projectTitle: "Malaria Vaccine Trial",
     projectObjectives: "Reduce malaria incidence by 40%.",
     projectDescription: "A study into malaria vaccine efficacy in children.",
@@ -158,6 +160,7 @@ describe("ProjectDetailActions", () => {
         ).toBeInTheDocument();
     });
 
+    // ✅ FIX: `issecretariat` → `isSecretariat`
     it("renders Review Actions for a secretariat who is not the owner", () => {
         render(
             <ProjectDetailActions
@@ -165,12 +168,13 @@ describe("ProjectDetailActions", () => {
                 isOwner={false}
                 isAdmin={true}
                 isCurrentReviewer={false}
-                issecretariat={true}
+                isSecretariat={true}
             />,
         );
         expect(screen.getByText("Review Actions")).toBeInTheDocument();
     });
 
+    // ✅ FIX: `issecretariat` → `isSecretariat`
     it("does NOT render Review Actions for a non-reviewer admin (P16)", () => {
         render(
             <ProjectDetailActions
@@ -178,7 +182,7 @@ describe("ProjectDetailActions", () => {
                 isOwner={false}
                 isAdmin={true}
                 isCurrentReviewer={false}
-                issecretariat={false}
+                isSecretariat={false}
             />,
         );
         expect(screen.queryByText("Review Actions")).not.toBeInTheDocument();
