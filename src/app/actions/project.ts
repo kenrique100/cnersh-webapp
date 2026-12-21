@@ -199,8 +199,8 @@ export async function submitProject(
     }
 
     // Protocol submissions are reserved for applicant accounts. Admins and
-    // superadmins must use the review workflow, not submit protocols themselves.
-    if (session.user.role === "admin" || session.user.role === "superadmin") {
+    // secretariats must use the review workflow, not submit protocols themselves.
+    if (session.user.role === "admin" || session.user.role === "secretariat") {
         return {
             success: false,
             isDuplicate: false,
@@ -487,12 +487,12 @@ export async function getProjectById(projectId: string) {
     });
 
     const isOwner = project.userId === session.user.id;
-    const isSuperAdmin = user?.role === "superadmin";
+    const issecretariat = user?.role === "secretariat";
     const isRegularAdmin = user?.role === "admin";
     const callerAssignment = project.reviewAssignments.find(
         (a) => a.reviewerId === session.user.id
     );
-    if (callerAssignment?.status === "EXCLUDED" && !isSuperAdmin) {
+    if (callerAssignment?.status === "EXCLUDED" && !issecretariat) {
         throw new Error("Forbidden: Excluded reviewers cannot access this protocol");
     }
     const isAssignedReviewer = project.reviewAssignments.some(
@@ -505,10 +505,10 @@ export async function getProjectById(projectId: string) {
     );
 
     // A regular admin must be the reviewer assigned to this exact protocol.
-    // Superadmins retain oversight access; applicants retain owner access.
+    // secretariats retain oversight access; applicants retain owner access.
     if (
         !isOwner &&
-        !isSuperAdmin &&
+        !issecretariat &&
         !isAssignedReviewer &&
         !isPendingCOIReviewer
     ) {
@@ -516,7 +516,7 @@ export async function getProjectById(projectId: string) {
     }
 
     // The assigned reviewer must declare COI before seeing protocol content.
-    if (isPendingCOIReviewer && !isSuperAdmin) {
+    if (isPendingCOIReviewer && !issecretariat) {
         return {
             ...project,
             description: "",
@@ -533,7 +533,7 @@ export async function getProjectById(projectId: string) {
         };
     }
 
-    if (isOwner && !isSuperAdmin && !isRegularAdmin) {
+    if (isOwner && !issecretariat && !isRegularAdmin) {
         return {
             ...project,
             reviewAssignments: project.reviewAssignments.map((a) => ({
@@ -575,7 +575,7 @@ export async function getProtocolsAssignedToMe() {
         where: { id: session.user.id },
         select: { role: true },
     });
-    if (me?.role !== "admin" && me?.role !== "superadmin") return [];
+    if (me?.role !== "admin" && me?.role !== "secretariat") return [];
 
     try {
         return await db.project.findMany({
@@ -613,7 +613,7 @@ export async function getAllProjects(status?: ProjectStatus) {
         where: { id: session.user.id },
         select: { role: true },
     });
-    if (user?.role !== "admin" && user?.role !== "superadmin")
+    if (user?.role !== "admin" && user?.role !== "secretariat")
         throw new Error("Forbidden");
 
     const validStatus =
@@ -622,7 +622,7 @@ export async function getAllProjects(status?: ProjectStatus) {
         where: {
             deleted: false,
             ...(validStatus ? { status: validStatus } : {}),
-            ...(user.role === "superadmin"
+            ...(user.role === "secretariat"
                 ? {}
                 : {
                     reviewAssignments: {
@@ -656,7 +656,7 @@ export async function getAllProjects(status?: ProjectStatus) {
 
 /**
  * Admin status change. Now restricted to the protocol's current reviewer or
- * the superadmin (P16). Legal transitions live in status-transitions.ts.
+ * the secretariat (P16). Legal transitions live in status-transitions.ts.
  */
 export async function updateProjectStatus(
     projectId: string,
@@ -681,8 +681,8 @@ export async function updateProjectStatus(
         where: { id: session.user.id },
         select: { role: true },
     });
-    const isSuperAdmin = user?.role === "superadmin";
-    if (user?.role !== "admin" && !isSuperAdmin) throw new Error("Forbidden");
+    const issecretariat = user?.role === "secretariat";
+    if (user?.role !== "admin" && !issecretariat) throw new Error("Forbidden");
 
     const currentProject = await db.project.findUnique({
         where: { id: validProjectId, deleted: false },
@@ -691,8 +691,8 @@ export async function updateProjectStatus(
     if (!currentProject) throw new Error("Protocol not found");
     if (currentProject.status === validStatus) return currentProject;
 
-    // P16 — reviewer (or superadmin) only.
-    if (!isSuperAdmin) {
+    // P16 — reviewer (or secretariat) only.
+    if (!issecretariat) {
         const active = await db.reviewAssignment.findFirst({
             where: {
                 projectId: validProjectId,
@@ -703,7 +703,7 @@ export async function updateProjectStatus(
         });
         if (!active) {
             throw new Error(
-                "Forbidden: Only the protocol's reviewer or a superadmin can change its status"
+                "Forbidden: Only the protocol's reviewer or a secretariat can change its status"
             );
         }
     }
@@ -893,7 +893,7 @@ export async function updateProject(
 /**
  * Owner resubmits a RETURNED_INCOMPLETE or RESUBMIT protocol.
  * - Sticky reviewer for life: goes to the same reviewer, no new COI.
- * - Superadmin owns reassignment; fallback only if no reviewer was ever set.
+ * - secretariat owns reassignment; fallback only if no reviewer was ever set.
  */
 export async function resubmitProtocol(projectId: string) {
     const session = await verifiedAuthSession();
@@ -1047,7 +1047,7 @@ export async function forwardProjectToFeed(
             where: { id: session.user.id },
             select: { role: true },
         });
-        if (user?.role !== "admin" && user?.role !== "superadmin")
+        if (user?.role !== "admin" && user?.role !== "secretariat")
             throw new Error("Forbidden");
     }
 
@@ -1068,10 +1068,10 @@ export async function getAdminUsers() {
         where: { id: session.user.id },
         select: { role: true },
     });
-    if (user?.role !== "superadmin")
-        throw new Error("Forbidden: Only super admins can list admin users");
+    if (user?.role !== "secretariat")
+        throw new Error("Forbidden: Only Secretariats can list admin users");
 
-    // Superadmins manage assignments; only active regular admins may receive
+    // secretariats manage assignments; only active regular admins may receive
     // review work. This keeps the receiving pool consistent with auto-routing.
     const admins = await db.user.findMany({
         where: {
@@ -1097,7 +1097,7 @@ export async function getAdminUsers() {
             isAvailable: true,
             activeAssignmentCount: loads.get(admin.id) ?? 0,
         }))
-        // Put the least-loaded eligible reviewer first in the superadmin UI.
+        // Put the least-loaded eligible reviewer first in the secretariat UI.
         .sort((a, b) => a.activeAssignmentCount - b.activeAssignmentCount);
 }
 
@@ -1110,8 +1110,8 @@ export async function assignProjectReviewer(projectId: string, adminId: string) 
         where: { id: session.user.id },
         select: { role: true },
     });
-    if (user?.role !== "superadmin")
-        throw new Error("Forbidden: Only super admins can assign reviewers");
+    if (user?.role !== "secretariat")
+        throw new Error("Forbidden: Only Secretariats can assign reviewers");
 
     const [admin, project] = await Promise.all([
         db.user.findUnique({
@@ -1258,8 +1258,8 @@ export async function autoAssignProjectReviewer(projectId: string) {
         where: { id: session.user.id },
         select: { role: true },
     });
-    if (user?.role !== "superadmin")
-        throw new Error("Forbidden: Only super admins can auto-assign reviewers");
+    if (user?.role !== "secretariat")
+        throw new Error("Forbidden: Only Secretariats can auto-assign reviewers");
 
     const project = await db.project.findUnique({
         where: { id: validProjectId, deleted: false },
@@ -1373,8 +1373,8 @@ export async function reassignProjectReviewer(projectId: string, reason?: string
         where: { id: session.user.id },
         select: { role: true },
     });
-    if (user?.role !== "superadmin")
-        throw new Error("Forbidden: Only super admins can reassign reviewers");
+    if (user?.role !== "secretariat")
+        throw new Error("Forbidden: Only Secretariats can reassign reviewers");
 
     const project = await db.project.findUnique({
         where: { id: validProjectId, deleted: false },
@@ -1485,7 +1485,7 @@ export async function getProjectReviewAssignments(projectId: string) {
         where: { id: session.user.id },
         select: { role: true },
     });
-    if (user?.role !== "admin" && user?.role !== "superadmin")
+    if (user?.role !== "admin" && user?.role !== "secretariat")
         throw new Error("Forbidden");
 
     const project = await db.project.findUnique({
@@ -1501,11 +1501,11 @@ export async function getProjectReviewAssignments(projectId: string) {
         },
         select: { id: true },
     });
-    if (excluded && user.role !== "superadmin") {
+    if (excluded && user.role !== "secretariat") {
         throw new Error("Forbidden: Excluded reviewers cannot access review assignments");
     }
 
-    if (user.role !== "superadmin") {
+    if (user.role !== "secretariat") {
         const assigned = await db.reviewAssignment.findFirst({
             where: {
                 projectId: validProjectId,

@@ -14,7 +14,7 @@ async function requireAdmin() {
         select: { role: true },
     });
 
-    if (user?.role !== "admin" && user?.role !== "superadmin") {
+    if (user?.role !== "admin" && user?.role !== "secretariat") {
         throw new Error("Forbidden");
     }
 

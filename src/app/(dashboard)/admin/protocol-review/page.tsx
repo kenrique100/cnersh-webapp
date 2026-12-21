@@ -20,11 +20,11 @@ export default async function ProjectReviewPage() {
         console.error("Error fetching user for protocol review:", error);
     }
 
-    if (userRole !== "admin" && userRole !== "superadmin") {
+    if (userRole !== "admin" && userRole !== "secretariat") {
         redirect("/dashboard");
     }
 
-    const isSuperAdmin = userRole === "superadmin";
+    const issecretariat = userRole === "secretariat";
 
     let projects: Awaited<ReturnType<typeof getAllProjects>> = [];
     try {
@@ -35,7 +35,7 @@ export default async function ProjectReviewPage() {
 
     // getAdminUsers now includes isAvailable + activeAssignmentCount
     let adminUsers: Awaited<ReturnType<typeof getAdminUsers>> = [];
-    if (isSuperAdmin) {
+    if (issecretariat) {
         try {
             adminUsers = await getAdminUsers();
         } catch {
@@ -56,7 +56,7 @@ export default async function ProjectReviewPage() {
                 </div>
                 <ProjectReviewClient
                     projects={JSON.parse(JSON.stringify(projects))}
-                    isSuperAdmin={isSuperAdmin}
+                    issecretariat={issecretariat}
                     adminUsers={JSON.parse(JSON.stringify(adminUsers))}
                 />
             </div>

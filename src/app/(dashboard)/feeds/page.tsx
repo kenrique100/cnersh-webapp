@@ -39,7 +39,7 @@ export default async function FeedsPage() {
         console.error("Error fetching feeds page data:", error);
     }
 
-    const isAdmin = user?.role === "admin" || user?.role === "superadmin";
+    const isAdmin = user?.role === "admin" || user?.role === "secretariat";
 
     return (
         <div className="w-full min-h-[calc(100dvh-4rem)] bg-[#F3F2EF] dark:bg-gray-900">

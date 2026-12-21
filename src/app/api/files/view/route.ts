@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
     }
 
     const role = session.user.role;
-    const isAdmin = role === "admin" || role === "superadmin";
+    const isAdmin = role === "admin" || role === "secretariat";
     if (!file || (!isAdmin && file.userId !== session.user.id)) {
         return jsonError("File not found", 404);
     }

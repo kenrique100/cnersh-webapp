@@ -56,7 +56,7 @@ export default async function Home() {
                 role: session.user.role ?? null,
             };
             userGender = navUser.gender;
-            isAdmin = navUser.role === "admin" || navUser.role === "superadmin";
+            isAdmin = navUser.role === "admin" || navUser.role === "secretariat";
 
             const [unreadCount, postsResult, activity] = await Promise.all([
                 getUnreadNotificationCount(),

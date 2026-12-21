@@ -49,7 +49,7 @@ export async function notifyCommunityActivity(
     try {
         recipients = await db.user.findMany({
             where: {
-                role: { in: ["admin", "superadmin"] },
+                role: { in: ["admin", "secretariat"] },
                 banned: { not: true },
                 id: { not: activity.actor.id },
             },

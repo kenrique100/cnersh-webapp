@@ -31,7 +31,7 @@ const reactionEmojiSchema = z
 
 type CommunityActor = {
     session: NonNullable<Awaited<ReturnType<typeof verifiedAuthSession>>>;
-    role: "admin" | "superadmin";
+    role: "admin" | "secretariat";
 };
 
 async function requireCommunityAccess(): Promise<CommunityActor> {
@@ -41,7 +41,7 @@ async function requireCommunityAccess(): Promise<CommunityActor> {
         select: { role: true },
     });
     if (!isAdminRole(user?.role)) {
-        throw new Error("Only admins and superadmins can access the community");
+        throw new Error("Only admins and secretariats can access the community");
     }
     return { session, role: user.role };
 }
@@ -393,7 +393,7 @@ export async function addReply(data: {
             const mentionedUsers = await db.user.findMany({
                 where: {
                     name: { in: names },
-                    role: { in: ["admin", "superadmin"] },
+                    role: { in: ["admin", "secretariat"] },
                     id: { not: session.user.id },
                     ...activeUserFilter,
                 },
@@ -510,7 +510,7 @@ export async function getCommunityUsers() {
     try {
         return await db.user.findMany({
             where: {
-                role: { in: ["admin", "superadmin"] },
+                role: { in: ["admin", "secretariat"] },
                 ...activeUserFilter,
             },
             select: { id: true, name: true, image: true, role: true },
@@ -642,8 +642,8 @@ export async function toggleTopicChat(topicId: string) {
         select: { userId: true, chatEnabled: true, deleted: true },
     });
     if (!topic || topic.deleted) throw new Error("Topic not found");
-    if (topic.userId !== actor.session.user.id && actor.role !== "superadmin") {
-        throw new Error("Only the channel creator or super admin can toggle chat");
+    if (topic.userId !== actor.session.user.id && actor.role !== "secretariat") {
+        throw new Error("Only the channel creator or Secretariat can toggle chat");
     }
     return db.communityTopic.update({
         where: { id },
