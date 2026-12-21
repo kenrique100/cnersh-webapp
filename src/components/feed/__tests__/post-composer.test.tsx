@@ -97,7 +97,11 @@ jest.mock("@/components/ui/textarea", () => ({
 
 jest.mock("@/components/link-preview-card", () => ({
     __esModule: true,
-    default: ({ url }: { url: string }) => <div data-testid="link-preview">{url}</div>,
+    default: ({ url, className }: { url: string; className?: string }) => (
+        <div data-testid="link-preview" className={className}>
+            {url}
+        </div>
+    ),
 }));
 
 jest.mock("@/components/ui/avatar", () => ({
@@ -202,15 +206,6 @@ beforeEach(() => {
 
 describe("PostComposer", () => {
     describe("URL paste detection", () => {
-        // ✅ FIX: `userEvent.paste(textarea, text)` doesn't reliably set
-        // `event.clipboardData` in jsdom. The component's `onPaste` handler
-        // calls `event.clipboardData.getData("text/plain")` — if
-        // `clipboardData` is undefined, the handler throws and the state
-        // updates (setLinkUrl / setShowLinkInput) never happen, leaving the
-        // DOM without the "Paste a link URL" input or the preview.
-        //
-        // Use `fireEvent.paste` with an explicit `clipboardData` stub so the
-        // handler always receives a working `getData` method.
         it("detects a pasted URL and displays its preview", () => {
             setup();
             const textarea = screen.getByPlaceholderText(/share an update/i);
@@ -225,7 +220,7 @@ describe("PostComposer", () => {
             expect(screen.getByTestId("link-preview")).toHaveTextContent(
                 "https://example.com/research/article",
             );
-            expect(screen.getByTestId("link-preview").parentElement).toHaveClass("min-w-0");
+            expect(screen.getByTestId("link-preview")).toHaveClass("min-w-0");
         });
 
         it("ignores unsafe pasted URL schemes", () => {

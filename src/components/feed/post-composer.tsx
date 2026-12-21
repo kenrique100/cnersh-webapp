@@ -26,7 +26,6 @@ import { uploadFile } from "@/lib/uploadthing-client";
 import { CTA_LINK_TYPES, DEFAULT_LINK_TYPE } from "@/components/cta-link-button";
 import { createPost, searchUsers, getAllUsers } from "@/app/actions/feed";
 import { getInitials } from "@/components/post-card";
-import { cn } from "@/lib/utils";
 import LinkPreviewCard from "@/components/link-preview-card";
 
 /* Lazy: not needed on first paint of the feed. */
