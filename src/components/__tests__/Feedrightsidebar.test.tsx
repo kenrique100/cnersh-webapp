@@ -9,7 +9,7 @@ jest.mock("@/components/ui/card", () => ({
     CardTitle: ({ children }: { children: React.ReactNode }) => <h3>{children}</h3>,
 }));
 
-jest.mock("@/components/recent-health-news", () => ({ __esModule: true, default: () => <div data-testid="recent-health-news">Recent Health News</div> }));
+jest.mock("@/components/recent-health-news", () => ({ __esModule: true, default: ({ isNewsManager }: { isNewsManager?: boolean }) => <div data-testid="recent-health-news">{isNewsManager ? <a href="/admin/health-news">Manage</a> : null}Recent Health News</div> }));
 
 jest.mock("@/components/project-tracker", () => {
     function ProjectTrackerMock() {
@@ -89,6 +89,13 @@ describe("FeedRightSidebar", () => {
         render(<FeedRightSidebar isLoggedIn={false} />);
         expect(screen.getByTestId("recent-health-news")).toBeInTheDocument();
         expect(screen.queryByText("Your Activity")).not.toBeInTheDocument();
+    });
+
+    it("shows the Manage News link only to administrators and Secretariat", () => {
+        const { rerender } = render(<FeedRightSidebar isNewsManager={false} />);
+        expect(screen.queryByRole("link", { name: "Manage" })).not.toBeInTheDocument();
+        rerender(<FeedRightSidebar isNewsManager />);
+        expect(screen.getByRole("link", { name: "Manage" })).toHaveAttribute("href", "/admin/health-news");
     });
 
     it("places Recent Health News below Track Your Protocol", () => {

@@ -66,7 +66,7 @@ export default async function FeedsPage() {
                     </main>
 
                     <aside className="hidden xl:block w-[300px] shrink-0 sticky top-[4.5rem] self-start">
-                        <FeedRightSidebar isLoggedIn />
+                        <FeedRightSidebar isLoggedIn isNewsManager={isAdmin} />
                     </aside>
                 </div>
             </div>

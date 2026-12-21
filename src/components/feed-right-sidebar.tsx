@@ -18,6 +18,7 @@ import RecentHealthNews from "@/components/recent-health-news";
 
 interface FeedRightSidebarProps {
   isLoggedIn?: boolean;
+  isNewsManager?: boolean;
   userActivity?: Array<{ type: "post" | "comment" | "reaction"; id: string; description: string; createdAt: string | Date }>;
 }
 
@@ -38,6 +39,7 @@ const ourPagesItems: OurPagesItem[] = [
 export default function FeedRightSidebar({
                                            userActivity = [],
                                            isLoggedIn = false,
+                                           isNewsManager = false,
                                          }: FeedRightSidebarProps) {
   const pathname = usePathname();
   const isOurPagesRoute = pathname.startsWith("/pages/");
@@ -129,7 +131,7 @@ export default function FeedRightSidebar({
           </CardContent>
         </Card>
 
-        <RecentHealthNews />
+        <RecentHealthNews isNewsManager={isNewsManager} />
       </div>
   );
 }
