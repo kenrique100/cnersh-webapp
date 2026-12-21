@@ -110,7 +110,7 @@ export default function LinkPreviewCard({
     if (loading) {
         return (
             <div
-                className={`rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 overflow-hidden animate-pulse ${className}`}
+                className={`block w-full min-w-0 max-w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 overflow-hidden animate-pulse ${className}`}
             >
                 {useCompactLayout ? (
                     <div className="flex">
@@ -140,7 +140,7 @@ export default function LinkPreviewCard({
             href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className={`block rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 hover:shadow-md hover:border-gray-300 dark:hover:border-gray-600 transition-all group overflow-hidden ${className}`}
+            className={`block w-full min-w-0 max-w-full rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-950 hover:shadow-md hover:border-gray-300 dark:hover:border-gray-600 transition-all group overflow-hidden ${className}`}
         >
             {useCompactLayout ? (
                 // Horizontal: user already posted media, so the preview sits inline.
@@ -170,7 +170,7 @@ export default function LinkPreviewCard({
                             <GlobeIcon className="h-8 w-8 text-gray-400" />
                         </div>
                     )}
-                    <div className="flex-1 min-w-0 p-3 space-y-1">
+                    <div className="flex-1 min-w-0 max-w-full overflow-hidden p-3 space-y-1">
                         <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 line-clamp-2 leading-snug">
                             {title}
                         </p>
@@ -231,7 +231,7 @@ export default function LinkPreviewCard({
                         </div>
 
                         {/* Full URL — matches Image 2 */}
-                        <div className="text-xs sm:text-sm text-blue-600 dark:text-blue-400 truncate group-hover:underline">
+                        <div className="min-w-0 max-w-full overflow-hidden text-xs sm:text-sm text-blue-600 dark:text-blue-400 truncate group-hover:underline">
                             {safeUrl}
                         </div>
 
