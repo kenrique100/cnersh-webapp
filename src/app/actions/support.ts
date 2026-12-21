@@ -10,7 +10,7 @@ import { activeUserWithRoleFilter } from "@/lib/user-filters";
 
 /**
  * Hard-coded delivery target for the support form. This guarantees that
- * user messages reach a human even if no superadmin row is active.
+ * user messages reach a human even if no secretariat row is active.
  */
 const DEVELOPER_EMAIL = "kenriqueanyere@gmail.com";
 const DEVELOPER_NAME = "CNERSH Developer";
@@ -70,34 +70,34 @@ export async function submitSupportMessage(
         `Page: ${pageUrl ?? "unknown"}\n\n` +
         `${message}`;
 
-    let superAdmins: { id: string; email: string | null; name: string | null }[] = [];
+    let secretariats: { id: string; email: string | null; name: string | null }[] = [];
     try {
-        superAdmins = await db.user.findMany({
-            where: activeUserWithRoleFilter("superadmin"),
+        secretariats = await db.user.findMany({
+            where: activeUserWithRoleFilter("secretariat"),
             select: { id: true, email: true, name: true },
         });
     } catch (err) {
-        console.error("[support] superadmin lookup failed:", err);
+        console.error("[support] secretariat lookup failed:", err);
     }
 
     // 3) Build recipient list. Developer is always included.
     const recipients: { email: string; name: string }[] = [
         { email: DEVELOPER_EMAIL, name: DEVELOPER_NAME },
     ];
-    for (const admin of superAdmins) {
+    for (const admin of secretariats) {
         if (admin.email && admin.email !== DEVELOPER_EMAIL) {
             recipients.push({
                 email: admin.email,
-                name: admin.name || "Super Admin",
+                name: admin.name || "Secretariat",
             });
         }
     }
 
-    // 4) In-app notifications for superadmins only (skipped if none).
-    if (superAdmins.length > 0) {
+    // 4) In-app notifications for secretariats only (skipped if none).
+    if (secretariats.length > 0) {
         try {
             await db.notification.createMany({
-                data: superAdmins.map((admin) => ({
+                data: secretariats.map((admin) => ({
                     type: "SYSTEM" as const,
                     message: notificationMessage,
                     link: "/admin/reports",

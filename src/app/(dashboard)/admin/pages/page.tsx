@@ -13,7 +13,7 @@ export default async function AdminPagesPage() {
         select: { role: true },
     });
 
-    if (user?.role !== "admin" && user?.role !== "superadmin") {
+    if (user?.role !== "admin" && user?.role !== "secretariat") {
         redirect("/dashboard");
     }
 

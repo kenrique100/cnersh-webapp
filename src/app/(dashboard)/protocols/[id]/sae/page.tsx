@@ -28,7 +28,7 @@ export default async function SAEReportPage({
     }
 
     const isOwner = project.userId === session.user.id;
-    const isAdmin = session.user.role === "admin" || session.user.role === "superadmin";
+    const isAdmin = session.user.role === "admin" || session.user.role === "secretariat";
 
     if (!isOwner && !isAdmin) {
         redirect(`/protocols/${id}`);

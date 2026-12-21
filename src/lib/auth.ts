@@ -147,7 +147,7 @@ export const auth = betterAuth({
       ac,
       roles,
       defaultRole: "user",
-      adminRoles: ["admin", "superadmin"],
+      adminRoles: ["admin", "secretariat"],
     }),
     twoFactor({
       otpOptions: {

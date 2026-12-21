@@ -69,7 +69,7 @@ export const authIsRequired = async () => {
 
 /** Role-aware landing page after sign-in. */
 export const getDashboardPath = (role?: string | null): string =>
-    role === "admin" || role === "superadmin" ? "/admin" : "/dashboard";
+    role === "admin" || role === "secretariat" ? "/admin" : "/dashboard";
 
 export const authIsNotRequired = async () => {
     const session = await authSession();

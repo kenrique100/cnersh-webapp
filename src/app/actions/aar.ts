@@ -61,17 +61,17 @@ function addWorkingDays(startDate: Date, days: number): Date {
   return date;
 }
 
-/** True when the caller is the protocol's current reviewer or a superadmin. */
-async function assertReviewerOrSuperadmin(projectId: string, userId: string) {
+/** True when the caller is the protocol's current reviewer or a secretariat. */
+async function assertReviewerOrsecretariat(projectId: string, userId: string) {
   const user = await db.user.findUnique({
     where: { id: userId },
     select: { role: true },
   });
-  if (user?.role === "superadmin") return;
+  if (user?.role === "secretariat") return;
   const current = await getCurrentReviewer(projectId);
   if (current?.reviewerId !== userId) {
     throw new Error(
-        "Forbidden: Only the protocol's reviewer or a superadmin may access this"
+        "Forbidden: Only the protocol's reviewer or a secretariat may access this"
     );
   }
 }
@@ -211,7 +211,7 @@ export async function submitAARApplication(projectId: string, notes?: string) {
 export async function confirmAARReceipt(projectId: string) {
   const session = await verifiedAuthSession();
   const validProjectId = parse(idSchema, projectId);
-  await assertReviewerOrSuperadmin(validProjectId, session.user.id);
+  await assertReviewerOrsecretariat(validProjectId, session.user.id);
 
   return db.$transaction(async (tx) => {
     const application = await tx.aARApplication.findUnique({
@@ -270,7 +270,7 @@ export async function updateAARStatus(
   const validProjectId = parse(idSchema, projectId);
   const validStatus = parse(aarStatusSchema, status);
   const input = parse(statusDataSchema, data || {});
-  await assertReviewerOrSuperadmin(validProjectId, session.user.id);
+  await assertReviewerOrsecretariat(validProjectId, session.user.id);
 
   return db.$transaction(async (tx) => {
     const application = await tx.aARApplication.findUnique({
@@ -348,10 +348,10 @@ export async function getAARApplication(projectId: string) {
     select: { role: true },
   });
   const isOwner = project.userId === session.user.id;
-  const isSuperAdmin = user?.role === "superadmin";
+  const issecretariat = user?.role === "secretariat";
 
-  if (!isOwner && !isSuperAdmin) {
-    await assertReviewerOrSuperadmin(validProjectId, session.user.id);
+  if (!isOwner && !issecretariat) {
+    await assertReviewerOrsecretariat(validProjectId, session.user.id);
   }
 
   return db.aARApplication.findUnique({

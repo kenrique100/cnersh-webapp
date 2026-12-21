@@ -173,13 +173,13 @@ export async function submitCOIDeclaration(data: {
         actionUrl: `/protocols/${result.project.id}`,
       }).catch((err) => console.error("Error emailing replacement reviewer:", err));
     } else {
-      // Notify superadmins only.
-      const superadmins = await db.user.findMany({
-        where: activeUserWithRoleFilter("superadmin"),
+      // Notify secretariats only.
+      const secretariats = await db.user.findMany({
+        where: activeUserWithRoleFilter("secretariat"),
         select: { id: true, email: true, name: true },
       });
       await db.notification.createMany({
-        data: superadmins.map((s) => ({
+        data: secretariats.map((s) => ({
           type: "SYSTEM",
           message: `Reviewer declared a COI for protocol "${result.project.title}" and no replacement was auto-assigned. Manual assignment required.`,
           link: `/protocols/${result.project.id}`,

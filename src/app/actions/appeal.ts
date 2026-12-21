@@ -139,7 +139,7 @@ export async function fileAppeal(data: {
     });
 
     if (result.created) {
-        // Notify the current reviewer and every superadmin only.
+        // Notify the current reviewer and every secretariat only.
         const reviewer = await getCurrentReviewer(result.appeal.projectId);
         const message = `Appeal filed for protocol "${result.title}". Response required within ${PRESIDENT_RESPONSE_DAYS} days.`;
 
@@ -154,13 +154,13 @@ export async function fileAppeal(data: {
             });
         }
 
-        const superadmins = await db.user.findMany({
-            where: activeUserWithRoleFilter("superadmin"),
+        const secretariats = await db.user.findMany({
+            where: activeUserWithRoleFilter("secretariat"),
             select: { id: true },
         });
-        if (superadmins.length > 0) {
+        if (secretariats.length > 0) {
             await db.notification.createMany({
-                data: superadmins.map((s) => ({
+                data: secretariats.map((s) => ({
                     type: "SYSTEM",
                     message,
                     link: `/protocols/${result.appeal.projectId}`,
@@ -189,7 +189,7 @@ export async function resolveAppeal(data: {
         where: { id: session.user.id },
         select: { role: true },
     });
-    if (user?.role !== "superadmin") {
+    if (user?.role !== "secretariat") {
         throw new Error(
             "Forbidden: Only the committee president (super-admin) can resolve appeals"
         );
@@ -277,7 +277,7 @@ export async function resolveAppeal(data: {
 
 /**
  * P16: an admin can read an appeal only if they are the protocol's current
- * reviewer or the superadmin. Owners still read their own appeal.
+ * reviewer or the secretariat. Owners still read their own appeal.
  */
 export async function getProjectAppeal(projectId: string) {
     const session = await verifiedAuthSession();
@@ -294,13 +294,13 @@ export async function getProjectAppeal(projectId: string) {
         select: { role: true },
     });
     const isOwner = project.userId === session.user.id;
-    const isSuperAdmin = user?.role === "superadmin";
+    const issecretariat = user?.role === "secretariat";
 
-    if (!isOwner && !isSuperAdmin) {
+    if (!isOwner && !issecretariat) {
         const current = await getCurrentReviewer(validProjectId);
         if (current?.reviewerId !== session.user.id) {
             throw new Error(
-                "Forbidden: Only the protocol's reviewer or a superadmin may read this appeal"
+                "Forbidden: Only the protocol's reviewer or a secretariat may read this appeal"
             );
         }
     }
@@ -320,7 +320,7 @@ export async function getPendingAppeals() {
         where: { id: session.user.id },
         select: { role: true },
     });
-    if (user?.role !== "superadmin") {
+    if (user?.role !== "secretariat") {
         throw new Error("Forbidden: Only super-admins can view all appeals");
     }
 

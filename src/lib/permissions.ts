@@ -15,14 +15,14 @@ export const adminRole = ac.newRole({
     user: ["list", "create"],
 });
 
-export const superadminRole = ac.newRole({
+export const secretariatRole = ac.newRole({
     ...adminAc.statements,
 });
 
 export const roles = {
     user: userRole,
     admin: adminRole,
-    superadmin: superadminRole,
+    secretariat: secretariatRole,
 } as const;
 
 export type RoleName = keyof typeof roles;
@@ -30,15 +30,15 @@ export type RoleName = keyof typeof roles;
 const ROLE_LEVEL: Record<RoleName, number> = {
     user: 0,
     admin: 1,
-    superadmin: 2,
+    secretariat: 2,
 };
 
 export function isRoleName(role: unknown): role is RoleName {
     return typeof role === "string" && Object.prototype.hasOwnProperty.call(ROLE_LEVEL, role);
 }
 
-export function isAdminRole(role: unknown): role is "admin" | "superadmin" {
-    return role === "admin" || role === "superadmin";
+export function isAdminRole(role: unknown): role is "admin" | "secretariat" {
+    return role === "admin" || role === "secretariat";
 }
 
 export function canManageRole(actorRole: unknown, targetRole: unknown): boolean {
@@ -48,7 +48,7 @@ export function canManageRole(actorRole: unknown, targetRole: unknown): boolean 
 
 export function canAssignRole(actorRole: unknown, newRole: unknown): newRole is RoleName {
     if (!isAdminRole(actorRole) || !isRoleName(newRole)) return false;
-    return actorRole === "superadmin" || newRole === "user";
+    return actorRole === "secretariat" || newRole === "user";
 }
 
 export const AUTO_ASSIGNABLE_ROLES = ["admin"] as const;

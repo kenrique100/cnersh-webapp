@@ -29,7 +29,7 @@ export default function Navbar({ user, notificationCount = 0, pages = [] }: Navb
         }
     };
 
-    const isAdmin = user?.role === "admin" || user?.role === "superadmin";
+    const isAdmin = user?.role === "admin" || user?.role === "secretariat";
 
     return (
         <nav className="sticky top-0 z-50 w-full border-b border-gray-200 bg-white dark:bg-gray-950 dark:border-gray-800 shadow-sm">

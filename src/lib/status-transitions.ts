@@ -8,7 +8,7 @@ import { ProjectStatus } from "@/generated/prisma";
  *    triggered by the owner via submitProject / updateProject / resubmitProtocol.
  *  - Reviewer-driven transitions (REVIEW_COMPLETE onward) are triggered by
  *    updateProjectStatus, which now requires the caller to be the protocol's
- *    current reviewer or the superadmin.
+ *    current reviewer or the secretariat.
  */
 export const PROJECT_TRANSITIONS: Partial<
     Record<ProjectStatus, readonly ProjectStatus[]>
