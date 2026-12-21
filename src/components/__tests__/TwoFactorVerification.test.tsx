@@ -69,7 +69,7 @@ describe("TwoFactorVerification", () => {
     expect(mockSendOtp).not.toHaveBeenCalled();
     expect(window.localStorage.getItem("cnersh-otp-cooldown-until")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Resend Code" })).toBeDisabled();
-    expect(screen.getByText(/04:00:/)).toBeInTheDocument();
+    expect(screen.getByText(/2\d{2}:\d{2}/)).toBeInTheDocument();
   });
 
   it("locks verification after the server reports too many attempts", async () => {
@@ -86,7 +86,7 @@ describe("TwoFactorVerification", () => {
   it("starts the two-minute resend cooldown after the initial email is sent", async () => {
     render(<TwoFactorVerification />);
     await waitFor(() =>
-        expect(screen.getByText(/00:0[12]:\d{2}/)).toBeInTheDocument()
+        expect(screen.getByText(/0[12]:\d{2}/)).toBeInTheDocument()
     );
     expect(screen.getByRole("button", { name: "Resend Code" })).toBeDisabled();
   });

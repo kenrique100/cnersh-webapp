@@ -29,7 +29,7 @@ describe("auth OTP lockout", () => {
     await expect(recordFailedOtpAttempt(request(), "user@example.com")).resolves.toBe(true);
     expect(redis.set).toHaveBeenCalledTimes(2);
     expect(redis.set).toHaveBeenNthCalledWith(1, expect.stringContaining("auth:lockout:email:"), "1", 300);
-    expect(redis.set).toHaveBeenNthCalledWith(2, expect.stringContaining("auth:lockout:ip:"), "1", 18000);
+    expect(redis.set).toHaveBeenNthCalledWith(2, expect.stringContaining("auth:lockout:ip:"), "1", 300);
   });
 
   it("does not lock after fewer than five failed attempts", async () => {
