@@ -14,7 +14,7 @@ export default async function CommunityPage() {
         select: { role: true },
     });
 
-    if (currentUser?.role !== "admin" && currentUser?.role !== "superadmin") {
+    if (currentUser?.role !== "admin" && currentUser?.role !== "secretariat") {
         redirect("/dashboard");
     }
 

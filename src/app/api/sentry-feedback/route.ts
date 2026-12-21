@@ -33,12 +33,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         return NextResponse.json({ error: "Message is required" }, { status: 400 });
     }
 
-    const superAdmins = await db.user.findMany({
-        where: activeUserWithRoleFilter("superadmin"),
+    const secretariats = await db.user.findMany({
+        where: activeUserWithRoleFilter("secretariat"),
         select: { id: true, email: true, name: true },
     });
 
-    if (superAdmins.length === 0) {
+    if (secretariats.length === 0) {
         return NextResponse.json({ success: true });
     }
 
@@ -46,10 +46,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const notificationMessage = `User feedback received via Sentry from ${senderLabel}: "${safeMessage}"`;
 
     await Promise.allSettled(
-        superAdmins.map((admin) =>
+        secretariats.map((admin) =>
             sendNotificationEmail({
                 to: admin.email,
-                userName: admin.name ?? "Super Admin",
+                userName: admin.name ?? "Secretariat",
                 notificationMessage,
                 notificationType: "USER_FEEDBACK",
                 actionUrl: "/admin/reports",

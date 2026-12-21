@@ -25,7 +25,7 @@ export async function POST(request: Request) {
 
     try {
         // submitProject independently verifies the authenticated session and
-        // rejects admin/superadmin roles before accepting applicant data.
+        // rejects admin/secretariat roles before accepting applicant data.
         const result = await submitProject(payload as SubmitProjectInput);
         return NextResponse.json(result, {
             status: 200,

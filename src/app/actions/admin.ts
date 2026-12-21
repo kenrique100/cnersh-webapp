@@ -28,7 +28,7 @@ const reportSchema = z.object({
 const managedUserSchema = z.object({
     name: z.string().trim().min(3).max(100).transform(sanitizeText),
     email: z.string().trim().email().max(320).transform((value) => value.toLowerCase()),
-    role: z.enum(["user", "admin", "superadmin"]),
+    role: z.enum(["user", "admin", "secretariat"]),
 });
 const createManagedUserSchema = managedUserSchema.extend({
     password: z.string().min(10).max(128),
@@ -47,17 +47,17 @@ export async function getUserManagementData() {
         select: { role: true },
     });
 
-    if (user?.role !== "admin" && user?.role !== "superadmin") {
+    if (user?.role !== "admin" && user?.role !== "secretariat") {
         throw new Error("Forbidden");
     }
 
-    const isSuperAdmin = user.role === "superadmin";
+    const issecretariat = user.role === "secretariat";
 
     const now = new Date();
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
 
-    const userFilter = isSuperAdmin ? {} : { role: "user" };
+    const userFilter = issecretariat ? {} : { role: "user" };
 
     const [
         totalUsers,
@@ -72,7 +72,7 @@ export async function getUserManagementData() {
         db.user.count({ where: { ...userFilter, banned: true } }),
         db.user.count({ where: { ...userFilter, createdAt: { gte: thirtyDaysAgo } } }),
         db.auditLog.findMany({
-            where: isSuperAdmin ? {} : { userId: session.user.id },
+            where: issecretariat ? {} : { userId: session.user.id },
             include: {
                 user: { select: { name: true, email: true } },
             },
@@ -129,7 +129,7 @@ export async function getAdminStats() {
         select: { role: true },
     });
 
-    if (user?.role !== "admin" && user?.role !== "superadmin") {
+    if (user?.role !== "admin" && user?.role !== "secretariat") {
         throw new Error("Forbidden");
     }
 
@@ -182,12 +182,12 @@ export async function getAuditLogs(page: number = 1, limit: number = 20) {
         select: { role: true },
     });
 
-    if (user?.role !== "admin" && user?.role !== "superadmin") {
+    if (user?.role !== "admin" && user?.role !== "secretariat") {
         throw new Error("Forbidden");
     }
 
     const pagination = parsePagination(page, limit);
-    const logFilter = user.role === "superadmin" ? {} : { userId: session.user.id };
+    const logFilter = user.role === "secretariat" ? {} : { userId: session.user.id };
     const [logs, total] = await Promise.all([
         db.auditLog.findMany({
             where: logFilter,
@@ -212,7 +212,7 @@ export async function getReports(page: number = 1, limit: number = 20) {
         select: { role: true },
     });
 
-    if (user?.role !== "admin" && user?.role !== "superadmin") {
+    if (user?.role !== "admin" && user?.role !== "secretariat") {
         throw new Error("Forbidden");
     }
 
@@ -412,7 +412,7 @@ export async function banUserById(userId: string, reason: string) {
         },
     });
 
-    if (targetUser.role === "admin" || targetUser.role === "superadmin") {
+    if (targetUser.role === "admin" || targetUser.role === "secretariat") {
         await reassignProtocolsForRemovedReviewer(
             targetId,
             "Reviewer was banned",
@@ -464,7 +464,7 @@ export async function activateUser(userId: string) {
         select: { role: true },
     });
 
-    if (user?.role !== "superadmin") {
+    if (user?.role !== "secretariat") {
         throw new Error("Forbidden: Only super-admins can activate pending users");
     }
 
@@ -603,7 +603,7 @@ export async function applyRoleChange(
     });
 
     if (
-        (targetUser.role === "admin" || targetUser.role === "superadmin") &&
+        (targetUser.role === "admin" || targetUser.role === "secretariat") &&
         newRole === "user"
     ) {
         await reassignProtocolsForRemovedReviewer(
@@ -699,7 +699,7 @@ export async function updateManagedUser(
 
     if (
         target.role !== parsed.role &&
-        (target.role === "admin" || target.role === "superadmin") &&
+        (target.role === "admin" || target.role === "secretariat") &&
         parsed.role === "user"
     ) {
         await reassignProtocolsForRemovedReviewer(

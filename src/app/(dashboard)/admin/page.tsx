@@ -42,14 +42,14 @@ export default async function AdminOverviewPage() {
         select: { role: true },
     });
 
-    if (user?.role !== "admin" && user?.role !== "superadmin") {
+    if (user?.role !== "admin" && user?.role !== "secretariat") {
         redirect("/dashboard");
     }
 
     const data = await getAdminDashboardData();
     if (!data) redirect("/dashboard");
 
-    const { isSuperAdmin, stats } = data;
+    const { issecretariat, stats } = data;
 
     const statCards = [
         {
@@ -86,7 +86,7 @@ export default async function AdminOverviewPage() {
         },
     ];
 
-    const extraStatCards = isSuperAdmin
+    const extraStatCards = issecretariat
         ? [
             {
                 title: "Active Users",
@@ -153,17 +153,17 @@ export default async function AdminOverviewPage() {
                         </div>
                         <div>
                             <h1 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-gray-100">
-                                {isSuperAdmin ? "Super Admin Dashboard" : "Admin Dashboard"}
+                                {issecretariat ? "Secretariat Dashboard" : "Admin Dashboard"}
                             </h1>
                             <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
-                                {isSuperAdmin ? "Full platform overview and management" : "Platform overview and analytics"}
+                                {issecretariat ? "Full platform overview and management" : "Platform overview and analytics"}
                             </p>
                         </div>
                     </div>
                 </div>
 
                 {/* Summary Stat Cards */}
-                <div className={`grid gap-3 sm:gap-4 grid-cols-2 ${isSuperAdmin ? "md:grid-cols-3 lg:grid-cols-4" : "md:grid-cols-3"} mb-4 sm:mb-6`}>
+                <div className={`grid gap-3 sm:gap-4 grid-cols-2 ${issecretariat ? "md:grid-cols-3 lg:grid-cols-4" : "md:grid-cols-3"} mb-4 sm:mb-6`}>
                     {allStatCards.map((stat) => {
                         const Icon = stat.icon;
                         return (
@@ -324,7 +324,7 @@ export default async function AdminOverviewPage() {
                     <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
                         Quick Actions
                     </h2>
-                    <div className={`grid gap-2 sm:gap-3 grid-cols-2 ${isSuperAdmin ? "md:grid-cols-3 lg:grid-cols-5" : "md:grid-cols-4"}`}>
+                    <div className={`grid gap-2 sm:gap-3 grid-cols-2 ${issecretariat ? "md:grid-cols-3 lg:grid-cols-5" : "md:grid-cols-4"}`}>
                         <Link href="/admin/protocol-review">
                             <Card className="border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-sm hover:shadow-md transition-shadow cursor-pointer h-full rounded-xl py-0 gap-0 overflow-hidden">
                                 <CardContent className="flex flex-col items-center justify-center py-3 sm:py-5 text-center px-2">
@@ -365,7 +365,7 @@ export default async function AdminOverviewPage() {
                                 </CardContent>
                             </Card>
                         </Link>
-                        {isSuperAdmin && (
+                        {issecretariat && (
                             <Link href="/admin/audit-logs">
                                 <Card className="border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-sm hover:shadow-md transition-shadow cursor-pointer h-full rounded-xl py-0 gap-0 overflow-hidden">
                                     <CardContent className="flex flex-col items-center justify-center py-3 sm:py-5 text-center px-2">
@@ -380,8 +380,8 @@ export default async function AdminOverviewPage() {
                     </div>
                 </div>
 
-                {/* Charts - super admin only, client-side only (Recharts + React 19 compat) */}
-                {isSuperAdmin && (
+                {/* Charts - Secretariat only, client-side only (Recharts + React 19 compat) */}
+                {issecretariat && (
                     <div>
                         <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
                             Platform Analytics

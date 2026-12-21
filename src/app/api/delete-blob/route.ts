@@ -38,7 +38,7 @@ export async function DELETE(request: Request) {
             select: { id: true, userId: true },
         });
         const role = session.user.role;
-        const isAdmin = role === "admin" || role === "superadmin";
+        const isAdmin = role === "admin" || role === "secretariat";
         if (!file || (!isAdmin && file.userId !== session.user.id)) {
             return NextResponse.json(
                 { error: "File not found" },

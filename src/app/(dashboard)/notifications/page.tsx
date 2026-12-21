@@ -16,7 +16,7 @@ export default async function NotificationsPage() {
         }),
     ]);
 
-    const isAdmin = user?.role === "admin" || user?.role === "superadmin";
+    const isAdmin = user?.role === "admin" || user?.role === "secretariat";
 
     return (
         <div className="w-full min-h-[calc(100dvh-4rem)] bg-gray-50 dark:bg-gray-900">

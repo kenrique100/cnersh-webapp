@@ -64,7 +64,7 @@ export function formatDateSeparator(date: Date | string): string {
 }
 
 export function getDisplayName(user: TopicUser) {
-    if (user.role === "admin" || user.role === "superadmin") {
+    if (user.role === "admin" || user.role === "secretariat") {
         return "CNERSH Admin";
     }
     return user.name || "Unknown";
