@@ -7,7 +7,6 @@ import { verifiedAuthSession } from "@/lib/auth-utils";
 import {
     getCachedPublicPosts,
     getPosts,
-    getUserActivity,
 } from "@/app/actions/feed";
 import PublicFeedClient from "@/components/public-feed-client";
 import FeedClient from "@/components/feed-client";
@@ -44,7 +43,6 @@ export default async function Home() {
         console.error("Error fetching pages:", error);
     }
 
-    let userActivity: Awaited<ReturnType<typeof getUserActivity>> = [];
 
     if (isVerifiedSession && session) {
         try {
@@ -58,15 +56,13 @@ export default async function Home() {
             userGender = navUser.gender;
             isAdmin = navUser.role === "admin" || navUser.role === "secretariat";
 
-            const [unreadCount, postsResult, activity] = await Promise.all([
+            const [unreadCount, postsResult] = await Promise.all([
                 getUnreadNotificationCount(),
                 getPosts(1, 20),
-                getUserActivity(),
             ]);
 
             notificationCount = unreadCount;
             authPosts = postsResult.posts;
-            userActivity = activity;
         } catch (error) {
             console.error(
                 "Error fetching authenticated homepage data:",
@@ -204,7 +200,6 @@ export default async function Home() {
 
                     <aside className="hidden xl:block w-[300px] shrink-0 sticky top-[4.5rem] self-start">
                         <FeedRightSidebar
-                            userActivity={userActivity}
                             isLoggedIn={isVerifiedSession}
                         />
                     </aside>

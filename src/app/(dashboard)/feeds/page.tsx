@@ -1,5 +1,5 @@
 import { authIsRequired } from "@/lib/auth-utils";
-import { getPosts, getUserActivity, getUnreadPostCount } from "@/app/actions/feed";
+import { getPosts, getUnreadPostCount } from "@/app/actions/feed";
 import { db } from "@/lib/db";
 import FeedClient from "@/components/feed-client";
 import FeedLeftSidebar from "@/components/feed-left-sidebar";
@@ -18,22 +18,19 @@ export default async function FeedsPage() {
         gender: string | null;
     } | null = null;
     let posts: Awaited<ReturnType<typeof getPosts>>["posts"] = [];
-    let userActivity: Awaited<ReturnType<typeof getUserActivity>> = [];
     let unreadCount = 0;
 
     try {
-        const [userData, postsResult, activity, unread] = await Promise.all([
+        const [userData, postsResult, unread] = await Promise.all([
             db.user.findUnique({
                 where: { id: session.user.id },
                 select: { role: true, name: true, image: true, email: true, gender: true },
             }),
             getPosts(1, 20),
-            getUserActivity(8),
             getUnreadPostCount(),
         ]);
         user = userData;
         posts = postsResult.posts;
-        userActivity = activity;
         unreadCount = unread;
     } catch (error) {
         console.error("Error fetching feeds page data:", error);
@@ -69,7 +66,7 @@ export default async function FeedsPage() {
                     </main>
 
                     <aside className="hidden xl:block w-[300px] shrink-0 sticky top-[4.5rem] self-start">
-                        <FeedRightSidebar userActivity={userActivity} isLoggedIn />
+                        <FeedRightSidebar isLoggedIn />
                     </aside>
                 </div>
             </div>
