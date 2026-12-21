@@ -270,7 +270,7 @@ export default async function ProjectsPage() {
     await authIsRequired();
 
     const profile = await getProfile();
-    const isAdmin = profile?.role === "admin" || profile?.role === "superadmin";
+    const isAdmin = profile?.role === "admin" || profile?.role === "secretariat";
 
     // Applicants see their own protocols; administrators only see protocols
     // assigned to them for review.

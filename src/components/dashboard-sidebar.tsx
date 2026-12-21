@@ -119,7 +119,7 @@ function buildAdminSections(communityUnreadCount: number): NavSection[] {
     ];
 }
 
-function buildSuperAdminSections(communityUnreadCount: number): NavSection[] {
+function buildsecretariatSections(communityUnreadCount: number): NavSection[] {
     return [
         {
             title: "Main",
@@ -173,8 +173,8 @@ export default function DashboardSidebar({
     const pathname = usePathname();
 
     const sections =
-        role === "superadmin"
-            ? buildSuperAdminSections(communityUnreadCount)
+        role === "secretariat"
+            ? buildsecretariatSections(communityUnreadCount)
             : role === "admin"
                 ? buildAdminSections(communityUnreadCount)
                 : buildUserSections();
