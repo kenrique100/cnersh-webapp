@@ -8,11 +8,11 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* Slightly larger base type improves legibility across the application.
-   Keep a comfortable 16px baseline on narrow screens. */
-html { font-size: 17px; }
+/* Larger base type improves legibility across the application, including
+   protocol forms and review documents. Keep mobile text comfortably readable. */
+html { font-size: 18px; }
 @media (max-width: 640px) {
-  html { font-size: 16px; }
+  html { font-size: 17px; }
 }
 
 :root {
