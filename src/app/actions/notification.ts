@@ -42,12 +42,14 @@ export async function getNotifications(page: number = 1, limit: number = 20) {
     try {
         const [notifications, total, unreadCount] = await Promise.all([
             db.notification.findMany({
-                where: { userId: session.user.id },
+                // Monitoring/feedback records belong in Sentry and the support email workflow,
+                // never in the in-app notification centre.
+                where: { userId: session.user.id, type: { in: ["PROJECT_STATUS", "REVIEW_ASSIGNED", "REVIEW_REASSIGNED", "COMMENT", "LIKE", "MENTION", "SYSTEM", "ANNOUNCEMENT"] } },
                 orderBy: { createdAt: "desc" },
                 skip: (page - 1) * limit,
                 take: limit,
             }),
-            db.notification.count({ where: { userId: session.user.id } }),
+            db.notification.count({ where: { userId: session.user.id, type: { in: ["PROJECT_STATUS", "REVIEW_ASSIGNED", "REVIEW_REASSIGNED", "COMMENT", "LIKE", "MENTION", "SYSTEM", "ANNOUNCEMENT"] } } }),
             db.notification.count({
                 where: { userId: session.user.id, read: false },
             }),

@@ -183,8 +183,8 @@ describe('NavbarMobileMenu', () => {
             const items = [
                 'Dashboard',
                 'Protocols',
-                'Community',
                 'Notifications',
+                'News',
                 'Feeds',
                 'Submit Protocol',
                 'My Profile',
@@ -197,6 +197,9 @@ describe('NavbarMobileMenu', () => {
 
         it('does not render admin-only items', () => {
             render(<NavbarMobileMenu {...buildProps()} />);
+            expect(screen.queryByText('Community')).not.toBeInTheDocument();
+            expect(screen.getByRole('link', { name: 'News' })).toHaveAttribute('href', '/news');
+            expect(screen.queryByText('Manage News')).not.toBeInTheDocument();
             expect(screen.queryByText('User Management')).not.toBeInTheDocument();
             expect(screen.queryByText('Protocol Review')).not.toBeInTheDocument();
             expect(screen.queryByText('Audit Logs')).not.toBeInTheDocument();
@@ -287,6 +290,8 @@ describe('NavbarMobileMenu', () => {
             expect(screen.queryByText('Protocols')).not.toBeInTheDocument();
             expect(screen.getByText('Protocol Review')).toBeInTheDocument();
             expect(screen.getByText('Manage News')).toBeInTheDocument();
+            expect(screen.getByText('Community')).toBeInTheDocument();
+            expect(screen.getByRole('link', { name: 'News' })).toHaveAttribute('href', '/news');
         });
 
         it('renders the Secretariat badge when role is secretariat', () => {
