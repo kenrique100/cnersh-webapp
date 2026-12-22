@@ -53,7 +53,7 @@ export default function FeedRightSidebar({
               type="button"
               onClick={() => setIsOurPagesExpanded((prev) => !prev)}
               className={cn(
-                  "flex w-full items-center gap-3 px-4 py-3 text-sm font-semibold",
+                  "flex w-full items-center gap-2.5 px-3.5 py-2.5 text-sm font-semibold",
                   "transition-colors",
                   isOurPagesOpen
                       ? "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-400"
@@ -79,11 +79,11 @@ export default function FeedRightSidebar({
               )}
           >
             <div className="overflow-hidden">
-              <div className="px-3 pb-3 pt-1 space-y-0.5">
+              <div className="max-h-56 overflow-y-auto overscroll-contain px-2.5 pb-2.5 pt-1 space-y-0.5">
                 {ourPagesItems.map(({ href, label, icon: Icon, external }) => {
                   const isActive = !external && pathname === href;
                   const classes = cn(
-                      "flex items-center gap-2 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                      "flex min-h-9 items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium leading-snug transition-colors",
                       isActive
                           ? "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-400"
                           : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
