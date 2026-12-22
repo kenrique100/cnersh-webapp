@@ -220,6 +220,8 @@ export default async function DashboardPage() {
                         </CardContent>
                     </Card>
 
+                    {(user?.role === "admin" || user?.role === "secretariat") && (
+                        <>
                     {/* Community Updates */}
                     <Card className="border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-sm rounded-xl py-0 gap-0 overflow-hidden">
                         <CardHeader className="pb-3 pt-4 sm:pt-5">
@@ -271,6 +273,9 @@ export default async function DashboardPage() {
                         </CardContent>
                     </Card>
                 </div>
+
+                        </>
+                    )}
 
                 {/* Quick Actions */}
                 <div className="mt-4 sm:mt-6">
