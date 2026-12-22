@@ -89,6 +89,13 @@ export default async function ContractRexPage() {
 
             <footer className="mt-auto w-full border-t border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
                 <div className="container mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+                    <nav aria-label="Information" className="mb-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-gray-600 dark:text-gray-400">
+                        <Link href="/pages/about" className="hover:text-blue-700 dark:hover:text-blue-400">About Us</Link>
+                        <Link href="/pages/contract-rex" className="hover:text-blue-700 dark:hover:text-blue-400">Contract Rex Org</Link>
+                        <Link href="/pages/article" className="hover:text-blue-700 dark:hover:text-blue-400">Articles</Link>
+                        <Link href="/membership.pdf" target="_blank" className="hover:text-blue-700 dark:hover:text-blue-400">Community Members</Link>
+                        <Link href="/news" className="hover:text-blue-700 dark:hover:text-blue-400">News</Link>
+                    </nav>
                     <p className="text-center text-sm text-gray-600 dark:text-gray-400">
                         &copy; {new Date().getFullYear()} CNERSH - National Ethics Committee for Health Research on Humans. All rights reserved.
                     </p>
