@@ -34,8 +34,11 @@ export default function RecentHealthNews() {
   const viewed = React.useRef(new Set<string>());
   const itemCount = React.useRef(0);
   const requestId = React.useRef(0);
+  const loadingRef = React.useRef(false);
 
   const load = React.useCallback(async (reset: boolean) => {
+    if (loadingRef.current && !reset) return;
+    loadingRef.current = true;
     const currentRequest = ++requestId.current;
     setLoading(true);
 
@@ -55,13 +58,8 @@ export default function RecentHealthNews() {
       if (currentRequest === requestId.current) {
         setLoading(false);
       }
+      loadingRef.current = false;
     }
-  }, []);
-
-  const scrollToCard = React.useCallback(() => {
-    requestAnimationFrame(() => {
-      topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
   }, []);
 
   React.useEffect(() => {
@@ -103,7 +101,6 @@ export default function RecentHealthNews() {
   const expand = () => {
     setExpanded(true);
     void load(false);
-    scrollToCard();
   };
 
   const collapse = () => {
