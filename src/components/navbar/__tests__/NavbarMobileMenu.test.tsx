@@ -90,6 +90,8 @@ jest.mock('lucide-react', () => ({
 jest.mock('../NavbarOurPagesDropdown', () => ({
     OurPagesDropdown: ({ pages = [] }: { pages?: { id: string; name: string }[] }) => (
         <div data-testid="our-pages-dropdown">
+            <span>Our Pages</span>
+            <a href="/pages">View all</a>
             {pages.map((page) => <div key={page.id} data-testid={"dynamic-page-" + page.name}>{page.name}</div>)}
         </div>
     ),
