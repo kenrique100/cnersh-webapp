@@ -101,9 +101,10 @@ export async function submitSupportMessage(
     }
 
     // 4) Create in-app notifications for administrators and secretariats.
+    let notificationsCreated = false;
     if (administrators.length > 0) {
         try {
-            await db.notification.createMany({
+            const notificationResult = await db.notification.createMany({
                 data: administrators.map((administrator) => ({
                     type: "SYSTEM" as const,
                     message: notificationMessage,
@@ -111,6 +112,7 @@ export async function submitSupportMessage(
                     userId: administrator.id,
                 })),
             });
+            notificationsCreated = notificationResult.count > 0;
         } catch (err) {
             console.error("[support] administrator notification failed:", err);
             Sentry.captureException(err, { tags: { source: "support-form", step: "in-app-notification" } });
@@ -138,10 +140,10 @@ export async function submitSupportMessage(
             extra: { attempted: emailResults.length, delivered, failed, category, subject },
         });
     }
-    if (delivered === 0 && administrators.length === 0) {
+    if (delivered === 0 && !notificationsCreated) {
         return {
             success: false,
-            error: "Your message was recorded for technical triage, but no support email could be delivered. Please try again later.",
+            error: "Your message was recorded for technical triage, but no administrator notification or support email could be delivered. Please try again later.",
         };
     }
 
