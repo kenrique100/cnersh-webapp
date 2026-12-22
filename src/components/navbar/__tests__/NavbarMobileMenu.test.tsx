@@ -226,6 +226,8 @@ describe('NavbarMobileMenu', () => {
         it('renders all top-level dropdowns', () => {
             render(<NavbarMobileMenu {...buildProps()} />);
             expect(screen.getByTestId('our-pages-dropdown')).toBeInTheDocument();
+            expect(screen.getByText('Our Pages')).toBeInTheDocument();
+            expect(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/pages');
             expect(screen.getByTestId('resources-mobile')).toBeInTheDocument();
             expect(screen.getByTestId('ethical-mobile')).toBeInTheDocument();
             expect(screen.getByTestId('sops-dropdown')).toBeInTheDocument();
