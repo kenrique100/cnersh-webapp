@@ -42,6 +42,8 @@ export const OWNER_RESUBMIT_STATUSES: readonly ProjectStatus[] = [
 export const OWNER_MUTABLE_STATUSES: readonly ProjectStatus[] = [
     ProjectStatus.DRAFT,
     ProjectStatus.RETURNED_INCOMPLETE,
+    // Applicants may correct or withdraw a submission until review actually begins.
+    ProjectStatus.PENDING_REVIEW,
 ];
 
 /** Statuses that should receive a review assignment. */
