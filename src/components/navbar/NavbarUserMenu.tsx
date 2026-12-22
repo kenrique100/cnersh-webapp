@@ -9,7 +9,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { LogOutIcon, UserIcon, SettingsIcon } from "lucide-react";
+import { LogOutIcon, UserIcon, SettingsIcon, NewspaperIcon } from "lucide-react";
 import type { NavbarProps } from "./types";
 import UserAvatar from "@/components/user-avatar";
 
@@ -54,6 +54,12 @@ export default function NavbarUserMenu({ user, handleSignOut }: NavbarUserMenuPr
                         <Link href="/update-profile">
                             <UserIcon className="mr-2 h-4 w-4" />
                             <span>View Profile</span>
+                        </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                        <Link href="/news">
+                            <NewspaperIcon className="mr-2 h-4 w-4" />
+                            <span>News</span>
                         </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
