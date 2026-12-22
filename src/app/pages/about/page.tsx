@@ -675,6 +675,13 @@ export default async function AboutPage() {
                             </Link>
 
                             <Link
+                                href="/news"
+                                className="hover:text-white hover:underline"
+                            >
+                                News
+                            </Link>
+
+                            <Link
                                 href="/pages/privacy-terms"
                                 className="hover:text-white hover:underline"
                             >
