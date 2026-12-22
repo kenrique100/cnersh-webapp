@@ -33,8 +33,8 @@ import UserAvatar from "@/components/user-avatar";
 const userMobileNavItems: NavItem[] = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboardIcon },
     { href: "/protocols", label: "Protocols", icon: FolderIcon },
-    { href: "/community", label: "Community", icon: MessageSquareIcon },
     { href: "/notifications", label: "Notifications", icon: BellIcon },
+    { href: "/news", label: "News", icon: NewspaperIcon },
     { href: "/feeds", label: "Feeds", icon: PenSquareIcon },
     { href: "/protocols/submit", label: "Submit Protocol", icon: FolderPlusIcon },
     { href: "/update-profile", label: "My Profile", icon: UserIcon },
@@ -45,6 +45,7 @@ const adminMobileNavItems: NavItem[] = [
     { href: "/admin", label: "Dashboard", icon: LayoutDashboardIcon },
     { href: "/protocols", label: "Protocols", icon: FolderIcon },
     { href: "/community", label: "Community", icon: MessageSquareIcon },
+    { href: "/news", label: "News", icon: NewspaperIcon },
     { href: "/notifications", label: "Notifications", icon: BellIcon },
     { href: "/user-management", label: "User Management", icon: UsersIcon },
     { href: "/admin/protocol-review", label: "Protocol Review", icon: CheckSquareIcon },
