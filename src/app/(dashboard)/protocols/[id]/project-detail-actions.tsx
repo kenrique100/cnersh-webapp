@@ -90,8 +90,8 @@ export default function ProjectDetailActions({
     const videoInputRef = React.useRef<HTMLInputElement>(null);
 
     const showAdminReview = isAdmin && !isOwner && (isCurrentReviewer || isSecretariat);
-    const canEdit = isOwner && ["DRAFT", "RETURNED_INCOMPLETE"].includes(currentStatus);
-    const canDelete = isOwner && ["DRAFT", "RETURNED_INCOMPLETE"].includes(currentStatus);
+    const canEdit = isOwner && ["DRAFT", "RETURNED_INCOMPLETE", "PENDING_REVIEW"].includes(currentStatus);
+    const canDelete = isOwner && ["DRAFT", "RETURNED_INCOMPLETE", "PENDING_REVIEW"].includes(currentStatus);
     const canResubmit = isOwner && ["RETURNED_INCOMPLETE", "RESUBMIT"].includes(currentStatus);
 
     const handleStatusUpdate = async (

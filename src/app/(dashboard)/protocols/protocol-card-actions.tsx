@@ -17,8 +17,8 @@ interface ProtocolCardActionsProps {
     status: string;
 }
 
-const EDITABLE_STATUSES = new Set(["DRAFT", "RETURNED_INCOMPLETE"]);
-const DELETABLE_STATUSES = new Set(["DRAFT", "RETURNED_INCOMPLETE"]);
+const EDITABLE_STATUSES = new Set(["DRAFT", "RETURNED_INCOMPLETE", "PENDING_REVIEW"]);
+const DELETABLE_STATUSES = new Set(["DRAFT", "RETURNED_INCOMPLETE", "PENDING_REVIEW"]);
 const RESUBMIT_STATUSES = new Set(["RETURNED_INCOMPLETE", "RESUBMIT"]);
 
 export default function ProtocolCardActions({

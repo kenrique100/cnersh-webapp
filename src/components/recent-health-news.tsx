@@ -34,8 +34,11 @@ export default function RecentHealthNews() {
   const viewed = React.useRef(new Set<string>());
   const itemCount = React.useRef(0);
   const requestId = React.useRef(0);
+  const loadingRef = React.useRef(false);
 
   const load = React.useCallback(async (reset: boolean) => {
+    if (loadingRef.current && !reset) return;
+    loadingRef.current = true;
     const currentRequest = ++requestId.current;
     setLoading(true);
 
@@ -55,13 +58,8 @@ export default function RecentHealthNews() {
       if (currentRequest === requestId.current) {
         setLoading(false);
       }
+      loadingRef.current = false;
     }
-  }, []);
-
-  const scrollToCard = React.useCallback(() => {
-    requestAnimationFrame(() => {
-      topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
   }, []);
 
   React.useEffect(() => {
@@ -103,7 +101,6 @@ export default function RecentHealthNews() {
   const expand = () => {
     setExpanded(true);
     void load(false);
-    scrollToCard();
   };
 
   const collapse = () => {
@@ -140,7 +137,19 @@ export default function RecentHealthNews() {
         </div>
 
         {items.length > 0 ? (
-            <ul className="space-y-4">
+            <ul
+              className={expanded
+                ? "max-h-[min(70vh,640px)] overflow-y-auto overscroll-contain pr-2 space-y-4"
+                : "space-y-4"}
+              aria-label="CNERSH news articles"
+              onScroll={(event) => {
+                const node = event.currentTarget;
+                if (expanded && hasMore && !loading &&
+                    node.scrollHeight - node.scrollTop - node.clientHeight < 120) {
+                  void load(false);
+                }
+              }}
+            >
               {(expanded ? items : items.slice(0, 4)).map((item) => (
                   <li
                       key={item.id}
@@ -175,9 +184,6 @@ export default function RecentHealthNews() {
                               {item.creatorName.slice(0, 1).toUpperCase()}
                             </span>
                         )}
-                        <span className="flex size-6 items-center justify-center rounded-full border-2 border-white bg-emerald-700 dark:border-gray-950 text-[9px] font-bold text-white">
-                          C
-                        </span>
                       </span>
                       <span className="shrink-0">
                         {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
@@ -225,7 +231,7 @@ export default function RecentHealthNews() {
                   aria-expanded="false"
                   disabled={loading}
                   onClick={expand}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-sky-300 hover:text-white disabled:opacity-50"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 hover:text-blue-900 dark:text-sky-300 dark:hover:text-white disabled:opacity-50"
               >
                 {loading ? "Loading…" : "More news"} <ChevronDown className="size-3" />
               </button>

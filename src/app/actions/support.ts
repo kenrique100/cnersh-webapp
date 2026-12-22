@@ -70,57 +70,82 @@ export async function submitSupportMessage(
         `Page: ${pageUrl ?? "unknown"}\n\n` +
         `${message}`;
 
-    let secretariats: { id: string; email: string | null; name: string | null }[] = [];
+    let administrators: { id: string; email: string | null; name: string | null }[] = [];
     try {
-        secretariats = await db.user.findMany({
-            where: activeUserWithRoleFilter("secretariat"),
-            select: { id: true, email: true, name: true },
-        });
+        const [admins, secretariats] = await Promise.all([
+            db.user.findMany({
+                where: activeUserWithRoleFilter("admin"),
+                select: { id: true, email: true, name: true },
+            }),
+            db.user.findMany({
+                where: activeUserWithRoleFilter("secretariat"),
+                select: { id: true, email: true, name: true },
+            }),
+        ]);
+        administrators = [...admins, ...secretariats];
     } catch (err) {
-        console.error("[support] secretariat lookup failed:", err);
+        console.error("[support] administrator lookup failed:", err);
+        Sentry.captureException(err, { tags: { source: "support-form", step: "recipient-lookup" } });
     }
 
-    // 3) Build recipient list. Developer is always included.
-    const recipients: { email: string; name: string }[] = [
-        { email: DEVELOPER_EMAIL, name: DEVELOPER_NAME },
-    ];
-    for (const admin of secretariats) {
-        if (admin.email && admin.email !== DEVELOPER_EMAIL) {
-            recipients.push({
-                email: admin.email,
-                name: admin.name || "Secretariat",
+    // 3) Notify the configured support mailbox and all active administrators.
+    const recipients = new Map<string, { email: string; name: string }>();
+    recipients.set(DEVELOPER_EMAIL, { email: DEVELOPER_EMAIL, name: DEVELOPER_NAME });
+    for (const administrator of administrators) {
+        if (administrator.email) {
+            recipients.set(administrator.email, {
+                email: administrator.email,
+                name: administrator.name || "CNERSH Administrator",
             });
         }
     }
 
-    // 4) In-app notifications for secretariats only (skipped if none).
-    if (secretariats.length > 0) {
+    // 4) Create in-app notifications for administrators and secretariats.
+    let notificationsCreated = false;
+    if (administrators.length > 0) {
         try {
-            await db.notification.createMany({
-                data: secretariats.map((admin) => ({
+            const notificationResult = await db.notification.createMany({
+                data: administrators.map((administrator) => ({
                     type: "SYSTEM" as const,
                     message: notificationMessage,
                     link: "/admin/reports",
-                    userId: admin.id,
+                    userId: administrator.id,
                 })),
             });
+            notificationsCreated = notificationResult.count > 0;
         } catch (err) {
-            console.error("[support] notification createMany failed:", err);
+            console.error("[support] administrator notification failed:", err);
+            Sentry.captureException(err, { tags: { source: "support-form", step: "in-app-notification" } });
         }
     }
 
-    const emailPromises = recipients.map((r) =>
-        sendNotificationEmail({
-            to: r.email,
-            userName: r.name,
-            notificationMessage: emailBody,
-            notificationType: "SYSTEM",
-            actionUrl: "/admin/reports",
-        }).catch((err) =>
-            console.error("[support] email dispatch failed:", err)
+    // Await delivery attempts so the UI cannot report success before dispatch finishes.
+    const emailResults = await Promise.allSettled(
+        [...recipients.values()].map((recipient) =>
+            sendNotificationEmail({
+                to: recipient.email,
+                userName: recipient.name,
+                notificationMessage: emailBody,
+                notificationType: "SYSTEM",
+                actionUrl: "/admin/reports",
+            })
         )
     );
-    void Promise.allSettled(emailPromises);
+    const delivered = emailResults.filter((result) => result.status === "fulfilled").length;
+    const failed = emailResults.length - delivered;
+    if (failed > 0) {
+        Sentry.captureMessage("[Support] One or more support notification emails failed", {
+            level: failed === emailResults.length ? "error" : "warning",
+            tags: { source: "support-form", step: "email-delivery" },
+            extra: { attempted: emailResults.length, delivered, failed, category, subject },
+        });
+    }
+    if (delivered === 0 && !notificationsCreated) {
+        return {
+            success: false,
+            error: "Your message was recorded for technical triage, but no administrator notification or support email could be delivered. Please try again later.",
+        };
+    }
 
     return { success: true };
 }

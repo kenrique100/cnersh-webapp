@@ -131,6 +131,13 @@ function Footer() {
                         >
                             Accessibility
                         </Link>
+
+                        <Link
+                            href="/news"
+                            className="block transition-colors duration-200 hover:text-white"
+                        >
+                            News
+                        </Link>
                     </div>
                 </div>
                 <div>
