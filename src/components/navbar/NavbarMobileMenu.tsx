@@ -159,8 +159,20 @@ export default function NavbarMobileMenu({
 
                             {/* Information navigation */}
                             <div className="border-t border-gray-200 dark:border-gray-800 pt-2">
-                                {/* Dynamic pages (Our Pages) */}
-                                <div data-testid="our-pages-dropdown" className="flex flex-col gap-0.5">
+                                {/* Our Pages: CMS-managed institutional pages */}
+                                <div data-testid="our-pages-dropdown" className="flex flex-col gap-1 py-2">
+                                    <div className="flex items-center justify-between px-3 pb-1">
+                                        <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                                            Our Pages
+                                        </p>
+                                        <Link
+                                            href="/pages"
+                                            onClick={() => onOpenChange(false)}
+                                            className="text-xs font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-400"
+                                        >
+                                            View all
+                                        </Link>
+                                    </div>
                                     {dynamicPages.map((page) => (
                                         <Link
                                             key={page.id}
@@ -209,8 +221,20 @@ export default function NavbarMobileMenu({
 
                             {/* Information navigation */}
                             <div className="py-2">
-                                {/* Dynamic pages (Our Pages) */}
-                                <div data-testid="our-pages-dropdown" className="flex flex-col gap-0.5">
+                                {/* Our Pages: CMS-managed institutional pages */}
+                                <div data-testid="our-pages-dropdown" className="flex flex-col gap-1 py-2">
+                                    <div className="flex items-center justify-between px-3 pb-1">
+                                        <p className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                                            Our Pages
+                                        </p>
+                                        <Link
+                                            href="/pages"
+                                            onClick={() => onOpenChange(false)}
+                                            className="text-xs font-semibold text-blue-700 hover:text-blue-900 dark:text-blue-400"
+                                        >
+                                            View all
+                                        </Link>
+                                    </div>
                                     {dynamicPages.map((page) => (
                                         <Link
                                             key={page.id}
