@@ -85,6 +85,7 @@ const mockUser = {
     name: "Test User",
     email: "test@example.com",
     image: "https://example.com/avatar.jpg",
+    role: "user",
 };
 
 const mockDashboardData = {
@@ -232,7 +233,15 @@ describe("DashboardPage", () => {
         expect(projectLink).toHaveAttribute("href", "/protocols/proj1");
     });
 
-    it("renders community topics with metadata", async () => {
+    it("does not render community updates for regular users", async () => {
+        const page = await DashboardPage();
+        render(page);
+        expect(screen.queryByText("Community Updates")).not.toBeInTheDocument();
+        expect(screen.queryByText("Community topic title")).not.toBeInTheDocument();
+    });
+
+    it("renders community topics with metadata for administrators", async () => {
+        (getProfile as jest.Mock).mockResolvedValue({ ...mockUser, role: "admin" });
         const page = await DashboardPage();
         render(page);
 
@@ -243,7 +252,8 @@ describe("DashboardPage", () => {
         expect(screen.getByText("30m ago")).toBeInTheDocument();
     });
 
-    it("renders community topics as links to /community", async () => {
+    it("renders community topics as links to /community for Secretariat", async () => {
+        (getProfile as jest.Mock).mockResolvedValue({ ...mockUser, role: "secretariat" });
         const page = await DashboardPage();
         render(page);
 
@@ -287,18 +297,17 @@ describe("DashboardPage", () => {
         expect(within(section).getByText("Stay updated")).toBeInTheDocument();
     });
 
-    it("renders section navigation links", async () => {
+    it("renders section navigation links without community for regular users", async () => {
         const page = await DashboardPage();
         render(page);
 
         const viewAllLinks = screen.getAllByText(/View all/i);
-        expect(viewAllLinks).toHaveLength(2);
+        expect(viewAllLinks).toHaveLength(1);
 
         const hrefs = viewAllLinks.map((el) =>
             el.closest("a")?.getAttribute("href")
         );
         expect(hrefs).toContain("/feeds");
-        expect(hrefs).toContain("/community");
     });
 
     it("renders section headings", async () => {
@@ -306,7 +315,7 @@ describe("DashboardPage", () => {
         render(page);
 
         expect(screen.getByText("Recent Activity")).toBeInTheDocument();
-        expect(screen.getByText("Community Updates")).toBeInTheDocument();
+        expect(screen.queryByText("Community Updates")).not.toBeInTheDocument();
         expect(screen.getByText("Quick Actions")).toBeInTheDocument();
     });
 
@@ -330,9 +339,7 @@ describe("DashboardPage", () => {
         const createLink = screen.getByText("Create one");
         expect(createLink).toHaveAttribute("href", "/feeds");
 
-        expect(
-            screen.getByText("No community discussions yet.")
-        ).toBeInTheDocument();
+        expect(screen.queryByText("No community discussions yet.")).not.toBeInTheDocument();
 
         expect(screen.getAllByText("0")).toHaveLength(4);
     });

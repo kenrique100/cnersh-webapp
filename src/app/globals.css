@@ -417,8 +417,9 @@ font {
   --cn-ersh-space-5: 1.25rem;
   --cn-ersh-space-6: 1.5rem;
   --cn-ersh-space-8: 2rem;
-  --cn-ersh-body-size: 0.75rem;
-  --cn-ersh-heading-size: 0.875rem;
+  --cn-ersh-body-size: 0.875rem;
+  --cn-ersh-title-size: 0.9375rem;
+  --cn-ersh-heading-size: 1rem;
 }
 
 .protocol-document {
@@ -433,11 +434,18 @@ font {
   line-height: 1.45;
 }
 
-.protocol-document :is(h1, h2, h3, h4, h5, h6, legend, .protocol-heading) {
+.protocol-document :is(h1, legend, .protocol-heading) {
   font-family: "Times New Roman", Times, serif;
   font-size: var(--cn-ersh-heading-size);
   font-weight: 700;
   line-height: 1.3;
+}
+
+.protocol-document :is(h2, h3, h4, h5, h6, .protocol-title, .protocol-subtitle) {
+  font-family: "Times New Roman", Times, serif;
+  font-size: var(--cn-ersh-title-size);
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 .protocol-document :is(.card, [data-slot="card"]) {
@@ -465,5 +473,39 @@ font {
 
   .protocol-document :is(input, select, textarea) {
     min-height: 2.75rem;
+  }
+}
+
+
+/* CNERSH application-wide type scale: Times New Roman, 16/15/14 px. */
+@layer base {
+  body,
+  p,
+  li,
+  label,
+  input,
+  select,
+  textarea,
+  button,
+  th,
+  td {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 14px;
+  }
+
+  h1 {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: "Times New Roman", Times, serif;
+    font-size: 15px;
+    font-weight: 700;
   }
 }
