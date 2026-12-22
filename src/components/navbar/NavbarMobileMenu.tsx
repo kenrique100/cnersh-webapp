@@ -83,6 +83,7 @@ export default function NavbarMobileMenu({
                                              onOpenChange,
                                          }: NavbarMobileMenuProps) {
     const isSecretariat = user?.role === "secretariat";
+    const dynamicPages = pages ?? [];
     const mobileNavItems = isAdmin
         ? adminMobileNavItems.filter((item) => !isSecretariat || item.href !== "/protocols")
         : userMobileNavItems;
