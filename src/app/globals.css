@@ -4,7 +4,7 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-sans: var(--font-geist-sans);
+  --font-sans: "Times New Roman", Times, serif;
   --font-mono: var(--font-geist-mono);
 }
 
@@ -125,7 +125,8 @@
   body {
     background-color: var(--background);
     color: var(--foreground);
-    font-family: var(--font-geist-sans), "Segoe UI", system-ui, sans-serif;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 14px;
     line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -400,5 +401,69 @@ font {
   select,
   textarea {
     font-size: 16px;
+  }
+}
+
+
+/* CNERSH typography and spacing foundation.
+   The application uses Times New Roman for a consistent institutional style.
+   Protocol workflows use a compact document scale: 14px bold headings and
+   12px body copy. UI controls retain accessible touch-target dimensions. */
+:root {
+  --cn-ersh-space-1: 0.25rem;
+  --cn-ersh-space-2: 0.5rem;
+  --cn-ersh-space-3: 0.75rem;
+  --cn-ersh-space-4: 1rem;
+  --cn-ersh-space-5: 1.25rem;
+  --cn-ersh-space-6: 1.5rem;
+  --cn-ersh-space-8: 2rem;
+  --cn-ersh-body-size: 0.75rem;
+  --cn-ersh-heading-size: 0.875rem;
+}
+
+.protocol-document {
+  font-family: "Times New Roman", Times, serif;
+  font-size: var(--cn-ersh-body-size);
+  line-height: 1.45;
+}
+
+.protocol-document :is(p, li, label, input, select, textarea, button, th, td, dt, dd, small) {
+  font-family: inherit;
+  font-size: var(--cn-ersh-body-size);
+  line-height: 1.45;
+}
+
+.protocol-document :is(h1, h2, h3, h4, h5, h6, legend, .protocol-heading) {
+  font-family: "Times New Roman", Times, serif;
+  font-size: var(--cn-ersh-heading-size);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.protocol-document :is(.card, [data-slot="card"]) {
+  border-radius: 0.5rem;
+}
+
+.protocol-document :is(input, select, textarea) {
+  min-height: 2.25rem;
+  padding: 0.5rem 0.625rem;
+}
+
+.protocol-document :is(button, [role="button"]) {
+  min-height: 2.5rem;
+  padding: 0.5rem 0.875rem;
+}
+
+.protocol-document :is(.space-y-8 > :not([hidden]) ~ :not([hidden])) {
+  margin-top: var(--cn-ersh-space-6);
+}
+
+@media (max-width: 639px) {
+  .protocol-document {
+    line-height: 1.4;
+  }
+
+  .protocol-document :is(input, select, textarea) {
+    min-height: 2.75rem;
   }
 }

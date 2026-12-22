@@ -90,6 +90,8 @@ jest.mock('lucide-react', () => ({
 jest.mock('../NavbarOurPagesDropdown', () => ({
     OurPagesDropdown: ({ pages = [] }: { pages?: { id: string; name: string }[] }) => (
         <div data-testid="our-pages-dropdown">
+            <span>Our Pages</span>
+            <a href="/pages">View all</a>
             {pages.map((page) => <div key={page.id} data-testid={"dynamic-page-" + page.name}>{page.name}</div>)}
         </div>
     ),
@@ -226,6 +228,8 @@ describe('NavbarMobileMenu', () => {
         it('renders all top-level dropdowns', () => {
             render(<NavbarMobileMenu {...buildProps()} />);
             expect(screen.getByTestId('our-pages-dropdown')).toBeInTheDocument();
+            expect(screen.getByText('Our Pages')).toBeInTheDocument();
+            expect(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/pages');
             expect(screen.getByTestId('resources-mobile')).toBeInTheDocument();
             expect(screen.getByTestId('ethical-mobile')).toBeInTheDocument();
             expect(screen.getByTestId('sops-dropdown')).toBeInTheDocument();
