@@ -42,10 +42,10 @@ export function ReactionsPicker({
     const [showQuickPicker, setShowQuickPicker] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const hoverTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
-    const leaveTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
+    const hoverTimerRef = useRef<number | null>(null);
+    const leaveTimerRef = useRef<number | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
-    const touchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const touchTimerRef = useRef<number | null>(null);
 
     // Sync prop changes – the eslint rule is disabled because these updates are
     // necessary to keep the picker in sync with the parent’s data.
