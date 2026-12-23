@@ -84,7 +84,7 @@ export const auth = betterAuth({
     // Verification tokens expire after 1 hour. Better Auth also
     // invalidates them after a single successful verification.
     expiresIn: 60 * 60,
-    sendVerificationEmail: async ({ user, url }) => {
+    sendVerificationEmail: async ({ user }) => {
       if (!user?.email)
         throw new Error("User email is required for verification");
       // Use the same single-use CNERSH token flow for initial signup and
