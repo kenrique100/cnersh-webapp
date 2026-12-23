@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 import { revalidateTag } from "@/lib/revalidate";
 import { verifiedAuthSession } from "@/lib/auth-utils";
 import { db } from "@/lib/db";
+import { withTransientDatabaseRetry } from "@/lib/db-retry";
 import { notifyAdmins } from "@/lib/notify-admins";
 import { sendNotificationEmail } from "@/lib/send-notification-email";
 import { sanitizeText, sanitizeUrl } from "@/lib/sanitize";
@@ -302,8 +303,6 @@ export async function getUnreadPostCount(days: number = 30) {
         return 0;
     }
 }
-
-import { withTransientDatabaseRetry } from "@/lib/db-retry";
 
 export async function getPublicPosts(limit: number = 10) {
     const safeLimit = limitSchema.parse(limit);
