@@ -171,27 +171,30 @@ export default function TwoFactorVerification() {
             <div className="flex justify-center py-10"><Spinner className="size-6" /></div>
           ) : (
             <>
-              <div className="mt-9 flex justify-center gap-2 sm:gap-3" aria-label="Six-digit verification code">
-                {digits.map((digit, index) => (
-                  <Input
-                    key={index}
-                    ref={(element) => { inputs.current[index] = element; }}
-                    aria-label={`Verification digit ${index + 1}`}
-                    value={digit}
-                    onChange={(event) => updateDigit(index, event.target.value)}
-                    onKeyDown={(event) => handleKeyDown(index, event)}
-                    onPaste={(event) => {
-                      event.preventDefault();
-                      updateDigit(index, event.clipboardData.getData("text"));
-                    }}
-                    inputMode="numeric"
-                    autoComplete={index === 0 ? "one-time-code" : "off"}
-                    maxLength={CODE_LENGTH}
-                    disabled={verifying || !sent || lockedOut}
-                    className="h-[58px] w-[48px] rounded-lg border border-[#dedede] bg-[#f4f4f4] p-0 text-center text-[22px] font-semibold text-[#303030] shadow-none focus-visible:border-[#e4b84c] focus-visible:ring-2 focus-visible:ring-[#e4b84c]/30 sm:h-[62px] sm:w-[58px]"
-                  />
-                ))}
+              <div className="mt-9 flex justify-center" aria-label="Six-digit verification code">
+                <Input
+                  ref={(element) => { inputs.current[0] = element; }}
+                  id="cnersh-one-time-code"
+                  name="one-time-code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  pattern="[0-9]*"
+                  enterKeyHint="done"
+                  aria-label="Six-digit email verification code"
+                  aria-describedby="otp-code-help"
+                  value={digits.join("")}
+                  onChange={(event) => updateDigit(0, event.target.value)}
+                  onKeyDown={(event) => handleKeyDown(0, event)}
+                  maxLength={CODE_LENGTH}
+                  disabled={verifying || !sent || lockedOut}
+                  placeholder="••••••"
+                  className="h-16 w-full max-w-[340px] rounded-xl border border-[#dedede] bg-[#f4f4f4] px-5 text-center text-[30px] font-semibold tracking-[0.55em] text-[#303030] shadow-none focus-visible:border-[#e4b84c] focus-visible:ring-2 focus-visible:ring-[#e4b84c]/30"
+                />
               </div>
+              <p id="otp-code-help" className="mt-2 text-center text-xs text-gray-500">
+                Enter the six digits. Your device may offer to fill the code automatically.
+              </p>
               {verifying && <div className="mt-4 flex items-center justify-center gap-2 text-sm text-gray-500"><Spinner className="size-4" /> Verifying code…</div>}
               <p className="mt-7 text-center text-[13px] text-[#555]">
                 Want to change your email address?{" "}
