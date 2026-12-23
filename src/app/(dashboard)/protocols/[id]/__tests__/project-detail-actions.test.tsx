@@ -7,7 +7,6 @@ import ProjectDetailActions from "../project-detail-actions";
 import {
     updateProjectStatus,
     deleteProject,
-    updateProject,
     forwardProjectToFeed,
     resubmitProtocol,
 } from "@/app/actions/project";
@@ -23,7 +22,6 @@ jest.mock("sonner", () => ({
 jest.mock("@/app/actions/project", () => ({
     updateProjectStatus: jest.fn(),
     deleteProject: jest.fn(),
-    updateProject: jest.fn(),
     forwardProjectToFeed: jest.fn(),
     resubmitProtocol: jest.fn(),
 }));
@@ -86,7 +84,6 @@ const mockRouter = { refresh: jest.fn(), push: jest.fn() };
 const mockedUseRouter = jest.mocked(useRouter);
 const mockedUpdateProjectStatus = jest.mocked(updateProjectStatus);
 const mockedDeleteProject = jest.mocked(deleteProject);
-const mockedUpdateProject = jest.mocked(updateProject);
 const mockedForwardProjectToFeed = jest.mocked(forwardProjectToFeed);
 const mockedResubmitProtocol = jest.mocked(resubmitProtocol);
 
@@ -195,68 +192,28 @@ describe("ProjectDetailActions", () => {
     });
 
     describe("owner: edit flow", () => {
-        it("opens the edit form pre-filled with title and description", async () => {
+        it("routes the owner to the complete 18-stage editor", async () => {
             const user = userEvent.setup();
             render(<ProjectDetailActions {...ownerDefaultProps} />);
-            await user.click(screen.getByRole("button", { name: /edit/i }));
-            expect(screen.getByDisplayValue("Malaria Vaccine Trial")).toBeInTheDocument();
-            expect(
-                screen.getByDisplayValue("A study into malaria vaccine efficacy in children."),
-            ).toBeInTheDocument();
+            await user.click(screen.getByRole("button", { name: /edit all 18 stages/i }));
+            expect(mockRouter.push).toHaveBeenCalledWith("/protocols/project-1/edit");
         });
 
-        it("saves edits and refreshes the router on success", async () => {
-            mockedUpdateProject.mockResolvedValue({} as never);
-            const user = userEvent.setup();
-            render(<ProjectDetailActions {...ownerDefaultProps} />);
-            await user.click(screen.getByRole("button", { name: /edit/i }));
-            const titleInput = screen.getByDisplayValue("Malaria Vaccine Trial");
-            await user.clear(titleInput);
-            await user.type(titleInput, "Updated Title");
-            await user.click(screen.getByRole("button", { name: "Save Changes" }));
-            await waitFor(() => {
-                expect(mockedUpdateProject).toHaveBeenCalledWith("project-1", {
-                    title: "Updated Title",
-                    description: "A study into malaria vaccine efficacy in children.",
-                });
-                expect(toast.success).toHaveBeenCalledWith("Protocol updated");
-                expect(mockRouter.refresh).toHaveBeenCalled();
-            });
-            expect(screen.queryByDisplayValue("Updated Title")).not.toBeInTheDocument();
-        });
-
-        it("shows an error toast when saving edits fails", async () => {
-            mockedUpdateProject.mockRejectedValue("network error");
-            const user = userEvent.setup();
-            render(<ProjectDetailActions {...ownerDefaultProps} />);
-            await user.click(screen.getByRole("button", { name: /edit/i }));
-            await user.click(screen.getByRole("button", { name: "Save Changes" }));
-            await waitFor(() => {
-                expect(toast.error).toHaveBeenCalledWith("Failed to update protocol");
-            });
-        });
-
-        it("cancels the edit form without saving", async () => {
-            const user = userEvent.setup();
-            render(<ProjectDetailActions {...ownerDefaultProps} />);
-            await user.click(screen.getByRole("button", { name: /edit/i }));
-            await user.click(screen.getByRole("button", { name: "Cancel" }));
-            expect(mockedUpdateProject).not.toHaveBeenCalled();
-            expect(screen.getByRole("button", { name: /edit/i })).toBeInTheDocument();
-        });
-
-        it("hides Edit and Delete buttons when the protocol is SUBMITTED", () => {
+        it("allows editing while a submitted protocol is awaiting review", () => {
             render(<ProjectDetailActions {...defaultProps} currentStatus="SUBMITTED" />);
-            expect(screen.queryByRole("button", { name: /edit/i })).not.toBeInTheDocument();
+            expect(screen.getByRole("button", { name: /edit all 18 stages/i })).toBeInTheDocument();
+            expect(screen.getByRole("button", { name: /delete/i })).toBeInTheDocument();
+        });
+
+        it("hides editing and deletion after formal review has started", () => {
+            render(<ProjectDetailActions {...defaultProps} currentStatus="UNDER_REVIEW" />);
+            expect(screen.queryByRole("button", { name: /edit all 18 stages/i })).not.toBeInTheDocument();
             expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
-            expect(screen.getByRole("button", { name: /post to feed/i })).toBeInTheDocument();
         });
 
         it("shows Edit and Delete buttons for RETURNED_INCOMPLETE", () => {
-            render(
-                <ProjectDetailActions {...defaultProps} currentStatus="RETURNED_INCOMPLETE" />,
-            );
-            expect(screen.getByRole("button", { name: /edit/i })).toBeInTheDocument();
+            render(<ProjectDetailActions {...defaultProps} currentStatus="RETURNED_INCOMPLETE" />);
+            expect(screen.getByRole("button", { name: /edit all 18 stages/i })).toBeInTheDocument();
             expect(screen.getByRole("button", { name: /delete/i })).toBeInTheDocument();
         });
     });

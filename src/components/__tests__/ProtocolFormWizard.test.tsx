@@ -190,6 +190,35 @@ describe("ProtocolFormWizard", () => {
         ).toBeInTheDocument();
     });
 
+    it("prefills existing submitted protocol values in edit mode", () => {
+        renderWizard({
+            initialData: {
+                protocolTitle: "Existing protocol title",
+                studyType: "Clinical Trial",
+                researchField: "Clinical Medicine",
+                projectDescription: "Existing protocol description long enough for validation.",
+                piFullName: "Dr Existing Investigator",
+                piInstitution: "Existing Institution",
+                protocolDocument: {
+                    url: "https://files.example.org/protocol.pdf",
+                    name: "protocol.pdf",
+                },
+            },
+            draftKey: "edit-project-1",
+        });
+
+        expect(screen.getByLabelText("Protocol title")).toHaveValue("Existing protocol title");
+        expect(screen.getByLabelText("Study type")).toHaveValue("Clinical Trial");
+        expect(screen.getByLabelText("Research field")).toHaveValue("Clinical Medicine");
+        expect(screen.getByLabelText("Protocol description")).toHaveValue(
+            "Existing protocol description long enough for validation.",
+        );
+        expect(screen.getByLabelText("Complete protocol document")).toHaveValue(
+            "https://files.example.org/protocol.pdf",
+        );
+        expect(screen.queryByRole("button", { name: "Start fresh" })).not.toBeInTheDocument();
+    });
+
     it("exposes all 18 steps and their controls", () => {
         renderWizard();
 

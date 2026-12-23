@@ -436,27 +436,66 @@ test("project status changes follow the legal source-state matrix and require fe
 
 // ── ownership / edit / delete ─────────────────────────────────────────
 
-test("only owners may edit or delete, and only before submission or after incomplete return", async () => {
+test("owners can edit all saved protocol stages before review begins", async () => {
   login();
   mockDb.project.findUnique.mockResolvedValue(project({ status: "SUBMITTED" }));
-
-  await expect(updateProject("project-1", { title: "Changed" })).rejects.toThrow(
-      "Submitted protocols cannot be edited"
+  const fullFormData = {
+    protocolTitle: "Updated full protocol",
+    piFullName: "Principal Investigator",
+    coInvestigators: [{ name: "Co-Investigator", email: "co@example.org" }],
+    studySummaryEnglish: "Updated study summary",
+    infoSheetEnglish: { url: "https://files.example.org/info.pdf", name: "info.pdf" },
+    budgetDocument: { url: "https://files.example.org/budget.pdf", name: "budget.pdf" },
+    paymentReceipt: { url: "https://files.example.org/receipt.pdf", name: "receipt.pdf" },
+  };
+  mockDb.project.findUniqueOrThrow.mockResolvedValue(
+      project({ title: "Updated full protocol", formData: fullFormData, document: "https://files.example.org/protocol.pdf" })
   );
+
+  await expect(updateProject("project-1", {
+    title: "Updated full protocol",
+    description: "Updated description",
+    objectives: "Updated objectives",
+    category: "Clinical Trial",
+    location: "Yaounde",
+    timeline: "2027-01-01 to 2027-12-31",
+    budget: "500000 XAF",
+    document: "https://files.example.org/protocol.pdf",
+    formData: fullFormData,
+  })).resolves.toEqual(expect.objectContaining({
+    title: "Updated full protocol",
+    formData: fullFormData,
+    document: "https://files.example.org/protocol.pdf",
+  }));
+
+  expect(mockDb.project.updateMany).toHaveBeenCalledWith(expect.objectContaining({
+    where: expect.objectContaining({ status: "SUBMITTED", userId: "owner-1" }),
+    data: expect.objectContaining({
+      document: "https://files.example.org/protocol.pdf",
+      formData: fullFormData,
+    }),
+  }));
+});
+
+test("owners cannot edit a protocol after formal review has started", async () => {
+  login();
+  mockDb.project.findUnique.mockResolvedValue(project({ status: "UNDER_REVIEW" }));
+
+  await expect(updateProject("project-1", {
+    formData: { studySummaryEnglish: "Attempted change" },
+  })).rejects.toThrow("Submitted protocols cannot be edited");
+  expect(mockDb.project.updateMany).not.toHaveBeenCalled();
   await expect(deleteProject("project-1")).rejects.toThrow(
       "Submitted protocols cannot be deleted"
   );
+});
 
-  mockDb.project.findUnique.mockResolvedValue(
-      project({ status: "RETURNED_INCOMPLETE" })
+test("only owners may edit protocols", async () => {
+  login("another-user");
+  mockDb.project.findUnique.mockResolvedValue(project({ status: "PENDING_REVIEW" }));
+  await expect(updateProject("project-1", { title: "Changed" })).rejects.toThrow(
+      "Forbidden: Only the protocol owner can edit it"
   );
-  mockDb.project.findUniqueOrThrow.mockResolvedValue(
-      project({ title: "Changed" })
-  );
-
-  await expect(
-      updateProject("project-1", { title: " Changed " })
-  ).resolves.toEqual(expect.objectContaining({ title: "Changed" }));
 });
 
 // ── getProjectById ────────────────────────────────────────────────────

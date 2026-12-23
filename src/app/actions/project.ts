@@ -54,7 +54,6 @@ const projectInputSchema = z
     .strict();
 
 const projectUpdateSchema = projectInputSchema
-    .omit({ document: true })
     .partial()
     .refine(
         (value) => Object.keys(value).length > 0,
@@ -838,6 +837,7 @@ export async function updateProject(
         location?: string;
         timeline?: string;
         budget?: string;
+        document?: string;
         formData?: Record<string, unknown>;
     }
 ) {
@@ -864,6 +864,7 @@ export async function updateProject(
         ...(input.location !== undefined && { location: input.location || null }),
         ...(input.timeline !== undefined && { timeline: input.timeline || null }),
         ...(input.budget !== undefined && { budget: input.budget || null }),
+        ...(input.document !== undefined && { document: input.document || null }),
         ...(input.formData !== undefined && { formData: toJsonValue(input.formData) }),
     };
     return db.$transaction(async (tx) => {

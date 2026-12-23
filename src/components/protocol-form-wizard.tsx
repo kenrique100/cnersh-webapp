@@ -80,6 +80,10 @@ interface ProtocolFormWizardProps {
     onSubmit: (payload: ProtocolFormPayload) => Promise<void> | void;
     isSubmitting?: boolean;
     disabled?: boolean;
+    /** Existing submitted form values when editing a protocol. */
+    initialData?: Record<string, unknown>;
+    /** Isolated autosave key so editing never overwrites a new-submission draft. */
+    draftKey?: string;
 }
 
 interface CoInvestigator {
@@ -424,46 +428,52 @@ export default function ProtocolFormWizard({
                                                onSubmit,
                                                isSubmitting = false,
                                                disabled = false,
+                                               initialData,
+                                               draftKey,
                                            }: ProtocolFormWizardProps) {
 
-    const autosaveKey = getAutosaveKey(userId);
+    const autosaveKey = draftKey ?? getAutosaveKey(userId);
+    const isEditing = Boolean(initialData);
 
     const [step, setStep] = React.useState(0);
     const [stepErrors, setStepErrors] = React.useState<string[]>([]);
     const [lastSavedAt, setLastSavedAt] = React.useState<Date | null>(null);
     const [form, setForm] = React.useState<FormState>(() => {
-        if (typeof window === "undefined") return initialProtocolFormState;
-        try {
-            const saved = window.localStorage.getItem(autosaveKey);
-            if (!saved) return initialProtocolFormState;
-            const parsed = JSON.parse(saved) as Partial<FormState>;
-            return {
-                ...initialProtocolFormState,
-                ...parsed,
-                protocolDocument: { ...emptyDocument(), ...parsed.protocolDocument },
-                piCv: { ...emptyDocument(), ...parsed.piCv },
-                fundingDocument: { ...emptyDocument(), ...parsed.fundingDocument },
-                infoSheetEnglish: { ...emptyDocument(), ...parsed.infoSheetEnglish },
-                infoSheetFrench: { ...emptyDocument(), ...parsed.infoSheetFrench },
-                consentFormEnglish: { ...emptyDocument(), ...parsed.consentFormEnglish },
-                consentFormFrench: { ...emptyDocument(), ...parsed.consentFormFrench },
-                dataCollectionTools: { ...emptyDocument(), ...parsed.dataCollectionTools },
-                budgetDocument: { ...emptyDocument(), ...parsed.budgetDocument },
-                authorizationLetter: { ...emptyDocument(), ...parsed.authorizationLetter },
-                investigatorsBrochure: { ...emptyDocument(), ...parsed.investigatorsBrochure },
-                participantInsurance: { ...emptyDocument(), ...parsed.participantInsurance },
-                protocolErrorInsurance: { ...emptyDocument(), ...parsed.protocolErrorInsurance },
-                endOfTrialAgreement: { ...emptyDocument(), ...parsed.endOfTrialAgreement },
-                foreignEthicsApproval: { ...emptyDocument(), ...parsed.foreignEthicsApproval },
-                materialTransferAgreement: { ...emptyDocument(), ...parsed.materialTransferAgreement },
-                dataSharingAgreement: { ...emptyDocument(), ...parsed.dataSharingAgreement },
-                paymentReceipt: { ...emptyDocument(), ...parsed.paymentReceipt },
-                specificObjectives: parsed.specificObjectives?.length ? parsed.specificObjectives : [""],
-                coInvestigators: parsed.coInvestigators || [],
-            };
-        } catch {
-            return initialProtocolFormState;
+        let parsed: Partial<FormState> = {};
+        if (initialData) parsed = initialData as Partial<FormState>;
+        if (typeof window !== "undefined") {
+            try {
+                const saved = window.localStorage.getItem(autosaveKey);
+                if (saved) parsed = { ...parsed, ...(JSON.parse(saved) as Partial<FormState>) };
+            } catch {
+                // Continue with the server-loaded protocol values.
+            }
         }
+        return {
+            ...initialProtocolFormState,
+            ...parsed,
+            protocolDocument: { ...emptyDocument(), ...parsed.protocolDocument },
+            piCv: { ...emptyDocument(), ...parsed.piCv },
+            fundingDocument: { ...emptyDocument(), ...parsed.fundingDocument },
+            infoSheetEnglish: { ...emptyDocument(), ...parsed.infoSheetEnglish },
+            infoSheetFrench: { ...emptyDocument(), ...parsed.infoSheetFrench },
+            consentFormEnglish: { ...emptyDocument(), ...parsed.consentFormEnglish },
+            consentFormFrench: { ...emptyDocument(), ...parsed.consentFormFrench },
+            dataCollectionTools: { ...emptyDocument(), ...parsed.dataCollectionTools },
+            budgetDocument: { ...emptyDocument(), ...parsed.budgetDocument },
+            authorizationLetter: { ...emptyDocument(), ...parsed.authorizationLetter },
+            investigatorsBrochure: { ...emptyDocument(), ...parsed.investigatorsBrochure },
+            participantInsurance: { ...emptyDocument(), ...parsed.participantInsurance },
+            protocolErrorInsurance: { ...emptyDocument(), ...parsed.protocolErrorInsurance },
+            endOfTrialAgreement: { ...emptyDocument(), ...parsed.endOfTrialAgreement },
+            foreignEthicsApproval: { ...emptyDocument(), ...parsed.foreignEthicsApproval },
+            materialTransferAgreement: { ...emptyDocument(), ...parsed.materialTransferAgreement },
+            dataSharingAgreement: { ...emptyDocument(), ...parsed.dataSharingAgreement },
+            paymentReceipt: { ...emptyDocument(), ...parsed.paymentReceipt },
+            specificObjectives: parsed.specificObjectives?.length ? parsed.specificObjectives : [""],
+            coInvestigators: parsed.coInvestigators || [],
+            confirmed: false,
+        };
     });
 
     const [draftLoaded, setDraftLoaded] = React.useState(() => {
@@ -551,10 +561,10 @@ export default function ProtocolFormWizard({
             description: form.projectDescription,
             objectives: [form.generalObjective, ...specificObjectives].filter(Boolean).join("\n"),
             category: form.studyType,
-            location: form.studyLocation || undefined,
-            timeline,
-            budget: form.totalBudget ? `${form.totalBudget} ${form.budgetCurrency}` : undefined,
-            document: form.protocolDocument.url || undefined,
+            location: form.studyLocation,
+            timeline: timeline ?? "",
+            budget: form.totalBudget ? `${form.totalBudget} ${form.budgetCurrency}` : "",
+            document: form.protocolDocument.url,
             formData: JSON.parse(JSON.stringify(form)) as Record<string, unknown>,
         };
 
@@ -1054,19 +1064,21 @@ export default function ProtocolFormWizard({
                 >
                     <div className="flex items-center gap-2 text-sm text-blue-900 dark:text-blue-100">
                         <SaveIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        A saved draft has been restored.
+                        {isEditing ? "Your unsaved protocol edits have been restored." : "A saved draft has been restored."}
                     </div>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                            setForm(initialProtocolFormState);
-                            clearDraft();
-                        }}
-                    >
-                        Start fresh
-                    </Button>
+                    {!isEditing && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                                setForm(initialProtocolFormState);
+                                clearDraft();
+                            }}
+                        >
+                            Start fresh
+                        </Button>
+                    )}
                 </div>
             )}
 
@@ -1198,10 +1210,10 @@ export default function ProtocolFormWizard({
                         {isSubmitting ? (
                             <>
                                 <Spinner className="size-4" />
-                                Submitting
+                                {isEditing ? "Saving changes" : "Submitting"}
                             </>
                         ) : (
-                            "Submit protocol"
+                            isEditing ? "Save protocol changes" : "Submit protocol"
                         )}
                     </Button>
                 )}

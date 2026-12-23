@@ -23,7 +23,6 @@ import { toast } from "sonner";
 import {
     updateProjectStatus,
     deleteProject,
-    updateProject,
     forwardProjectToFeed,
     resubmitProtocol,
 } from "@/app/actions/project";
@@ -64,7 +63,6 @@ export default function ProjectDetailActions({
                                                  isAdmin,
                                                  isCurrentReviewer,
                                                  isSecretariat,
-                                                 projectTitle,
                                                  projectObjectives,
                                                  projectDescription,
                                              }: ProjectDetailActionsProps) {
@@ -73,9 +71,6 @@ export default function ProjectDetailActions({
     const [isSubmitting, setIsSubmitting] = React.useState(false);
     const [isDeleting, setIsDeleting] = React.useState(false);
     const [isResubmitting, setIsResubmitting] = React.useState(false);
-    const [showEditForm, setShowEditForm] = React.useState(false);
-    const [editTitle, setEditTitle] = React.useState(projectTitle);
-    const [editDescription, setEditDescription] = React.useState(projectDescription);
 
     const [showForwardForm, setShowForwardForm] = React.useState(false);
     const [forwardContent, setForwardContent] = React.useState(projectObjectives || projectDescription);
@@ -90,8 +85,8 @@ export default function ProjectDetailActions({
     const videoInputRef = React.useRef<HTMLInputElement>(null);
 
     const showAdminReview = isAdmin && !isOwner && (isCurrentReviewer || isSecretariat);
-    const canEdit = isOwner && ["DRAFT", "RETURNED_INCOMPLETE", "PENDING_REVIEW"].includes(currentStatus);
-    const canDelete = isOwner && ["DRAFT", "RETURNED_INCOMPLETE", "PENDING_REVIEW"].includes(currentStatus);
+    const canEdit = isOwner && ["DRAFT", "SUBMITTED", "RETURNED_INCOMPLETE", "PENDING_REVIEW"].includes(currentStatus);
+    const canDelete = isOwner && ["DRAFT", "SUBMITTED", "RETURNED_INCOMPLETE", "PENDING_REVIEW"].includes(currentStatus);
     const canResubmit = isOwner && ["RETURNED_INCOMPLETE", "RESUBMIT"].includes(currentStatus);
 
     const handleStatusUpdate = async (
@@ -139,23 +134,6 @@ export default function ProjectDetailActions({
             toast.error(error instanceof Error ? error.message : "Failed to delete protocol");
         } finally {
             setIsDeleting(false);
-        }
-    };
-
-    const handleEdit = async () => {
-        setIsSubmitting(true);
-        try {
-            await updateProject(projectId, {
-                title: editTitle,
-                description: editDescription,
-            });
-            toast.success("Protocol updated");
-            setShowEditForm(false);
-            router.refresh();
-        } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Failed to update protocol");
-        } finally {
-            setIsSubmitting(false);
         }
     };
 
@@ -230,34 +208,7 @@ export default function ProjectDetailActions({
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="pt-0 space-y-3">
-                        {showEditForm ? (
-                            <div className="space-y-3">
-                                <Input
-                                    value={editTitle}
-                                    onChange={(e) => setEditTitle(e.target.value)}
-                                    placeholder="Protocol title"
-                                />
-                                <Textarea
-                                    value={editDescription}
-                                    onChange={(e) => setEditDescription(e.target.value)}
-                                    placeholder="Description"
-                                    className="min-h-[80px]"
-                                />
-                                <div className="flex gap-2">
-                                    <Button
-                                        onClick={handleEdit}
-                                        disabled={isSubmitting}
-                                        size="sm"
-                                        className="bg-blue-600 hover:bg-blue-700 text-white"
-                                    >
-                                        {isSubmitting ? "Saving..." : "Save Changes"}
-                                    </Button>
-                                    <Button onClick={() => setShowEditForm(false)} variant="outline" size="sm">
-                                        Cancel
-                                    </Button>
-                                </div>
-                            </div>
-                        ) : showForwardForm ? (
+                        {showForwardForm ? (
                             <div className="space-y-3">
                                 <p className="text-xs text-gray-500">
                                     Compose your feed post. Protocol objectives are pre-filled below.
@@ -430,9 +381,9 @@ export default function ProjectDetailActions({
                         ) : (
                             <div className="flex flex-wrap gap-2">
                                 {canEdit && (
-                                    <Button onClick={() => setShowEditForm(true)} variant="outline" size="sm">
+                                    <Button onClick={() => router.push(`/protocols/${projectId}/edit`)} variant="outline" size="sm">
                                         <PencilIcon className="h-4 w-4 mr-1" />
-                                        Edit
+                                        Edit all 18 stages
                                     </Button>
                                 )}
                                 {canDelete && (
