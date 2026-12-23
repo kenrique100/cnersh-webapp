@@ -228,32 +228,35 @@ describe("PublicFeedClient", () => {
             expect(screen.getByTestId("post-tags")).toBeInTheDocument();
         });
 
-        it("renders PostEngagementSummary for each post", () => {
-            render(<PublicFeedClient posts={[basePost]} />);
-            expect(screen.getByTestId("post-engagement-summary")).toBeInTheDocument();
-        });
-
-        it("passes correct like and comment counts to PostEngagementSummary", () => {
-            render(<PublicFeedClient posts={[basePost]} />);
-            expect(screen.getByTestId("like-count").textContent).toBe("5");
-            expect(screen.getByTestId("comment-count").textContent).toBe("2");
-        });
-
-        it("passes reactionTypes from post.likes", () => {
-            render(<PublicFeedClient posts={[basePost]} />);
-            expect(screen.getByTestId("reaction-0").textContent).toBe("Like");
-        });
-
-        it("handles empty likes array", () => {
-            render(<PublicFeedClient posts={[{ ...basePost, likes: [] }]} />);
-            expect(screen.getByTestId("post-engagement-summary")).toBeInTheDocument();
-        });
-
-        it("renders PostActionBar with sign-in links", () => {
+        it("renders the authenticated-style action bar with guest-safe sign-in links", () => {
             render(<PublicFeedClient posts={[basePost]} />);
             expect(screen.getByTestId("post-action-bar")).toBeInTheDocument();
-            const hrefs = screen.getAllByRole("link").map((l) => l.getAttribute("href"));
-            expect(hrefs.filter((h) => h === "/sign-in").length).toBeGreaterThanOrEqual(3);
+            expect(screen.getByRole("link", { name: "Like, 5 reactions" })).toHaveAttribute("href", "/sign-in");
+            expect(screen.getByRole("link", { name: "Comment, 2 comments" })).toHaveAttribute("href", "/sign-in");
+            expect(screen.getByRole("link", { name: "Repost" })).toHaveAttribute("href", "/sign-in");
+            expect(screen.getByRole("link", { name: "Send" })).toHaveAttribute("href", "/sign-in");
+        });
+
+        it("places recent reaction icons at the far right of the guest action bar", () => {
+            render(<PublicFeedClient posts={[{ ...basePost, likes: [
+                { reactionType: "Like" }, { reactionType: "Love" }, { reactionType: "Celebrate" },
+            ] }]} />);
+            expect(screen.getByLabelText("Recent reactions")).toBeInTheDocument();
+            expect(screen.getByTestId("reaction-icon-Like")).toBeInTheDocument();
+            expect(screen.getByTestId("reaction-icon-Love")).toBeInTheDocument();
+            expect(screen.getByTestId("reaction-icon-Celebrate")).toBeInTheDocument();
+        });
+
+        it("handles an empty reaction list without rendering reaction icons", () => {
+            render(<PublicFeedClient posts={[{ ...basePost, likes: [] }]} />);
+            expect(screen.queryByLabelText("Recent reactions")).toBeInTheDocument();
+            expect(screen.queryByTestId("reaction-icon-Like")).not.toBeInTheDocument();
+        });
+
+        it("renders the action links with guest sign-in destinations", () => {
+            render(<PublicFeedClient posts={[basePost]} />);
+            const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+            expect(hrefs.filter((href) => href === "/sign-in").length).toBeGreaterThanOrEqual(4);
         });
 
         it("renders sign-in CTA card after the post list", () => {
