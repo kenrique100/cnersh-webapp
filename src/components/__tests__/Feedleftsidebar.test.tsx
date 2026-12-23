@@ -52,6 +52,7 @@ jest.mock('lucide-react', () => {
         ShieldCheckIcon: icon('ShieldCheck'),
         UsersIcon: icon('Users'),
         FolderIcon: icon('Folder'),
+        Newspaper: icon('Newspaper'),
     };
 });
 
