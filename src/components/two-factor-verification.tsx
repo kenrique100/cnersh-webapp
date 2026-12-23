@@ -125,22 +125,11 @@ export default function TwoFactorVerification() {
     }
   }, [nextPath, router]);
 
-  const updateDigit = (index: number, raw: string) => {
-    const numeric = raw.replace(/\D/g, "");
-    if (!numeric) {
-      setDigits((current) => current.map((digit, i) => i === index ? "" : digit));
-      return;
-    }
-    const chars = numeric.slice(-CODE_LENGTH).split("");
-    const next = [...digits];
-    chars.forEach((char, offset) => {
-      if (index + offset < CODE_LENGTH) next[index + offset] = char;
-    });
+  const updateDigit = (_index: number, raw: string) => {
+    const numeric = raw.replace(/\\D/g, "").slice(0, CODE_LENGTH);
+    const next = [...numeric].concat(Array(CODE_LENGTH - numeric.length).fill(""));
     setDigits(next);
-    const focusIndex = Math.min(index + chars.length, CODE_LENGTH - 1);
-    inputs.current[focusIndex]?.focus();
-    const complete = next.join("");
-    if (complete.length === CODE_LENGTH && next.every(Boolean)) void verifyCode(complete);
+    if (numeric.length === CODE_LENGTH) void verifyCode(numeric);
   };
 
   const handleKeyDown = (index: number, event: React.KeyboardEvent<HTMLInputElement>) => {
