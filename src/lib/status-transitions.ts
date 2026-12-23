@@ -41,6 +41,8 @@ export const OWNER_RESUBMIT_STATUSES: readonly ProjectStatus[] = [
 /** Statuses in which the owner may still edit the protocol body. */
 export const OWNER_MUTABLE_STATUSES: readonly ProjectStatus[] = [
     ProjectStatus.DRAFT,
+    // Submitted but not yet assigned/started for review remains editable.
+    ProjectStatus.SUBMITTED,
     ProjectStatus.RETURNED_INCOMPLETE,
     // Applicants may correct or withdraw a submission until review actually begins.
     ProjectStatus.PENDING_REVIEW,
