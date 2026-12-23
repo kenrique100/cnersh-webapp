@@ -56,7 +56,7 @@ describe("TwoFactorVerification", () => {
     });
     render(<TwoFactorVerification />);
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/code was sent recently/i));
-    expect(screen.getByRole("button", { name: "Resend code" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Resend Code" })).toBeDisabled();
     expect(mockToastError).not.toHaveBeenCalled();
     expect(window.localStorage.getItem("cnersh-otp-cooldown-until")).not.toBeNull();
   });
