@@ -289,25 +289,11 @@ export function PostEngagementSummary({
             type="button"
             aria-label={`${likeCount} ${likeCount === 1 ? "reaction" : "reactions"}`}
           >
-            <span className="flex shrink-0 -space-x-1.5">
-              {(topReactions.length ? topReactions : ["Like"]).map((label, index) => (
-                <span
-                  key={`${label}-${index}`}
-                  className="relative inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-white bg-white dark:border-gray-950 dark:bg-gray-950"
-                  style={{ zIndex: 3 - index }}
-                >
-                  <ReactionIcon
-                    type={(isReactionType(label) ? label : "Like") as ReactionType}
-                    size={13}
-                  />
-                </span>
-              ))}
-            </span>
             <span className="truncate font-medium">{reactionLabel}</span>
           </button>
         )}
       </div>
-      <div className="ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap text-xs sm:text-sm">
+      <div className="ml-auto flex min-w-0 shrink-0 items-center gap-3 whitespace-nowrap text-xs sm:text-sm">
         {commentCount > 0 && (
           <button
             onClick={onCommentCountClick}
@@ -326,6 +312,28 @@ export function PostEngagementSummary({
             </svg>
             {shareCount} repost{shareCount !== 1 ? "s" : ""}
           </span>
+        )}
+        {likeCount > 0 && (
+          <button
+            onClick={onLikeCountClick}
+            type="button"
+            aria-label={`View ${likeCount} reactions`}
+            title="View reactions"
+            className="flex shrink-0 items-center -space-x-1.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          >
+            {(topReactions.length ? topReactions : ["Like"]).map((label, index) => (
+              <span
+                key={`${label}-${index}`}
+                className="relative inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-white bg-white dark:border-gray-950 dark:bg-gray-950"
+                style={{ zIndex: 3 - index }}
+              >
+                <ReactionIcon
+                  type={(isReactionType(label) ? label : "Like") as ReactionType}
+                  size={15}
+                />
+              </span>
+            ))}
+          </button>
         )}
       </div>
     </div>
