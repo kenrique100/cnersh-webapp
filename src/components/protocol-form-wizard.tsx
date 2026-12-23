@@ -80,6 +80,10 @@ interface ProtocolFormWizardProps {
     onSubmit: (payload: ProtocolFormPayload) => Promise<void> | void;
     isSubmitting?: boolean;
     disabled?: boolean;
+    /** Existing submitted form values when editing a protocol. */
+    initialData?: Record<string, unknown>;
+    /** Isolated autosave key so editing never overwrites a new-submission draft. */
+    draftKey?: string;
 }
 
 interface CoInvestigator {
@@ -424,52 +428,58 @@ export default function ProtocolFormWizard({
                                                onSubmit,
                                                isSubmitting = false,
                                                disabled = false,
+                                               initialData,
+                                               draftKey,
                                            }: ProtocolFormWizardProps) {
 
-    const autosaveKey = getAutosaveKey(userId);
+    const autosaveKey = draftKey ?? getAutosaveKey(userId);
 
     const [step, setStep] = React.useState(0);
     const [stepErrors, setStepErrors] = React.useState<string[]>([]);
     const [lastSavedAt, setLastSavedAt] = React.useState<Date | null>(null);
     const [form, setForm] = React.useState<FormState>(() => {
-        if (typeof window === "undefined") return initialProtocolFormState;
-        try {
-            const saved = window.localStorage.getItem(autosaveKey);
-            if (!saved) return initialProtocolFormState;
-            const parsed = JSON.parse(saved) as Partial<FormState>;
-            return {
-                ...initialProtocolFormState,
-                ...parsed,
-                protocolDocument: { ...emptyDocument(), ...parsed.protocolDocument },
-                piCv: { ...emptyDocument(), ...parsed.piCv },
-                fundingDocument: { ...emptyDocument(), ...parsed.fundingDocument },
-                infoSheetEnglish: { ...emptyDocument(), ...parsed.infoSheetEnglish },
-                infoSheetFrench: { ...emptyDocument(), ...parsed.infoSheetFrench },
-                consentFormEnglish: { ...emptyDocument(), ...parsed.consentFormEnglish },
-                consentFormFrench: { ...emptyDocument(), ...parsed.consentFormFrench },
-                dataCollectionTools: { ...emptyDocument(), ...parsed.dataCollectionTools },
-                budgetDocument: { ...emptyDocument(), ...parsed.budgetDocument },
-                authorizationLetter: { ...emptyDocument(), ...parsed.authorizationLetter },
-                investigatorsBrochure: { ...emptyDocument(), ...parsed.investigatorsBrochure },
-                participantInsurance: { ...emptyDocument(), ...parsed.participantInsurance },
-                protocolErrorInsurance: { ...emptyDocument(), ...parsed.protocolErrorInsurance },
-                endOfTrialAgreement: { ...emptyDocument(), ...parsed.endOfTrialAgreement },
-                foreignEthicsApproval: { ...emptyDocument(), ...parsed.foreignEthicsApproval },
-                materialTransferAgreement: { ...emptyDocument(), ...parsed.materialTransferAgreement },
-                dataSharingAgreement: { ...emptyDocument(), ...parsed.dataSharingAgreement },
-                paymentReceipt: { ...emptyDocument(), ...parsed.paymentReceipt },
-                specificObjectives: parsed.specificObjectives?.length ? parsed.specificObjectives : [""],
-                coInvestigators: parsed.coInvestigators || [],
-            };
-        } catch {
-            return initialProtocolFormState;
+        let parsed: Partial<FormState> = {};
+        if (initialData) {
+            parsed = initialData as Partial<FormState>;
+        } else if (typeof window !== "undefined") {
+            try {
+                const saved = window.localStorage.getItem(autosaveKey);
+                if (saved) parsed = JSON.parse(saved) as Partial<FormState>;
+            } catch {
+                parsed = {};
+            }
         }
+        return {
+            ...initialProtocolFormState,
+            ...parsed,
+            protocolDocument: { ...emptyDocument(), ...parsed.protocolDocument },
+            piCv: { ...emptyDocument(), ...parsed.piCv },
+            fundingDocument: { ...emptyDocument(), ...parsed.fundingDocument },
+            infoSheetEnglish: { ...emptyDocument(), ...parsed.infoSheetEnglish },
+            infoSheetFrench: { ...emptyDocument(), ...parsed.infoSheetFrench },
+            consentFormEnglish: { ...emptyDocument(), ...parsed.consentFormEnglish },
+            consentFormFrench: { ...emptyDocument(), ...parsed.consentFormFrench },
+            dataCollectionTools: { ...emptyDocument(), ...parsed.dataCollectionTools },
+            budgetDocument: { ...emptyDocument(), ...parsed.budgetDocument },
+            authorizationLetter: { ...emptyDocument(), ...parsed.authorizationLetter },
+            investigatorsBrochure: { ...emptyDocument(), ...parsed.investigatorsBrochure },
+            participantInsurance: { ...emptyDocument(), ...parsed.participantInsurance },
+            protocolErrorInsurance: { ...emptyDocument(), ...parsed.protocolErrorInsurance },
+            endOfTrialAgreement: { ...emptyDocument(), ...parsed.endOfTrialAgreement },
+            foreignEthicsApproval: { ...emptyDocument(), ...parsed.foreignEthicsApproval },
+            materialTransferAgreement: { ...emptyDocument(), ...parsed.materialTransferAgreement },
+            dataSharingAgreement: { ...emptyDocument(), ...parsed.dataSharingAgreement },
+            paymentReceipt: { ...emptyDocument(), ...parsed.paymentReceipt },
+            specificObjectives: parsed.specificObjectives?.length ? parsed.specificObjectives : [""],
+            coInvestigators: parsed.coInvestigators || [],
+            confirmed: false,
+        };
     });
 
     const [draftLoaded, setDraftLoaded] = React.useState(() => {
         if (typeof window === "undefined") return false;
         try {
-            return Boolean(window.localStorage.getItem(autosaveKey));
+            return !initialData && Boolean(window.localStorage.getItem(autosaveKey));
         } catch {
             return false;
         }
