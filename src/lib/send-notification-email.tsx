@@ -25,6 +25,11 @@ type SendNotificationEmailProps = {
     notificationType: string;
     actionUrl?: string;
     communityActivity?: CommunityActivityEmailPayload;
+    /** Support-only email controls. */
+    replyTo?: string;
+    subject?: string;
+    replyTemplate?: string;
+    throwOnError?: boolean;
 };
 
 export async function sendNotificationEmail({
@@ -34,17 +39,21 @@ export async function sendNotificationEmail({
                                                 notificationType,
                                                 actionUrl,
                                                 communityActivity,
+                                                replyTo,
+                                                subject,
+                                                replyTemplate,
+                                                throwOnError = false,
                                             }: SendNotificationEmailProps) {
     const startedAt = Date.now();
     try {
-        if (!(await canReceiveOptionalEmail(to))) {
+        if (!throwOnError && !(await canReceiveOptionalEmail(to))) {
             console.info(JSON.stringify({ event: "email.optional.skipped", category: "notification", reason: "recipient_unsubscribed" }));
             return;
         }
         if (!process.env.RESEND_API_KEY) {
-            console.warn(
-                "Resend API key not configured. Set RESEND_API_KEY environment variable to enable email notifications."
-            );
+            const error = new Error("RESEND_API_KEY environment variable is not set.");
+            if (throwOnError) throw error;
+            console.warn(error.message);
             return;
         }
 
@@ -56,7 +65,8 @@ export async function sendNotificationEmail({
         const response = await getResend().emails.send({
             from: process.env.EMAIL_FROM || DEFAULT_EMAIL_FROM,
             to,
-            subject: `CNERSH Notification: ${notificationType.replace(/_/g, " ")}`,
+            subject: subject || `CNERSH Notification: ${notificationType.replace(/_/g, " ")}`,
+            ...(replyTo ? { replyTo } : {}),
             react: (
                 <NotificationEmail
                     userName={userName}
@@ -64,16 +74,19 @@ export async function sendNotificationEmail({
                     notificationType={notificationType}
                     actionUrl={fullActionUrl}
                     communityActivity={communityActivity}
+                    replyTemplate={replyTemplate}
                     unsubscribeUrl={getUnsubscribeUrl(to)}
                 />
             ),
         });
         if (response.error) {
             console.error(JSON.stringify({ event: "email.notification.failed", provider: "resend", reason: "provider_rejected", durationMs: Date.now() - startedAt }));
+            if (throwOnError) throw new Error(response.error.message || "Email provider rejected the message.");
             return;
         }
         console.info(JSON.stringify({ event: "email.notification.succeeded", provider: "resend", providerMessageId: response.data?.id, durationMs: Date.now() - startedAt }));
     } catch (error) {
         console.error(JSON.stringify({ event: "email.notification.failed", provider: "resend", errorClass: error instanceof Error ? error.name : "UnknownError", durationMs: Date.now() - startedAt }));
+        if (throwOnError) throw error;
     }
 }
