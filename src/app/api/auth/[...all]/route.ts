@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { toNextJsHandler } from "better-auth/next-js";
 import { auth } from "@/lib/auth";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
+import { redis } from "@/lib/redis";
 import { validateEmailAddress } from "@/lib/email-validation";
 import { PROFESSIONS } from "@/lib/user-display";
 import {
@@ -136,6 +137,30 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "two-factor-send") {
+        // Check the per-user resend lock before delegating to Better Auth.
+        // This turns an expected cooldown into a normal 429 response instead
+        // of throwing inside sendOTP (which Better Auth logs as an ERROR).
+        const session = await auth.api.getSession({ headers: req.headers });
+        const userId = session?.user?.id;
+        if (userId) {
+            const recentSend = await redis.get(`auth:otp:send:${userId}`);
+            if (recentSend) {
+                return NextResponse.json(
+                    {
+                        code: "OTP_COOLDOWN",
+                        message: "A verification code was recently sent. Please wait 2 minutes before requesting another.",
+                    },
+                    {
+                        status: 429,
+                        headers: {
+                            "Retry-After": String(2 * 60),
+                            "Cache-Control": "private, no-store",
+                        },
+                    }
+                );
+            }
+        }
+
         const limited = await rateLimit(
             req,
             {
