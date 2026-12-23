@@ -3,16 +3,39 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 import PublicFeedClient from "@/components/public-feed-client";
 
 jest.mock("next/image", () => {
-    function NextImage({ src, alt }: { src: string; alt: string }) {
-        return <img src={src} alt={alt} />;
+    function NextImage({
+                           src,
+                           alt,
+                           unoptimized: _unoptimized,
+                           priority: _priority,
+                           loader: _loader,
+                           quality: _quality,
+                           placeholder: _placeholder,
+                           blurDataURL: _blurDataURL,
+                           ...rest
+                       }: {
+        src: string;
+        alt: string;
+        unoptimized?: boolean;
+        priority?: boolean;
+        loader?: unknown;
+        quality?: number | string;
+        placeholder?: string;
+        blurDataURL?: string;
+    } & React.ImgHTMLAttributes<HTMLImageElement>) {
+        return <img src={src} alt={alt} {...rest} />;
     }
     NextImage.displayName = "NextImage";
     return NextImage;
 });
 
 jest.mock("next/link", () => {
-    function NextLink({ children, href }: { children: React.ReactNode; href: string }) {
-        return <a href={href}>{children}</a>;
+    function NextLink({
+                          children,
+                          href,
+                          ...rest
+                      }: { children: React.ReactNode; href: string } & React.AnchorHTMLAttributes<HTMLAnchorElement>) {
+        return <a href={href} {...rest}>{children}</a>;
     }
     NextLink.displayName = "NextLink";
     return NextLink;
@@ -90,7 +113,6 @@ jest.mock("@/components/post-card", () => ({
     PostCard: function PostCard({ children }: { children: React.ReactNode }) {
         return <div data-testid="post-card">{children}</div>;
     },
-    // FIXED: createdAt now accepts string | Date to match real component
     PostHeader: function PostHeader({ userName }: { userName: string | null; userImage: string | null; createdAt: string | Date }) {
         return <div data-testid="post-header"><span data-testid="post-header-name">{userName}</span></div>;
     },
@@ -139,7 +161,6 @@ jest.mock("@/components/post-card", () => ({
         if (!name) return "U";
         return name.split(" ").filter(Boolean).map((n: string) => n[0]).join("").toUpperCase().slice(0, 2);
     },
-    // FIXED: date param now accepts string | Date
     formatRelativeDate: (date: string | Date) => new Date(date).toISOString(),
     renderPostContent: (content: string) => content,
     postHasMedia: (post: { image?: string | null; images?: string[]; video?: string | null; videos?: string[] }) =>
@@ -154,7 +175,6 @@ jest.mock("@/components/link-preview-card", () => {
     return LinkPreviewCard;
 });
 
-// FIXED: createdAt is now a string literal to match PublicPostData interface
 const basePost = {
     id: "post-1",
     content: "Hello world",
@@ -240,8 +260,8 @@ describe("PublicFeedClient", () => {
 
         it("places recent reaction icons at the far right of the guest action bar", () => {
             render(<PublicFeedClient posts={[{ ...basePost, likes: [
-                { reactionType: "Like" }, { reactionType: "Love" }, { reactionType: "Celebrate" },
-            ] }]} />);
+                    { reactionType: "Like" }, { reactionType: "Love" }, { reactionType: "Celebrate" },
+                ] }]} />);
             expect(screen.getByRole("group", { name: "Recent reactions" })).toBeInTheDocument();
             expect(screen.getByTestId("reaction-icon-Like")).toBeInTheDocument();
             expect(screen.getByTestId("reaction-icon-Love")).toBeInTheDocument();
