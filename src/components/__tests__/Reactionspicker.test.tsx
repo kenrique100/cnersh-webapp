@@ -131,6 +131,15 @@ describe("ReactionsPicker", () => {
             expect(screen.getByTitle("Celebrate")).toBeInTheDocument();
         });
 
+        it("shows reaction names in a horizontal tooltip above each icon", () => {
+            render(<ReactionsPicker postId="post1" />);
+            const container = screen.getByRole("button").parentElement!;
+            hoverAndShow(container);
+            const tooltip = screen.getByRole("tooltip", { name: "Support" });
+            expect(tooltip).toHaveStyle({ writingMode: "horizontal-tb" });
+            expect(tooltip).toHaveClass("whitespace-nowrap", "w-max");
+        });
+
         it("hides picker on mouse leave after delay", () => {
             render(<ReactionsPicker postId="post1" />);
             const container = screen.getByRole("button").parentElement!;
