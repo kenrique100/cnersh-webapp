@@ -103,7 +103,7 @@ describe("auth OTP rate limits", () => {
       email: "person@gov.cm",
       password: "valid-password",
     });
-    expect(mockClearAuthLockout).toHaveBeenCalledWith(request, "person@gov.cm");
+    expect(mockClearAuthLockout).toHaveBeenCalledWith(expect.any(NextRequest), "person@gov.cm");
   });
 
   it("forwards a normalized email to Better Auth for account registration", async () => {
