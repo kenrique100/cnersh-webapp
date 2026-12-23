@@ -744,7 +744,7 @@ export default function PostItem({
                             initialCount={post._count.likes}
                             className="!w-auto"
                             compact
-                            onReact={(pid, reaction) => void onLike(pid, reaction ?? "Like")}
+                            onReact={(pid, reaction) => onLike(pid, reaction ?? "Like")}
                             onCountClick={() => onShowLikers(post.id)}
                         />
                         <button
