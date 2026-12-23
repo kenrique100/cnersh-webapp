@@ -25,8 +25,8 @@ function toFormData(project: {
       : {};
 
   const objectiveLines = (project.objectives ?? "").split("\n").filter(Boolean);
-  const timelineParts = (project.timeline ?? "").split(/\\s+to\\s+/i);
-  const budgetMatch = (project.budget ?? "").match(/^\\s*([\\d,.]+)\\s*(.*)?$/);
+  const timelineParts = (project.timeline ?? "").split(/\s+to\s+/i);
+  const budgetMatch = (project.budget ?? "").match(/^\s*([\d,.]+)\s*(.*)?$/);
 
   return {
     ...stored,
