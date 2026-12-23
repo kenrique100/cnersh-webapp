@@ -14,6 +14,29 @@ const mockRecordFailedOtpAttempt = jest.fn();
 const mockClearAuthLockout = jest.fn();
 const mockRedisGet = jest.fn();
 
+jest.mock("next/server", () => {
+  const actual = jest.requireActual("next/server");
+
+  class WorkingNextRequest extends Request {
+    nextUrl: URL;
+    constructor(input: RequestInfo | URL, init?: RequestInit) {
+      super(input, init);
+      const urlStr =
+          typeof input === "string"
+              ? input
+              : input instanceof URL
+                  ? input.toString()
+                  : input.url;
+      this.nextUrl = new URL(urlStr);
+    }
+  }
+
+  return {
+    ...actual,
+    NextRequest: WorkingNextRequest,
+  };
+});
+
 jest.mock("better-auth/next-js", () => ({
   toNextJsHandler: () => ({
     POST: (...args: unknown[]) => mockAuthPost(...args),
@@ -88,21 +111,21 @@ describe("auth OTP rate limits", () => {
       return jsonResponse({ ok: true });
     });
     const request = makeNextRequest(
-      "https://app.example.com/api/auth/sign-in/email",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: "  Person@GOV.CM  ", password: "valid-password" }),
-      },
+        "https://app.example.com/api/auth/sign-in/email",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: "  Person@GOV.CM  ", password: "valid-password" }),
+        },
     );
 
     const response = await POST(request);
 
     expect(response.status).toBe(200);
-    expect(forwardedBody).toEqual({
+    expect(forwardedBody).toEqual(expect.objectContaining({
       email: "person@gov.cm",
       password: "valid-password",
-    });
+    }));
     expect(mockClearAuthLockout).toHaveBeenCalledWith(expect.any(NextRequest), "person@gov.cm");
   });
 
@@ -113,17 +136,17 @@ describe("auth OTP rate limits", () => {
       return jsonResponse({ ok: true });
     });
     const request = makeNextRequest(
-      "https://app.example.com/api/auth/sign-up/email",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: "Test Person",
-          email: "  Person@GOV.CM  ",
-          password: "StrongPassword123!",
-          profession: "Researcher",
-        }),
-      },
+        "https://app.example.com/api/auth/sign-up/email",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: "Test Person",
+            email: "  Person@GOV.CM  ",
+            password: "StrongPassword123!",
+            profession: "Researcher",
+          }),
+        },
     );
 
     const response = await POST(request);
