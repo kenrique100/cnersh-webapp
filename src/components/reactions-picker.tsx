@@ -20,7 +20,7 @@ export interface ReactionsPickerProps {
     postId: string;
     initialReaction?: string | null;
     initialCount?: number;
-    onReact?: (postId: string, reactionType: string | null) => void;
+    onReact?: (postId: string, reactionType: string | null) => void | Promise<void>;
     onCountClick?: () => void;
     className?: string;
     compact?: boolean;
@@ -40,6 +40,7 @@ export function ReactionsPicker({
     );
     const [count, setCount] = useState(initialCount);
     const [showQuickPicker, setShowQuickPicker] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const hoverTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
     const leaveTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
@@ -77,18 +78,25 @@ export function ReactionsPicker({
         leaveTimerRef.current = setTimeout(() => setShowQuickPicker(false), 300);
     };
 
-    const emitReaction = (reaction: ReactionType | null) => {
-        onReact?.(postId, reaction);
+    const emitReaction = async (reaction: ReactionType | null) => {
+        await onReact?.(postId, reaction);
     };
 
-    const handleQuickReact = (label: ReactionType) => {
+    const handleQuickReact = async (label: ReactionType) => {
+        if (isSubmitting) return;
         setShowQuickPicker(false);
+        setIsSubmitting(true);
+        const previousReaction = selectedReaction;
+        const previousCount = count;
         const isSame = selectedReaction === label;
 
         if (isSame) {
             setSelectedReaction(null);
             setCount((c) => Math.max(0, c - 1));
-            emitReaction(label);
+            try { await emitReaction(label); } catch {
+                setSelectedReaction(previousReaction);
+                setCount(previousCount);
+            } finally { setIsSubmitting(false); }
             return;
         }
 
@@ -97,22 +105,34 @@ export function ReactionsPicker({
         }
 
         setSelectedReaction(label);
-        emitReaction(label);
+        try { await emitReaction(label); } catch {
+            setSelectedReaction(previousReaction);
+            setCount(previousCount);
+        } finally { setIsSubmitting(false); }
     };
 
-    const handleMainClick = () => {
-        if (showQuickPicker) return;
+    const handleMainClick = async () => {
+        if (showQuickPicker || isSubmitting) return;
+        setIsSubmitting(true);
+        const previousReaction = selectedReaction;
+        const previousCount = count;
 
         if (selectedReaction) {
             setSelectedReaction(null);
             setCount((c) => Math.max(0, c - 1));
-            emitReaction(selectedReaction);
+            try { await emitReaction(selectedReaction); } catch {
+                setSelectedReaction(previousReaction);
+                setCount(previousCount);
+            } finally { setIsSubmitting(false); }
             return;
         }
 
         setSelectedReaction("Like");
         setCount((c) => c + 1);
-        emitReaction("Like");
+        try { await emitReaction("Like"); } catch {
+            setSelectedReaction(previousReaction);
+            setCount(previousCount);
+        } finally { setIsSubmitting(false); }
     };
 
     const isActive = !!selectedReaction;
@@ -134,7 +154,8 @@ export function ReactionsPicker({
                         <button
                             key={r.label}
                             type="button"
-                            onClick={() => handleQuickReact(r.label)}
+                            disabled={isSubmitting}
+                            onClick={() => void handleQuickReact(r.label)}
                             className={cn("group relative flex shrink-0 items-center justify-center rounded-full transition-transform duration-150 ease-out hover:z-10 hover:-translate-y-2 hover:scale-125 focus-visible:z-10 focus-visible:-translate-y-2 focus-visible:scale-125 focus-visible:outline-none cursor-pointer", r.label === "Like" ? "h-14 w-14" : "h-9 w-9")}
                             title={r.tooltip}
                             aria-label={r.tooltip}
@@ -153,6 +174,7 @@ export function ReactionsPicker({
                     type="button"
                     onClick={handleMainClick}
                     aria-pressed={isActive}
+                    disabled={isSubmitting}
                     className={cn(
                         "flex min-w-0 items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800",
                         isActive
