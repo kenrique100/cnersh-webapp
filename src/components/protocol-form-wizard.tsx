@@ -561,10 +561,10 @@ export default function ProtocolFormWizard({
             description: form.projectDescription,
             objectives: [form.generalObjective, ...specificObjectives].filter(Boolean).join("\n"),
             category: form.studyType,
-            location: form.studyLocation || undefined,
-            timeline,
-            budget: form.totalBudget ? `${form.totalBudget} ${form.budgetCurrency}` : undefined,
-            document: form.protocolDocument.url || undefined,
+            location: form.studyLocation,
+            timeline: timeline ?? "",
+            budget: form.totalBudget ? `${form.totalBudget} ${form.budgetCurrency}` : "",
+            document: form.protocolDocument.url,
             formData: JSON.parse(JSON.stringify(form)) as Record<string, unknown>,
         };
 
