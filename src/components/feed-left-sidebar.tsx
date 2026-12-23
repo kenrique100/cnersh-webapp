@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { User, Rss, FolderOpen, Settings, Users, ShieldCheckIcon, UsersIcon, FolderIcon } from "lucide-react";
+import { User, Rss, FolderOpen, Settings, Users, ShieldCheckIcon, UsersIcon, FolderIcon, Newspaper } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -23,6 +23,7 @@ interface FeedLeftSidebarProps {
 const navItems = [
   { href: "/update-profile", label: "My Profile", icon: User },
   { href: "/feeds", label: "Feeds", icon: Rss },
+  { href: "/news", label: "News", icon: Newspaper },
   { href: "/protocols", label: "My Protocols", icon: FolderOpen },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

@@ -117,9 +117,9 @@ export default function RecentHealthNews() {
   return (
       <Card
           ref={topRef as React.Ref<HTMLDivElement>}
-          className="overflow-hidden rounded-2xl border border-gray-200 bg-white px-4 pt-4 pb-0 text-gray-900 shadow-sm dark:border-gray-800 dark:bg-gray-950 dark:text-gray-100"
+          className="flex max-h-[calc(100dvh-6.5rem)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white px-3.5 pt-3.5 pb-3 text-gray-900 shadow-sm dark:border-gray-800 dark:bg-gray-950 dark:text-gray-100"
       >
-        <div className="mb-4 flex items-center justify-between gap-2">
+        <div className="mb-3 flex shrink-0 items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">
             <h3 className="truncate text-base font-bold tracking-tight text-gray-900 dark:text-gray-100">
               Today’s CNERSH News
@@ -142,8 +142,8 @@ export default function RecentHealthNews() {
             <ul
                 className={
                   expanded
-                      ? "max-h-[min(70vh,640px)] overflow-y-auto overscroll-contain pr-2 space-y-4"
-                      : "space-y-4"
+                      ? "max-h-[min(62vh,560px)] overflow-y-auto overscroll-contain pr-2 space-y-3"
+                      : "max-h-[min(42vh,360px)] overflow-y-auto overscroll-contain pr-1 space-y-3"
                 }
                 aria-label="CNERSH news articles"
                 onScroll={(event) => {
@@ -162,7 +162,7 @@ export default function RecentHealthNews() {
                   <li
                       key={item.id}
                       data-news-id={item.id}
-                      className="min-w-0 border-b border-gray-200 dark:border-gray-800 pb-4 last:border-0 last:pb-0"
+                      className="min-w-0 border-b border-gray-200 dark:border-gray-800 pb-3 last:border-0 last:pb-0"
                   >
                     <a
                         href={item.url}
@@ -220,7 +220,7 @@ export default function RecentHealthNews() {
             </p>
         )}
 
-        <div className="mt-3 flex items-center justify-between gap-2 pb-1">
+        <div className="mt-2 flex shrink-0 items-center justify-between gap-2 border-t border-gray-100 pt-2 pb-1 dark:border-gray-800">
         <span className="text-[10px] text-gray-500 dark:text-gray-500">
           Official updates from CNERSH
         </span>

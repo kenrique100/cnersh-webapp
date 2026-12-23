@@ -292,6 +292,7 @@ export default function FeedClient({
             );
         } catch {
             toast.error("Failed to react to post");
+            throw new Error("Reaction could not be saved");
         }
     };
 

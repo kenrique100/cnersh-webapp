@@ -744,7 +744,7 @@ export default function PostItem({
                             initialCount={post._count.likes}
                             className="!w-auto"
                             compact
-                            onReact={(pid, reaction) => void onLike(pid, reaction ?? "Like")}
+                            onReact={(pid, reaction) => onLike(pid, reaction ?? "Like")}
                             onCountClick={() => onShowLikers(post.id)}
                         />
                         <button
@@ -771,6 +771,7 @@ export default function PostItem({
                                 <path d="m7 22-4-4 4-4" />
                                 <path d="M21 13v1a4 4 0 0 1-4 4H3" />
                             </svg>
+                            {shareCount > 0 && <span className="text-xs tabular-nums">{shareCount}</span>}
                         </button>
                         <button
                             type="button"
@@ -789,9 +790,9 @@ export default function PostItem({
                             </svg>
                         </button>
                     </div>
-                    <div className="ml-auto flex shrink-0 items-center gap-0.5 pl-2" aria-label="Recent reactions">
+                    <div className="ml-auto flex shrink-0 items-center -space-x-1 pl-2" aria-label="Recent reactions">
                         {Array.from(new Set(post.likes.map((like) => like.reactionType))).slice(0, 3).map((reaction, index) => (
-                            <span key={reaction} className="inline-flex h-5 w-4 items-center justify-center" style={{ zIndex: 3 - index }}>
+                            <span key={reaction} className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white bg-white dark:border-gray-950 dark:bg-gray-950" style={{ zIndex: 3 - index }}>
                                 <ReactionIcon type={(isReactionType(reaction) ? reaction : "Like") as ReactionType} size={16} />
                             </span>
                         ))}
