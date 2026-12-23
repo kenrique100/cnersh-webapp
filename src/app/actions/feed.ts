@@ -303,52 +303,57 @@ export async function getUnreadPostCount(days: number = 30) {
     }
 }
 
+import { withTransientDatabaseRetry } from "@/lib/db-retry";
+
 export async function getPublicPosts(limit: number = 10) {
     const safeLimit = limitSchema.parse(limit);
     try {
-        const posts = await db.post.findMany({
-            where: { deleted: false },
-            select: {
-                id: true,
-                content: true,
-                image: true,
-                video: true,
-                images: true,
-                videos: true,
-                audio: true,
-                audios: true,
-                tags: true,
-                linkUrl: true,
-                linkType: true,
-                commentsEnabled: true,
-                createdAt: true,
-                user: { select: { id: true, name: true, image: true, profession: true, professionOther: true, title: true } },
-                _count: {
-                    select: {
-                        comments: { where: { deleted: false } },
-                        likes: true,
+        const posts = await withTransientDatabaseRetry(
+            () => db.post.findMany({
+                where: { deleted: false },
+                select: {
+                    id: true,
+                    content: true,
+                    image: true,
+                    video: true,
+                    images: true,
+                    videos: true,
+                    audio: true,
+                    audios: true,
+                    tags: true,
+                    linkUrl: true,
+                    linkType: true,
+                    commentsEnabled: true,
+                    createdAt: true,
+                    user: { select: { id: true, name: true, image: true, profession: true, professionOther: true, title: true } },
+                    _count: {
+                        select: {
+                            comments: { where: { deleted: false } },
+                            likes: true,
+                        },
+                    },
+                    likes: {
+                        select: { reactionType: true },
+                        orderBy: { createdAt: "desc" },
+                        take: 10,
                     },
                 },
-                likes: {
-                    select: { reactionType: true },
-                    take: 10,
-                },
-            },
-            orderBy: { createdAt: "desc" },
-            take: safeLimit,
-        });
+                orderBy: { createdAt: "desc" },
+                take: safeLimit,
+            }),
+            "public feed",
+        );
 
         return posts.map((post) => ({
             ...post,
             createdAt: post.createdAt.toISOString(),
-            likes: post.likes.map((l) => ({ reactionType: l.reactionType })),
+            likes: post.likes.map((like) => ({ reactionType: like.reactionType })),
         }));
     } catch (error) {
-        console.error("Error fetching public posts:", error);
+        console.error("Error fetching public posts after retry:", error);
         return [];
     }
 }
-
 export const getCachedPublicPosts = unstable_cache(
     async (limit: number) => getPublicPosts(limit),
     ["public-posts"],
