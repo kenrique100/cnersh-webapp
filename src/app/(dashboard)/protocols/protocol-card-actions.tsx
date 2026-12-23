@@ -6,9 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { EyeIcon, PencilIcon, TrashIcon, Loader2, SendIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { deleteProject, updateProject, resubmitProtocol } from "@/app/actions/project";
+import { deleteProject, resubmitProtocol } from "@/app/actions/project";
 
 interface ProtocolCardActionsProps {
     projectId: string;
@@ -17,8 +15,8 @@ interface ProtocolCardActionsProps {
     status: string;
 }
 
-const EDITABLE_STATUSES = new Set(["DRAFT", "RETURNED_INCOMPLETE", "PENDING_REVIEW"]);
-const DELETABLE_STATUSES = new Set(["DRAFT", "RETURNED_INCOMPLETE", "PENDING_REVIEW"]);
+const EDITABLE_STATUSES = new Set(["DRAFT", "SUBMITTED", "RETURNED_INCOMPLETE", "PENDING_REVIEW"]);
+const DELETABLE_STATUSES = new Set(["DRAFT", "SUBMITTED", "RETURNED_INCOMPLETE", "PENDING_REVIEW"]);
 const RESUBMIT_STATUSES = new Set(["RETURNED_INCOMPLETE", "RESUBMIT"]);
 
 export default function ProtocolCardActions({
@@ -28,33 +26,11 @@ export default function ProtocolCardActions({
                                                 status,
                                             }: ProtocolCardActionsProps) {
     const router = useRouter();
-    const [isEditing, setIsEditing] = React.useState(false);
-    const [isSubmitting, setIsSubmitting] = React.useState(false);
     const [isDeleting, setIsDeleting] = React.useState(false);
     const [isResubmitting, setIsResubmitting] = React.useState(false);
-    const [title, setTitle] = React.useState(initialTitle);
-    const [description, setDescription] = React.useState(initialDescription);
-
     const canEdit = EDITABLE_STATUSES.has(status);
     const canDelete = DELETABLE_STATUSES.has(status);
     const canResubmit = RESUBMIT_STATUSES.has(status);
-
-    const handleSave = async () => {
-        setIsSubmitting(true);
-        try {
-            await updateProject(projectId, {
-                title: title.trim(),
-                description: description.trim(),
-            });
-            toast.success("Protocol updated");
-            setIsEditing(false);
-            router.refresh();
-        } catch (error) {
-            toast.error(error instanceof Error ? error.message : "Failed to update protocol");
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
 
     const handleDelete = async () => {
         if (!confirm("Are you sure you want to delete this protocol?")) return;
@@ -94,9 +70,9 @@ export default function ProtocolCardActions({
                     </Link>
                 </Button>
                 {canEdit && (
-                    <Button size="sm" variant="outline" onClick={() => setIsEditing((prev) => !prev)}>
+                    <Button size="sm" variant="outline" onClick={() => router.push(`/protocols/${projectId}/edit`)}>
                         <PencilIcon className="h-4 w-4 mr-1.5" />
-                        Edit
+                        Edit all 18 stages
                     </Button>
                 )}
                 {canDelete && (
@@ -126,45 +102,6 @@ export default function ProtocolCardActions({
                 )}
             </div>
 
-            {isEditing && (
-                <div className="space-y-2">
-                    <Input
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        placeholder="Protocol title"
-                    />
-                    <Textarea
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        placeholder="Protocol description"
-                        className="min-h-[90px]"
-                    />
-                    <div className="flex gap-2">
-                        <Button
-                            size="sm"
-                            className="bg-blue-600 hover:bg-blue-700 text-white"
-                            onClick={handleSave}
-                            disabled={isSubmitting || !title.trim() || !description.trim()}
-                        >
-                            {isSubmitting ? (
-                                <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-                            ) : null}
-                            {isSubmitting ? "Saving..." : "Save"}
-                        </Button>
-                        <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                                setTitle(initialTitle);
-                                setDescription(initialDescription);
-                                setIsEditing(false);
-                            }}
-                        >
-                            Cancel
-                        </Button>
-                    </div>
-                </div>
-            )}
         </div>
     );
 }
