@@ -99,10 +99,20 @@ Do not use `prisma db push --accept-data-loss` against production.
 
 After adding the domain in the hosting provider and configuring DNS:
 
-1. Set `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` to the HTTPS domain.
-2. Add the domain to `BETTER_AUTH_TRUSTED_ORIGINS`.
-3. Update Google OAuth callback URLs.
-4. Confirm HSTS, CSP, cookies, redirects, email links, uploads, and Sentry on the final domain.
+1. Use the canonical public hostname consistently in Vercel Production environment variables:
+   - `BETTER_AUTH_URL=https://www.cameroon-national-ethics-com.net`
+   - `NEXT_PUBLIC_APP_URL=https://www.cameroon-national-ethics-com.net`
+   - `BETTER_AUTH_TRUSTED_ORIGINS=https://www.cameroon-national-ethics-com.net,https://cameroon-national-ethics-com.net`
+2. Keep the apex domain redirected to the canonical `www` hostname. Both owned HTTPS origins are explicitly trusted by Better Auth; do not trust arbitrary Vercel preview hostnames.
+3. In Google Cloud Console, add this exact authorized redirect URI:
+   `https://www.cameroon-national-ethics-com.net/api/auth/callback/google`
+   The URI must match the deployed `BETTER_AUTH_URL` exactly.
+4. Redeploy Production after changing environment variables. Then test Google sign-in from the canonical `www` URL in a private browser window.
+5. Confirm HSTS, CSP, cookies, redirects, email links, uploads, and Sentry on the final domain.
+
+### CSP unsafe-eval reports
+
+Production intentionally omits the `unsafe-eval` source. Do not add it to silence a browser warning: doing so weakens protection against script injection. Server-side calls such as Redis client's `eval()` do not execute in the browser and are not the cause of a browser CSP violation. If a production browser still reports blocked evaluation, identify the offending client bundle or third-party script using its source map and browser initiator stack, then remove or replace that code path. Browser extensions can also generate CSP console messages; reproduce in a clean profile before attributing the violation to the site.
 
 ## Rollback
 
