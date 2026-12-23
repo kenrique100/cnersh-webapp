@@ -114,9 +114,8 @@ export const auth = betterAuth({
       onboardingCompleted: { type: "boolean", required: false, defaultValue: false, input: false },
       title: { type: "string", required: false, input: true },
       welcomeEmailSent: { type: "boolean", default: false },
-      // The CNERSH gate. Every account — including Google — starts at
-      // false and is flipped to true only after the CNERSH email
-      // verification flow completes.
+      // Email/password accounts must complete CNERSH email verification.
+      // Verified Google identities are trusted by the create hook below.
       cnershVerified: { type: "boolean", default: false },
     },
   },
