@@ -79,6 +79,7 @@ jest.mock("@/components/reaction-icons", () => ({
     ReactionIcon: function ReactionIcon({ type }: { type: string; size?: number }) {
         return <span data-testid={`reaction-icon-${type}`} />;
     },
+    isReactionType: (value: string) => ["Like", "Love", "Funny", "Celebrate", "Insightful", "Support"].includes(value),
     REACTION_ICONS: {
         Like: true, Celebrate: true, Support: true,
         Love: true, Insightful: true, Funny: true, Wow: true,
