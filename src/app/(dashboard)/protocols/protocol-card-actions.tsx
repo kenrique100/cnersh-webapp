@@ -68,7 +68,7 @@ export default function ProtocolCardActions({
                 {canEdit && (
                     <Button size="sm" variant="outline" onClick={() => router.push(`/protocols/${projectId}/edit`)}>
                         <PencilIcon className="h-4 w-4 mr-1.5" />
-                        Edit all 18 stages
+                        Edit
                     </Button>
                 )}
                 {canDelete && (
