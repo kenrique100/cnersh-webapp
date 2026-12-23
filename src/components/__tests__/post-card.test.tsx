@@ -344,7 +344,7 @@ describe("PostCard Components", () => {
                     onLikeCountClick={mockClick}
                 />
             );
-            await user.click(screen.getByLabelText(/reactions?/));
+            await user.click(screen.getByLabelText(/^\d+ reactions?$/));
             expect(mockClick).toHaveBeenCalled();
         });
         it("renders first reactor name", () => {
@@ -385,7 +385,7 @@ describe("PostCard Components", () => {
             const reactionControl = screen.getByRole("button", { name: "View 12 reactions" });
             expect(reactionControl).toBeInTheDocument();
             expect(reactionControl.parentElement).toHaveClass("ml-auto");
-            expect(reactionControl.querySelectorAll("span")).toHaveLength(3);
+            expect(reactionControl.children).toHaveLength(3);
         });
         it("renders share count when provided", () => {
             render(
