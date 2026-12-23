@@ -384,7 +384,7 @@ describe("PostCard Components", () => {
             );
             const reactionControl = screen.getByRole("button", { name: "View 12 reactions" });
             expect(reactionControl).toBeInTheDocument();
-            expect(reactionControl).toHaveClass("ml-auto");
+            expect(reactionControl.parentElement).toHaveClass("ml-auto");
             expect(reactionControl.querySelectorAll("span")).toHaveLength(3);
         });
         it("renders share count when provided", () => {
