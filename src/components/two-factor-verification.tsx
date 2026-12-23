@@ -30,14 +30,19 @@ export default function TwoFactorVerification() {
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
   const submitted = useRef(false);
   const autoSendStarted = useRef(false);
+  const sendInFlight = useRef(false);
+  const [sendNotice, setSendNotice] = useState("");
 
   const sendCode = useCallback(async (resend = false) => {
-    if (sending || (resend && cooldown > 0)) return;
+    if (sendInFlight.current || sending || (resend && cooldown > 0)) return;
+    sendInFlight.current = true;
     setSending(true);
+    setSendNotice("");
     try {
       const result = await authClient.twoFactor.sendOtp({ trustDevice: false });
       if (result.error) throw new Error(result.error.message || "Unable to send the verification code.");
       setSent(true);
+      setSendNotice("A verification code has been sent. Check your email inbox.");
       setCooldown(RESEND_COOLDOWN_SECONDS);
       window.localStorage.setItem(OTP_COOLDOWN_STORAGE_KEY, String(Date.now() + RESEND_COOLDOWN_SECONDS * 1000));
       setDigits(Array(CODE_LENGTH).fill(""));
@@ -51,10 +56,13 @@ export default function TwoFactorVerification() {
         setSent(true);
         const existingUntil = Number(window.localStorage.getItem(OTP_COOLDOWN_STORAGE_KEY)) || Date.now() + RESEND_COOLDOWN_SECONDS * 1000;
         window.localStorage.setItem(OTP_COOLDOWN_STORAGE_KEY, String(existingUntil));
-        setCooldown(Math.max(0, Math.ceil((existingUntil - Date.now()) / 1000)));
+        setCooldown(Math.max(1, Math.ceil((existingUntil - Date.now()) / 1000)));
+        setSendNotice("A code was sent recently. Check your inbox, or request another when the timer ends.");
+      } else {
+        toast.error(message);
       }
-      toast.error(message);
     } finally {
+      sendInFlight.current = false;
       setSending(false);
     }
   }, [sending, cooldown]);
@@ -150,9 +158,18 @@ export default function TwoFactorVerification() {
             <div className="mb-7 flex justify-center">
               <Image src="/logo.png" alt="CNERSH" width={112} height={72} className="h-[68px] w-auto object-contain" priority />
             </div>
-            <h1 className="text-center text-[24px] font-bold tracking-tight text-[#202124]">Verify Your Email Address</h1>
-            <p className="mx-auto mt-2 max-w-[340px] text-center text-[12px] leading-5 text-[#858585]">
-              Enter the six-digit security code sent to your registered email address to complete sign-in.
+            <div className="mb-2 flex justify-center">
+              <span className="flex size-12 items-center justify-center rounded-full bg-[#eaf3ee] text-[#176b4d]" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" className="size-6" stroke="currentColor" strokeWidth="1.8">
+                  <rect x="4" y="10" width="16" height="11" rx="2" />
+                  <path d="M8 10V7a4 4 0 1 1 8 0v3" />
+                  <path d="M12 14v3" />
+                </svg>
+              </span>
+            </div>
+            <h1 className="text-center text-[24px] font-bold tracking-tight text-[#202124]">Two-step verification</h1>
+            <p className="mx-auto mt-2 max-w-[340px] text-center text-sm leading-6 text-[#666]">
+              Enter the 6-digit security code sent to your registered email to finish signing in.
             </p>
             {sending && !sent ? (
                 <div className="flex justify-center py-10"><Spinner className="size-6" /></div>
@@ -169,7 +186,6 @@ export default function TwoFactorVerification() {
                         pattern="[0-9]*"
                         enterKeyHint="done"
                         aria-label="Six-digit email verification code"
-                        aria-describedby="otp-code-help"
                         value={digits.join("")}
                         onChange={(event) => updateDigit(0, event.target.value)}
                         onKeyDown={(event) => handleKeyDown(0, event)}
@@ -179,19 +195,14 @@ export default function TwoFactorVerification() {
                         className="h-16 w-full max-w-[340px] rounded-xl border border-[#dedede] bg-[#f4f4f4] px-5 text-center text-[30px] font-semibold tracking-[0.55em] text-[#303030] shadow-none focus-visible:border-[#e4b84c] focus-visible:ring-2 focus-visible:ring-[#e4b84c]/30"
                     />
                   </div>
-                  <p id="otp-code-help" className="mt-2 text-center text-xs text-gray-500">
-                    Enter the six digits. Your device may offer to fill the code automatically.
-                  </p>
                   {verifying && <div className="mt-4 flex items-center justify-center gap-2 text-sm text-gray-500"><Spinner className="size-4" /> Verifying code…</div>}
+                  {sendNotice && <p role="status" aria-live="polite" className="mt-4 text-center text-xs leading-5 text-[#176b4d]">{sendNotice}</p>}
                   <p className="mt-7 text-center text-[13px] text-[#555]">
                     Want to change your email address?{" "}
                     <button type="button" onClick={async () => { try { await authClient.signOut(); } finally { window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY); router.replace("/sign-in"); router.refresh(); } }} className="font-medium text-[#176b4d] underline underline-offset-2">Change here</button>
                   </p>
-                  <p className="mt-6 text-center text-[13px] font-medium text-[#666]">
-                    {verifying ? "Verifying your code…" : "Your code will be verified automatically."}
-                  </p>
                   <div className="mt-5 text-center text-[12px] text-[#777]">
-                    {lockedOut ? `Verification is locked. Try again in ${formatCooldown()}.` : cooldown > 0 ? `You can request another code in ${formatCooldown()}.` : "Didn't receive the code?"}
+                    {lockedOut ? `Verification is temporarily locked. Try again in ${formatCooldown()}.` : cooldown > 0 ? `Resend available in ${formatCooldown()}.` : "Didn't receive a code?"}
                   </div>
                   <button
                       type="button"

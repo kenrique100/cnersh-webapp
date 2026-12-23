@@ -44,9 +44,21 @@ describe("TwoFactorVerification", () => {
     render(<TwoFactorVerification />);
     await waitFor(() => expect(mockSendOtp).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.getByRole("button", { name: "Resend Code" })).toBeDisabled());
-    expect(screen.getByText("Verify Your Email Address")).toBeInTheDocument();
+    expect(screen.getByText("Two-step verification")).toBeInTheDocument();
+    expect(screen.queryByText(/Your device may offer to fill the code automatically/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /send verification code/i })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Resend Code" })).toBeDisabled();
+  });
+
+  it("shows an existing server resend cooldown without presenting it as a failed sign-in", async () => {
+    mockSendOtp.mockResolvedValueOnce({
+      error: { message: "A verification code was recently sent. Please wait 2 minutes before requesting another." },
+    });
+    render(<TwoFactorVerification />);
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/code was sent recently/i));
+    expect(screen.getByRole("button", { name: "Resend Code" })).toBeDisabled();
+    expect(mockToastError).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem("cnersh-otp-cooldown-until")).not.toBeNull();
   });
 
   it("automatically verifies all six digits and returns to the requested page", async () => {
