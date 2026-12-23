@@ -47,8 +47,6 @@ export function ReactionsPicker({
     const containerRef = useRef<HTMLDivElement>(null);
     const touchTimerRef = useRef<number | null>(null);
 
-    // Sync prop changes – the eslint rule is disabled because these updates are
-    // necessary to keep the picker in sync with the parent’s data.
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setSelectedReaction((initialReaction as ReactionType) ?? null);
@@ -71,16 +69,16 @@ export function ReactionsPicker({
 
     const handleMouseEnter = () => {
         if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current);
-        hoverTimerRef.current = setTimeout(() => setShowQuickPicker(true), 350);
+        hoverTimerRef.current = window.setTimeout(() => setShowQuickPicker(true), 350);
     };
 
     const handleMouseLeave = () => {
         if (hoverTimerRef.current) clearTimeout(hoverTimerRef.current);
-        leaveTimerRef.current = setTimeout(() => setShowQuickPicker(false), 300);
+        leaveTimerRef.current = window.setTimeout(() => setShowQuickPicker(false), 300);
     };
 
-    const emitReaction = async (reaction: ReactionType | null) => {
-        await onReact?.(postId, reaction);
+    const emitReaction = (reaction: ReactionType | null) => {
+        return onReact?.(postId, reaction);
     };
 
     const handleQuickReact = async (label: ReactionType) => {
@@ -94,10 +92,15 @@ export function ReactionsPicker({
         if (isSame) {
             setSelectedReaction(null);
             setCount((c) => Math.max(0, c - 1));
-            try { await emitReaction(label); } catch {
+            try {
+                const result = emitReaction(null);
+                if (result instanceof Promise) await result;
+            } catch {
                 setSelectedReaction(previousReaction);
                 setCount(previousCount);
-            } finally { setIsSubmitting(false); }
+            } finally {
+                setIsSubmitting(false);
+            }
             return;
         }
 
@@ -106,10 +109,15 @@ export function ReactionsPicker({
         }
 
         setSelectedReaction(label);
-        try { await emitReaction(label); } catch {
+        try {
+            const result = emitReaction(label);
+            if (result instanceof Promise) await result;
+        } catch {
             setSelectedReaction(previousReaction);
             setCount(previousCount);
-        } finally { setIsSubmitting(false); }
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const handleMainClick = async () => {
@@ -121,19 +129,29 @@ export function ReactionsPicker({
         if (selectedReaction) {
             setSelectedReaction(null);
             setCount((c) => Math.max(0, c - 1));
-            try { await emitReaction(selectedReaction); } catch {
+            try {
+                const result = emitReaction(null);
+                if (result instanceof Promise) await result;
+            } catch {
                 setSelectedReaction(previousReaction);
                 setCount(previousCount);
-            } finally { setIsSubmitting(false); }
+            } finally {
+                setIsSubmitting(false);
+            }
             return;
         }
 
         setSelectedReaction("Like");
         setCount((c) => c + 1);
-        try { await emitReaction("Like"); } catch {
+        try {
+            const result = emitReaction("Like");
+            if (result instanceof Promise) await result;
+        } catch {
             setSelectedReaction(previousReaction);
             setCount(previousCount);
-        } finally { setIsSubmitting(false); }
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const isActive = !!selectedReaction;

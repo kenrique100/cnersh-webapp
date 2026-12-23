@@ -16,9 +16,11 @@ jest.mock("@/lib/db", () => ({
 
 const mockCaptureMessage = jest.fn();
 const mockCaptureException = jest.fn();
+const mockSentryFlush = jest.fn();
 jest.mock("@sentry/nextjs", () => ({
     captureMessage: (...args: unknown[]) => mockCaptureMessage(...args),
     captureException: (...args: unknown[]) => mockCaptureException(...args),
+    flush: (...args: unknown[]) => mockSentryFlush(...args),
 }));
 
 import { verifiedAuthSession } from "@/lib/auth-utils";
@@ -38,12 +40,7 @@ interface MockDb {
 
 const mockedDb = db as unknown as MockDb;
 
-/** Must match DEVELOPER_EMAIL in the action. */
 const SUPPORT_INBOX_EMAIL = "ngwakenri2016@gmail.com";
-
-/* ------------------------------------------------------------------ */
-/* Helpers                                                             */
-/* ------------------------------------------------------------------ */
 
 function mockSession(
     userId = "user-1",
@@ -60,7 +57,6 @@ const SUPER_ADMINS = [
     { id: "super-2", email: "super2@test.com", name: "Super Two" },
 ];
 
-/** A valid input object matching the supportSchema. */
 const validInput = {
     category: "bug" as const,
     subject: "Form crashes on submit",
@@ -71,15 +67,14 @@ beforeEach(() => {
     jest.clearAllMocks();
 
     mockedDb.user = { findMany: jest.fn().mockResolvedValue([]) };
-    // Prisma's createMany resolves to { count: number }; using { count: 1 }
-    // exercises the "notificationsCreated" branch the same way production does.
     mockedDb.notification = {
-        createMany: jest.fn().mockResolvedValue({ count: 1 }),
+        createMany: jest.fn().mockResolvedValue({ count: 0 }),
     };
 
     mockedSendNotificationEmail.mockResolvedValue(undefined);
     mockCaptureMessage.mockReset();
     mockCaptureException.mockReset();
+    mockSentryFlush.mockResolvedValue(true);
 });
 
 describe("submitSupportMessage", () => {
@@ -199,7 +194,14 @@ describe("submitSupportMessage", () => {
         );
     });
 
-    it("queries active administrators and secretariats for in-app notifications", async () => {
+    it("flushes Sentry after capturing the message", async () => {
+        mockSession();
+        await submitSupportMessage(validInput);
+
+        expect(mockSentryFlush).toHaveBeenCalledWith(2_000);
+    });
+
+    it("queries active administrators and secretariats", async () => {
         mockSession();
         mockedDb.user.findMany.mockResolvedValue(SUPER_ADMINS);
 
@@ -220,101 +222,13 @@ describe("submitSupportMessage", () => {
         );
     });
 
-    it("creates a SYSTEM notification for every Secretariat", async () => {
-        mockSession("user-1", "Alice", "alice@test.com");
+    it("does not create in-app notifications for administrators", async () => {
+        mockSession();
         mockedDb.user.findMany.mockResolvedValue(SUPER_ADMINS);
 
         await submitSupportMessage(validInput);
 
-        expect(mockedDb.notification.createMany).toHaveBeenCalledWith(
-            expect.objectContaining({
-                data: expect.arrayContaining([
-                    expect.objectContaining({
-                        type: "SYSTEM",
-                        userId: "super-1",
-                        link: "/admin/reports",
-                    }),
-                    expect.objectContaining({
-                        type: "SYSTEM",
-                        userId: "super-2",
-                        link: "/admin/reports",
-                    }),
-                ]),
-            })
-        );
-    });
-
-    it("does not create notifications when no secretariats exist", async () => {
-        mockSession();
-        mockedDb.user.findMany.mockResolvedValue([]);
-
-        await submitSupportMessage(validInput);
-
         expect(mockedDb.notification.createMany).not.toHaveBeenCalled();
-    });
-
-    it("creates notifications for all Secretariats even when there are many", async () => {
-        mockSession("user-1", "Alice");
-
-        const manyAdmins = Array.from({ length: 5 }, (_, i) => ({
-            id: `super-${i}`,
-            email: `super${i}@test.com`,
-            name: `Super ${i}`,
-        }));
-        mockedDb.user.findMany
-            .mockResolvedValueOnce([])
-            .mockResolvedValueOnce(manyAdmins);
-
-        await submitSupportMessage(validInput);
-
-        const callData =
-            mockedDb.notification.createMany.mock.calls[0][0].data;
-        expect(callData).toHaveLength(5);
-        callData.forEach((entry: { userId: string }) => {
-            expect(entry.userId).toMatch(/^super-\d$/);
-        });
-    });
-
-    it("formats the notification with an uppercase category and the subject", async () => {
-        mockSession("user-1", "Alice", "alice@test.com");
-        mockedDb.user.findMany.mockResolvedValue([SUPER_ADMINS[0]]);
-
-        await submitSupportMessage({
-            ...validInput,
-            category: "protocol",
-            subject: "Consent form question",
-        });
-
-        const callData =
-            mockedDb.notification.createMany.mock.calls[0][0].data[0];
-        expect(callData.message).toContain("[PROTOCOL]");
-        expect(callData.message).toContain("Consent form question");
-    });
-
-    it("truncates the preview in the notification to 200 characters with an ellipsis", async () => {
-        mockSession("user-1", "Alice", "alice@test.com");
-        mockedDb.user.findMany.mockResolvedValue([SUPER_ADMINS[0]]);
-
-        const longMessage = "A".repeat(250);
-        await submitSupportMessage({ ...validInput, message: longMessage });
-
-        const callData =
-            mockedDb.notification.createMany.mock.calls[0][0].data[0];
-        expect(callData.message).toContain("A".repeat(200) + "...");
-        // Do not leak the 201st character.
-        expect(callData.message).not.toContain("A".repeat(201));
-    });
-
-    it("does not add ellipsis when the message is exactly 200 characters", async () => {
-        mockSession("user-1", "Alice");
-        mockedDb.user.findMany.mockResolvedValue([SUPER_ADMINS[0]]);
-
-        const exactMessage = "B".repeat(200);
-        await submitSupportMessage({ ...validInput, message: exactMessage });
-
-        const callData =
-            mockedDb.notification.createMany.mock.calls[0][0].data[0];
-        expect(callData.message).not.toContain("...");
     });
 
     it("sends the support email only to the configured support inbox, never to the submitter", async () => {
@@ -342,9 +256,12 @@ describe("submitSupportMessage", () => {
     it("includes a ready-to-use administrator response template", async () => {
         mockSession("user-1", "Alice", "alice@test.com");
         await submitSupportMessage(validInput);
+
         const call = mockedSendNotificationEmail.mock.calls[0][0];
         expect(call.replyTemplate).toContain("Dear Alice");
-        expect(call.replyTemplate).toContain("[Write the administrator's response here.]");
+        expect(call.replyTemplate).toContain(
+            "[Write the administrator's response here.]"
+        );
         expect(call.replyTo).toBe("alice@test.com");
     });
 
@@ -355,11 +272,9 @@ describe("submitSupportMessage", () => {
         await submitSupportMessage({
             category: "account",
             subject: "Cannot reset password",
-            message:
-                "The reset link says it has expired after a few seconds.",
+            message: "The reset link says it has expired after a few seconds.",
             pageUrl: "https://cnersh.cm/settings",
         });
-        await new Promise((resolve) => setTimeout(resolve, 0));
 
         const call = mockedSendNotificationEmail.mock.calls[0][0];
         expect(call.notificationMessage).toContain("Alice");
@@ -378,7 +293,6 @@ describe("submitSupportMessage", () => {
         mockedDb.user.findMany.mockResolvedValue([SUPER_ADMINS[0]]);
 
         await submitSupportMessage(validInput);
-        await new Promise((resolve) => setTimeout(resolve, 0));
 
         const call = mockedSendNotificationEmail.mock.calls[0][0];
         expect(call.notificationMessage).toContain("Page: unknown");
@@ -390,7 +304,6 @@ describe("submitSupportMessage", () => {
 
         const longMessage = "C".repeat(250);
         await submitSupportMessage({ ...validInput, message: longMessage });
-        await new Promise((resolve) => setTimeout(resolve, 0));
 
         expect(mockedSendNotificationEmail).toHaveBeenCalledWith(
             expect.objectContaining({
@@ -404,7 +317,6 @@ describe("submitSupportMessage", () => {
         mockedDb.user.findMany.mockResolvedValue([SUPER_ADMINS[0]]);
 
         await submitSupportMessage(validInput);
-        await new Promise((resolve) => setTimeout(resolve, 0));
 
         const call = mockedSendNotificationEmail.mock.calls[0][0];
         expect(call.notificationMessage).toContain("noname@test.com");
@@ -420,11 +332,28 @@ describe("submitSupportMessage", () => {
             .mockImplementation(() => undefined);
 
         const result = await submitSupportMessage(validInput);
-        await new Promise((resolve) => setTimeout(resolve, 0));
 
         expect(result.success).toBe(false);
-        if (!result.success) expect(result.error).toMatch(/could not be delivered/i);
+        if (!result.success) {
+            expect(result.error).toMatch(/could not be delivered/i);
+        }
         expect(consoleErrorSpy).toHaveBeenCalled();
+
+        consoleErrorSpy.mockRestore();
+    });
+
+    it("skips sending when the submitter is the support inbox itself", async () => {
+        const consoleErrorSpy = jest
+            .spyOn(console, "error")
+            .mockImplementation(() => undefined);
+
+        mockSession("user-1", "Support Desk", SUPPORT_INBOX_EMAIL);
+        mockedDb.user.findMany.mockResolvedValue([]);
+
+        const result = await submitSupportMessage(validInput);
+
+        expect(result.success).toBe(false);
+        expect(mockedSendNotificationEmail).not.toHaveBeenCalled();
 
         consoleErrorSpy.mockRestore();
     });
@@ -438,12 +367,11 @@ describe("submitSupportMessage", () => {
             message: "   trimmed message that is long enough   ",
         });
 
-        const callData =
-            mockedDb.notification.createMany.mock.calls[0][0].data[0];
-        expect(callData.message).toContain(
+        const call = mockedSendNotificationEmail.mock.calls[0][0];
+        expect(call.notificationMessage).toContain(
             "trimmed message that is long enough"
         );
-        expect(callData.message).not.toContain("   trimmed");
+        expect(call.notificationMessage).not.toContain("   trimmed");
     });
 
     it("strips HTML tags from the subject and message", async () => {
@@ -456,11 +384,10 @@ describe("submitSupportMessage", () => {
             message: "<p>Please help <script>alert(1)</script>me quickly</p>",
         });
 
-        const callData =
-            mockedDb.notification.createMany.mock.calls[0][0].data[0];
-        expect(callData.message).toContain("Important");
-        expect(callData.message).not.toContain("<b>");
-        expect(callData.message).not.toContain("<script>");
+        const call = mockedSendNotificationEmail.mock.calls[0][0];
+        expect(call.notificationMessage).toContain("Important");
+        expect(call.notificationMessage).not.toContain("<b>");
+        expect(call.notificationMessage).not.toContain("<script>");
     });
 
     it("returns { success: true } on successful submission", async () => {
@@ -472,7 +399,7 @@ describe("submitSupportMessage", () => {
         expect(result).toEqual({ success: true });
     });
 
-    it("still succeeds when the secretariat lookup throws", async () => {
+    it("still succeeds when the administrator lookup throws", async () => {
         mockSession("user-1", "Alice");
         mockedDb.user.findMany.mockRejectedValue(new Error("DB down"));
 
@@ -481,11 +408,9 @@ describe("submitSupportMessage", () => {
             .mockImplementation(() => undefined);
 
         const result = await submitSupportMessage(validInput);
-        await new Promise((resolve) => setTimeout(resolve, 0));
 
         expect(result).toEqual({ success: true });
         expect(mockedDb.notification.createMany).not.toHaveBeenCalled();
-        // The dedicated support inbox is still attempted if user lookup fails.
         expect(mockedSendNotificationEmail).toHaveBeenCalledWith(
             expect.objectContaining({ to: SUPPORT_INBOX_EMAIL })
         );

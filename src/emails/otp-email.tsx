@@ -28,15 +28,14 @@ export const OTPEmail = ({
         <Head />
         <Tailwind>
             <Body className="bg-slate-50 font-sans" style={{ backgroundColor: "#f7faf8" }}>
-                <Preview>Your {appName} verification code is {otpCode}</Preview>
+                <Preview>{`Your ${appName} verification code is ${otpCode}.`}</Preview>
                 <Container className="mx-auto py-5 pb-12 px-4 max-w-150">
                     <EmailBrandHeader appName={appName} />
-
 
                     <Hr className="border border-solid border-gray-200 my-6" />
 
                     <Text className="text-[16px] leading-6.5 text-gray-800">
-                        {userName ? `Hi ${userName},` : 'Hello,'}
+                        {userName ? `Hi ${userName},` : "Hello,"}
                     </Text>
 
                     <Text className="text-[16px] leading-6.5 text-gray-700">
@@ -47,14 +46,13 @@ export const OTPEmail = ({
                         Your verification code is:
                     </Text>
 
-                    {/* OTP Code Display */}
                     <Section className="text-center my-8">
                         <div style={{
-                            display: 'inline-block',
-                            background: 'linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%)',
-                            padding: '20px 40px',
-                            borderRadius: '12px',
-                            border: '2px solid #5F51E8'
+                            display: "inline-block",
+                            background: "linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%)",
+                            padding: "20px 40px",
+                            borderRadius: "12px",
+                            border: "2px solid #5F51E8",
                         }}>
                             <Text className="text-[42px] font-bold text-gray-900 m-0 tracking-[0.25em] font-mono">
                                 {otpCode}
@@ -68,7 +66,6 @@ export const OTPEmail = ({
 
                     <Hr className="border border-solid border-gray-200 my-6" />
 
-                    {/* Security Notice */}
                     <Section className="bg-amber-50 rounded-md p-4 my-6 border border-amber-100">
                         <Text className="text-[13px] text-gray-700 m-0 mb-2 font-semibold">
                             ⚠️ Important Security Information:
@@ -98,8 +95,8 @@ export const OTPEmail = ({
 
                     <Hr className="border border-solid border-gray-200 my-6" />
 
-                            <EmailBrandFooter appName={appName} />
-        </Container>
+                    <EmailBrandFooter appName={appName} />
+                </Container>
             </Body>
         </Tailwind>
     </Html>

@@ -88,8 +88,6 @@ export default function SupportForm({ user }: SupportFormProps) {
             setIsSent(true);
             toast.success("Message sent — we'll get back to you soon");
         } catch (err) {
-            // Anything that still slips past the action's try/catch —
-            // e.g. an authentication failure from verifiedAuthSession().
             const msg =
                 err instanceof Error ? err.message : "Failed to send message";
             setError(msg);
@@ -134,14 +132,15 @@ export default function SupportForm({ user }: SupportFormProps) {
     return (
         <Card className="border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950">
             <CardHeader>
-                <CardTitle className="text-lg font-semibold">Contact support</CardTitle>
+                <CardTitle className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                    Contact support
+                </CardTitle>
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                     Fill out the form below and we&#39;ll be in touch.
                 </p>
             </CardHeader>
             <CardContent>
                 <form onSubmit={handleSubmit} className="space-y-4">
-                    {/* Read-only identity */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
@@ -167,7 +166,6 @@ export default function SupportForm({ user }: SupportFormProps) {
                         </div>
                     </div>
 
-                    {/* Category */}
                     <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                             Category
@@ -176,7 +174,7 @@ export default function SupportForm({ user }: SupportFormProps) {
                             value={category}
                             onValueChange={(v) => setCategory(v as SupportCategory)}
                         >
-                            <SelectTrigger>
+                            <SelectTrigger className="text-gray-900 dark:text-gray-100">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -195,7 +193,6 @@ export default function SupportForm({ user }: SupportFormProps) {
                         </Select>
                     </div>
 
-                    {/* Subject */}
                     <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                             Subject
@@ -206,10 +203,10 @@ export default function SupportForm({ user }: SupportFormProps) {
                             placeholder="Brief summary of your issue"
                             maxLength={200}
                             required
+                            className="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500"
                         />
                     </div>
 
-                    {/* Message */}
                     <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1.5">
                             Message
@@ -218,7 +215,7 @@ export default function SupportForm({ user }: SupportFormProps) {
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
                             placeholder="Please describe your issue in detail. Include the page or submission reference where relevant."
-                            className="min-h-[160px] resize-y"
+                            className="min-h-[160px] resize-y bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder:text-gray-400 dark:placeholder:text-gray-500"
                             maxLength={MESSAGE_MAX}
                             required
                         />

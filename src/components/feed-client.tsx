@@ -216,8 +216,6 @@ export default function FeedClient({
         }
     };
 
-    /* ---- Post mutations -------------------------------------------------- */
-
     const handlePostCreated = (created: CreatedPost) => {
         const normalized: PostData = {
             id: created.id,
@@ -292,7 +290,6 @@ export default function FeedClient({
             );
         } catch {
             toast.error("Failed to react to post");
-            throw new Error("Reaction could not be saved");
         }
     };
 
@@ -528,7 +525,6 @@ export default function FeedClient({
                 ))
             )}
 
-            {/* Repost Dialog */}
             <Dialog
                 open={sharePostId !== null}
                 onOpenChange={(open) => {
@@ -600,7 +596,6 @@ export default function FeedClient({
                 </DialogContent>
             </Dialog>
 
-            {/* Likers Dialog */}
             <Dialog
                 open={likersPostId !== null}
                 onOpenChange={(open) => {
@@ -662,7 +657,6 @@ export default function FeedClient({
                 </DialogContent>
             </Dialog>
 
-            {/* Image Modal */}
             <Dialog
                 open={imageModalOpen}
                 onOpenChange={(open) => {

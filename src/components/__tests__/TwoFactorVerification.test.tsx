@@ -52,10 +52,8 @@ describe("TwoFactorVerification", () => {
   it("automatically verifies all six digits and returns to the requested page", async () => {
     render(<TwoFactorVerification />);
     await waitFor(() => expect(mockSendOtp).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByLabelText("Verification digit 1")).toBeEnabled());
-    for (let index = 0; index < 6; index += 1) {
-      fireEvent.change(screen.getByLabelText(`Verification digit ${index + 1}`), { target: { value: String(index + 1) } });
-    }
+    await waitFor(() => expect(screen.getByLabelText("Six-digit email verification code")).toBeEnabled());
+    fireEvent.change(screen.getByLabelText("Six-digit email verification code"), { target: { value: "123456" } });
     await waitFor(() => expect(mockVerifyOtp).toHaveBeenCalledWith({ code: "123456", trustDevice: false }));
     expect(mockMarkVerified).toHaveBeenCalledWith("123456");
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
@@ -76,11 +74,9 @@ describe("TwoFactorVerification", () => {
     mockVerifyOtp.mockResolvedValueOnce({ error: { message: "Too many verification attempts. The security lockout lasts five hours." } });
     render(<TwoFactorVerification />);
     await waitFor(() => expect(mockSendOtp).toHaveBeenCalledTimes(1));
-    for (let index = 0; index < 6; index += 1) {
-      fireEvent.change(screen.getByLabelText(`Verification digit ${index + 1}`), { target: { value: String(index + 1) } });
-    }
+    fireEvent.change(screen.getByLabelText("Six-digit email verification code"), { target: { value: "123456" } });
     await waitFor(() => expect(screen.getByText(/Verification is locked/)).toBeInTheDocument());
-    expect(screen.getByLabelText("Verification digit 1")).toBeDisabled();
+    expect(screen.getByLabelText("Six-digit email verification code")).toBeDisabled();
   });
 
   it("starts the two-minute resend cooldown after the initial email is sent", async () => {

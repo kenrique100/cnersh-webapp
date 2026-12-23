@@ -19,13 +19,13 @@ export default function TwoFactorVerification() {
   const searchParams = useSearchParams();
   const nextParam = searchParams.get("next");
   const nextPath = nextParam?.startsWith("/") && !nextParam.startsWith("//")
-    ? nextParam
-    : "/feeds";
+      ? nextParam
+      : "/feeds";
   const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(""));
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [sent, setSent] = useState(false);
-  const [cooldown, setCooldown] = useState(0)
+  const [cooldown, setCooldown] = useState(0);
   const [lockedOut, setLockedOut] = useState(false);
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
   const submitted = useRef(false);
@@ -72,7 +72,6 @@ export default function TwoFactorVerification() {
     }
     window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY);
     void sendCode();
-    // Send once when the challenge page is mounted.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -113,7 +112,6 @@ export default function TwoFactorVerification() {
       inputs.current[0]?.focus();
       const message = error instanceof Error ? error.message : "Verification failed. Please try again.";
       if (/too many|attempts|rate limit|temporarily (?:locked|blocked)|blocked for 5 minutes/i.test(message)) {
-        setLockedOut(true);
         const until = Date.now() + 5 * 60 * 1000;
         window.localStorage.setItem(OTP_COOLDOWN_STORAGE_KEY, String(until));
         setCooldown(5 * 60);
@@ -126,7 +124,7 @@ export default function TwoFactorVerification() {
   }, [nextPath, router]);
 
   const updateDigit = (_index: number, raw: string) => {
-    const numeric = raw.replace(/\\D/g, "").slice(0, CODE_LENGTH);
+    const numeric = raw.replace(/\D/g, "").slice(0, CODE_LENGTH);
     const next = [...numeric].concat(Array(CODE_LENGTH - numeric.length).fill(""));
     setDigits(next);
     if (numeric.length === CODE_LENGTH) void verifyCode(numeric);
@@ -145,68 +143,68 @@ export default function TwoFactorVerification() {
   };
 
   return (
-    <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#f4f8f5] px-4 py-10">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[url('/background.png')] bg-no-repeat bg-center opacity-[0.07]" style={{ backgroundSize: "min(62vw, 520px) auto" }} />
-      <Card className="relative z-10 w-full max-w-[500px] rounded-[28px] border-0 bg-white/95 shadow-[0_20px_55px_rgba(35,32,20,0.14)] backdrop-blur-sm">
-        <CardContent className="px-7 pb-8 pt-9 sm:px-12 sm:pb-10">
-          <div className="mb-7 flex justify-center">
-            <Image src="/logo.png" alt="CNERSH" width={112} height={72} className="h-[68px] w-auto object-contain" priority />
-          </div>
-          <h1 className="text-center text-[24px] font-bold tracking-tight text-[#202124]">Verify Your Email Address</h1>
-          <p className="mx-auto mt-2 max-w-[340px] text-center text-[12px] leading-5 text-[#858585]">
-            Enter the six-digit security code sent to your registered email address to complete sign-in.
-          </p>
-          {sending && !sent ? (
-            <div className="flex justify-center py-10"><Spinner className="size-6" /></div>
-          ) : (
-            <>
-              <div className="mt-9 flex justify-center" aria-label="Six-digit verification code">
-                <Input
-                  ref={(element) => { inputs.current[0] = element; }}
-                  id="cnersh-one-time-code"
-                  name="one-time-code"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="[0-9]*"
-                  enterKeyHint="done"
-                  aria-label="Six-digit email verification code"
-                  aria-describedby="otp-code-help"
-                  value={digits.join("")}
-                  onChange={(event) => updateDigit(0, event.target.value)}
-                  onKeyDown={(event) => handleKeyDown(0, event)}
-                  maxLength={CODE_LENGTH}
-                  disabled={verifying || !sent || lockedOut}
-                  placeholder="••••••"
-                  className="h-16 w-full max-w-[340px] rounded-xl border border-[#dedede] bg-[#f4f4f4] px-5 text-center text-[30px] font-semibold tracking-[0.55em] text-[#303030] shadow-none focus-visible:border-[#e4b84c] focus-visible:ring-2 focus-visible:ring-[#e4b84c]/30"
-                />
-              </div>
-              <p id="otp-code-help" className="mt-2 text-center text-xs text-gray-500">
-                Enter the six digits. Your device may offer to fill the code automatically.
-              </p>
-              {verifying && <div className="mt-4 flex items-center justify-center gap-2 text-sm text-gray-500"><Spinner className="size-4" /> Verifying code…</div>}
-              <p className="mt-7 text-center text-[13px] text-[#555]">
-                Want to change your email address?{" "}
-                <button type="button" onClick={async () => { try { await authClient.signOut(); } finally { window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY); router.replace("/sign-in"); router.refresh(); } }} className="font-medium text-[#176b4d] underline underline-offset-2">Change here</button>
-              </p>
-              <p className="mt-6 text-center text-[13px] font-medium text-[#666]">
-                {verifying ? "Verifying your code…" : "Your code will be verified automatically."}
-              </p>
-              <div className="mt-5 text-center text-[12px] text-[#777]">
-                {lockedOut ? `Verification is locked. Try again in ${formatCooldown()}.` : cooldown > 0 ? `You can request another code in ${formatCooldown()}.` : "Didn't receive the code?"}
-              </div>
-              <button
-                type="button"
-                onClick={() => void sendCode(true)}
-                disabled={sending || (sent && cooldown > 0)}
-                className="mx-auto mt-2 block text-[12px] font-medium text-[#333] underline underline-offset-2 disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline"
-              >
-                {sending ? "Sending…" : "Resend Code"}
-              </button>
-            </>
-          )}
-        </CardContent>
-      </Card>
-    </main>
+      <main className="relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#f4f8f5] px-4 py-10">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[url('/background.png')] bg-no-repeat bg-center opacity-[0.07]" style={{ backgroundSize: "min(62vw, 520px) auto" }} />
+        <Card className="relative z-10 w-full max-w-[500px] rounded-[28px] border-0 bg-white/95 shadow-[0_20px_55px_rgba(35,32,20,0.14)] backdrop-blur-sm">
+          <CardContent className="px-7 pb-8 pt-9 sm:px-12 sm:pb-10">
+            <div className="mb-7 flex justify-center">
+              <Image src="/logo.png" alt="CNERSH" width={112} height={72} className="h-[68px] w-auto object-contain" priority />
+            </div>
+            <h1 className="text-center text-[24px] font-bold tracking-tight text-[#202124]">Verify Your Email Address</h1>
+            <p className="mx-auto mt-2 max-w-[340px] text-center text-[12px] leading-5 text-[#858585]">
+              Enter the six-digit security code sent to your registered email address to complete sign-in.
+            </p>
+            {sending && !sent ? (
+                <div className="flex justify-center py-10"><Spinner className="size-6" /></div>
+            ) : (
+                <>
+                  <div className="mt-9 flex justify-center" aria-label="Six-digit verification code">
+                    <Input
+                        ref={(element) => { inputs.current[0] = element; }}
+                        id="cnersh-one-time-code"
+                        name="one-time-code"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        pattern="[0-9]*"
+                        enterKeyHint="done"
+                        aria-label="Six-digit email verification code"
+                        aria-describedby="otp-code-help"
+                        value={digits.join("")}
+                        onChange={(event) => updateDigit(0, event.target.value)}
+                        onKeyDown={(event) => handleKeyDown(0, event)}
+                        maxLength={CODE_LENGTH}
+                        disabled={verifying || !sent || lockedOut}
+                        placeholder="••••••"
+                        className="h-16 w-full max-w-[340px] rounded-xl border border-[#dedede] bg-[#f4f4f4] px-5 text-center text-[30px] font-semibold tracking-[0.55em] text-[#303030] shadow-none focus-visible:border-[#e4b84c] focus-visible:ring-2 focus-visible:ring-[#e4b84c]/30"
+                    />
+                  </div>
+                  <p id="otp-code-help" className="mt-2 text-center text-xs text-gray-500">
+                    Enter the six digits. Your device may offer to fill the code automatically.
+                  </p>
+                  {verifying && <div className="mt-4 flex items-center justify-center gap-2 text-sm text-gray-500"><Spinner className="size-4" /> Verifying code…</div>}
+                  <p className="mt-7 text-center text-[13px] text-[#555]">
+                    Want to change your email address?{" "}
+                    <button type="button" onClick={async () => { try { await authClient.signOut(); } finally { window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY); router.replace("/sign-in"); router.refresh(); } }} className="font-medium text-[#176b4d] underline underline-offset-2">Change here</button>
+                  </p>
+                  <p className="mt-6 text-center text-[13px] font-medium text-[#666]">
+                    {verifying ? "Verifying your code…" : "Your code will be verified automatically."}
+                  </p>
+                  <div className="mt-5 text-center text-[12px] text-[#777]">
+                    {lockedOut ? `Verification is locked. Try again in ${formatCooldown()}.` : cooldown > 0 ? `You can request another code in ${formatCooldown()}.` : "Didn't receive the code?"}
+                  </div>
+                  <button
+                      type="button"
+                      onClick={() => void sendCode(true)}
+                      disabled={sending || (sent && cooldown > 0)}
+                      className="mx-auto mt-2 block text-[12px] font-medium text-[#333] underline underline-offset-2 disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline"
+                  >
+                    {sending ? "Sending…" : "Resend Code"}
+                  </button>
+                </>
+            )}
+          </CardContent>
+        </Card>
+      </main>
   );
 }
