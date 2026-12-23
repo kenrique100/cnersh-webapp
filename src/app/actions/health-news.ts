@@ -91,7 +91,14 @@ const cachedPublicHealthNews = unstable_cache(
 
 export async function getPublicHealthNews(offsetInput = 0) {
   const offset = Number.isFinite(offsetInput) ? Math.max(0, Math.min(10000, Math.floor(offsetInput))) : 0;
-  return cachedPublicHealthNews(offset);
+  try {
+    return await cachedPublicHealthNews(offset);
+  } catch (error) {
+    // Keep public pages renderable during a database/provider outage. The
+    // cache is not populated with this fallback, so the next request retries.
+    console.error("Error fetching public health news after retry:", error);
+    return { items: [], hasMore: false };
+  }
 }
 
 export async function recordHealthNewsView(newsId: string) {
