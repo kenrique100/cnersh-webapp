@@ -439,14 +439,13 @@ export default function ProtocolFormWizard({
     const [lastSavedAt, setLastSavedAt] = React.useState<Date | null>(null);
     const [form, setForm] = React.useState<FormState>(() => {
         let parsed: Partial<FormState> = {};
-        if (initialData) {
-            parsed = initialData as Partial<FormState>;
-        } else if (typeof window !== "undefined") {
+        if (initialData) parsed = initialData as Partial<FormState>;
+        if (typeof window !== "undefined") {
             try {
                 const saved = window.localStorage.getItem(autosaveKey);
-                if (saved) parsed = JSON.parse(saved) as Partial<FormState>;
+                if (saved) parsed = { ...parsed, ...(JSON.parse(saved) as Partial<FormState>) };
             } catch {
-                parsed = {};
+                // Continue with the server-loaded protocol values.
             }
         }
         return {
@@ -479,7 +478,7 @@ export default function ProtocolFormWizard({
     const [draftLoaded, setDraftLoaded] = React.useState(() => {
         if (typeof window === "undefined") return false;
         try {
-            return !initialData && Boolean(window.localStorage.getItem(autosaveKey));
+            return Boolean(window.localStorage.getItem(autosaveKey));
         } catch {
             return false;
         }
