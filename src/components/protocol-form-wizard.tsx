@@ -433,6 +433,7 @@ export default function ProtocolFormWizard({
                                            }: ProtocolFormWizardProps) {
 
     const autosaveKey = draftKey ?? getAutosaveKey(userId);
+    const isEditing = Boolean(initialData);
 
     const [step, setStep] = React.useState(0);
     const [stepErrors, setStepErrors] = React.useState<string[]>([]);
@@ -1063,19 +1064,21 @@ export default function ProtocolFormWizard({
                 >
                     <div className="flex items-center gap-2 text-sm text-blue-900 dark:text-blue-100">
                         <SaveIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        A saved draft has been restored.
+                        {isEditing ? "Your unsaved protocol edits have been restored." : "A saved draft has been restored."}
                     </div>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                            setForm(initialProtocolFormState);
-                            clearDraft();
-                        }}
-                    >
-                        Start fresh
-                    </Button>
+                    {!isEditing && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                                setForm(initialProtocolFormState);
+                                clearDraft();
+                            }}
+                        >
+                            Start fresh
+                        </Button>
+                    )}
                 </div>
             )}
 
@@ -1207,10 +1210,10 @@ export default function ProtocolFormWizard({
                         {isSubmitting ? (
                             <>
                                 <Spinner className="size-4" />
-                                Submitting
+                                {isEditing ? "Saving changes" : "Submitting"}
                             </>
                         ) : (
-                            "Submit protocol"
+                            isEditing ? "Save protocol changes" : "Submit protocol"
                         )}
                     </Button>
                 )}
