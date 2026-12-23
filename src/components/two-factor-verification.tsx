@@ -210,7 +210,7 @@ export default function TwoFactorVerification() {
                       disabled={sending || (sent && cooldown > 0)}
                       className="mx-auto mt-2 block text-[12px] font-medium text-[#333] underline underline-offset-2 disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline"
                   >
-                    {sending ? "Sending…" : cooldown > 0 ? "Resend code" : "Resend code"}
+                    {sending ? "Sending…" : "Resend Code"}
                   </button>
                 </>
             )}
