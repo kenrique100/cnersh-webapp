@@ -12,6 +12,7 @@ const mockRateLimit = jest.fn();
 const mockCheckAuthLockout = jest.fn();
 const mockRecordFailedOtpAttempt = jest.fn();
 const mockClearAuthLockout = jest.fn();
+const mockRedisGet = jest.fn();
 
 jest.mock("better-auth/next-js", () => ({
   toNextJsHandler: () => ({
@@ -37,6 +38,10 @@ jest.mock("@/lib/rate-limit", () => ({
     verifyEmailResend: {},
   },
   getClientIp: jest.fn().mockReturnValue("127.0.0.1"),
+}));
+
+jest.mock("@/lib/redis", () => ({
+  redis: { get: (...args: unknown[]) => mockRedisGet(...args) },
 }));
 
 jest.mock("@/lib/auth-otp-security", () => ({
@@ -73,6 +78,7 @@ describe("auth OTP rate limits", () => {
     mockCheckAuthLockout.mockResolvedValue(false);
     mockRecordFailedOtpAttempt.mockResolvedValue(false);
     mockClearAuthLockout.mockResolvedValue(undefined);
+    mockRedisGet.mockResolvedValue(null);
   });
 
   it("limits OTP sends to one request per five-hour window", async () => {
@@ -88,6 +94,22 @@ describe("auth OTP rate limits", () => {
         "auth-2fa-send",
     );
     expect(mockAuthPost).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns a normal cooldown response before Better Auth when an OTP was recently sent", async () => {
+    mockRedisGet.mockResolvedValueOnce("1");
+    const request = makeNextRequest(
+        "https://app.example.com/api/auth/two-factor/send-otp",
+        { method: "POST", body: "{}" },
+    );
+    const response = await POST(request);
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("120");
+    expect(await response.json()).toEqual(expect.objectContaining({
+      code: "OTP_COOLDOWN",
+      message: expect.stringContaining("recently sent"),
+    }));
+    expect(mockAuthPost).not.toHaveBeenCalled();
   });
 
   it("blocks verification when the account/IP lockout is active", async () => {
