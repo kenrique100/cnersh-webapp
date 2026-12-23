@@ -10,8 +10,6 @@ import { deleteProject, resubmitProtocol } from "@/app/actions/project";
 
 interface ProtocolCardActionsProps {
     projectId: string;
-    initialTitle: string;
-    initialDescription: string;
     status: string;
 }
 
@@ -21,8 +19,6 @@ const RESUBMIT_STATUSES = new Set(["RETURNED_INCOMPLETE", "RESUBMIT"]);
 
 export default function ProtocolCardActions({
                                                 projectId,
-                                                initialTitle,
-                                                initialDescription,
                                                 status,
                                             }: ProtocolCardActionsProps) {
     const router = useRouter();
