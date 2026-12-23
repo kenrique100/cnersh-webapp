@@ -51,7 +51,7 @@ jest.mock("@/lib/status-transitions", () => {
       "PENDING_REVIEW",
       "UNDER_REVIEW",
     ],
-    OWNER_MUTABLE_STATUSES: ["DRAFT", "RETURNED_INCOMPLETE"],
+    OWNER_MUTABLE_STATUSES: ["DRAFT", "SUBMITTED", "RETURNED_INCOMPLETE"],
     OWNER_RESUBMIT_STATUSES: ["RETURNED_INCOMPLETE", "RESUBMIT"],
     isLegalTransition: (from: string, to: string) =>
         (PROJECT_TRANSITIONS[from] ?? []).includes(to),
@@ -243,11 +243,8 @@ beforeEach(() => {
   storeMock.mockResolvedValue(undefined);
   releaseMock.mockResolvedValue(undefined);
 
-  // Default: no reviewer available. Tests override per-case.
   selectReviewerMock.mockResolvedValue(null);
 });
-
-// ── submitProject ─────────────────────────────────────────────────────
 
 test("submission validates required fields before writing", async () => {
   login();
@@ -268,27 +265,27 @@ test("submission validates required fields before writing", async () => {
 });
 
 test.each(["admin", "secretariat"] as const)(
-  "%s accounts cannot create or submit protocols",
-  async (role) => {
-    login(`${role}-owner`, role);
+    "%s accounts cannot create or submit protocols",
+    async (role) => {
+      login(`${role}-owner`, role);
 
-    const result = await submitProject({
-      title: "Protocol",
-      description: "Description",
-      category: "Health",
-      idempotencyKey: MOCK_IDEMPOTENCY_KEY,
-    });
+      const result = await submitProject({
+        title: "Protocol",
+        description: "Description",
+        category: "Health",
+        idempotencyKey: MOCK_IDEMPOTENCY_KEY,
+      });
 
-    expect(result).toEqual({
-      success: false,
-      isDuplicate: false,
-      reason: "unauthorized",
-      error: "Administrators cannot create or submit protocols.",
-    });
-    expect(mockDb.$transaction).not.toHaveBeenCalled();
-    expect(mockDb.project.create).not.toHaveBeenCalled();
-    expect(reserveMock).not.toHaveBeenCalled();
-  }
+      expect(result).toEqual({
+        success: false,
+        isDuplicate: false,
+        reason: "unauthorized",
+        error: "Administrators cannot create or submit protocols.",
+      });
+      expect(mockDb.$transaction).not.toHaveBeenCalled();
+      expect(mockDb.project.create).not.toHaveBeenCalled();
+      expect(reserveMock).not.toHaveBeenCalled();
+    }
 );
 
 test("auto-assign excludes the submitting user and creates a PENDING_COI assignment", async () => {
@@ -353,8 +350,6 @@ test("submission falls back to SUBMITTED when no eligible reviewer exists", asyn
   expect(mockDb.reviewAssignment.create).not.toHaveBeenCalled();
 });
 
-// ── updateProjectStatus ──────────────────────────────────────────────
-
 test("updateProjectStatus forbids a non-reviewer admin (P16)", async () => {
   login("admin-1", "admin");
   mockDb.project.findUnique.mockResolvedValue(
@@ -378,11 +373,9 @@ test("updateProjectStatus allows the current reviewer", async () => {
 
   mockDb.project.findUnique.mockResolvedValue(current);
   mockDb.project.findUniqueOrThrow.mockResolvedValue(updated);
-  // First findUnique: acting user role. Second: owner email.
   mockDb.user.findUnique
       .mockResolvedValueOnce({ role: "admin" })
       .mockResolvedValueOnce({ email: "owner@test.com", name: "Owner" });
-  // P16 reviewer check → the acting admin IS the reviewer.
   mockDb.reviewAssignment.findFirst.mockResolvedValue({ id: "assignment-1" });
 
   await expect(updateProjectStatus("project-1", "APPROVED")).resolves.toBe(
@@ -433,8 +426,6 @@ test("project status changes follow the legal source-state matrix and require fe
       updateProjectStatus("project-1", "APPROVED_WITH_CONDITIONS")
   ).rejects.toThrow("Feedback is required");
 });
-
-// ── ownership / edit / delete ─────────────────────────────────────────
 
 test("owners can edit all saved protocol stages before review begins", async () => {
   login();
@@ -497,8 +488,6 @@ test("only owners may edit protocols", async () => {
       "Forbidden: Only the protocol owner can edit it"
   );
 });
-
-// ── getProjectById ────────────────────────────────────────────────────
 
 test("an unassigned regular admin cannot open another admin's protocol", async () => {
   login("admin-2", "admin");
@@ -604,8 +593,6 @@ test("an excluded reviewer cannot regain project access through the admin role",
   );
 });
 
-// ── resubmitProtocol ──────────────────────────────────────────────────
-
 test("resubmitProtocol reactivates the sticky reviewer without a fresh COI", async () => {
   login();
   mockDb.project.findUnique.mockResolvedValue({
@@ -633,16 +620,12 @@ test("resubmitProtocol reactivates the sticky reviewer without a fresh COI", asy
     where: { id: "assignment-1" },
     data: { status: "ACTIVE", reassignedAt: null },
   });
-  // No new PENDING_COI assignment is created (no repeated COI).
   expect(mockDb.reviewAssignment.create).not.toHaveBeenCalled();
 });
-
-// ── manual assignment ─────────────────────────────────────────────────
 
 test("manual assignment rejects the protocol owner and previously assigned reviewers", async () => {
   login("president", "secretariat");
 
-  // Case 1: target is the protocol owner
   mockDb.user.findUnique
       .mockResolvedValueOnce({ role: "secretariat" })
       .mockResolvedValueOnce({
@@ -659,7 +642,6 @@ test("manual assignment rejects the protocol owner and previously assigned revie
       "Protocol owners cannot review their own protocols"
   );
 
-  // Case 2: target was previously excluded
   mockDb.user.findUnique
       .mockResolvedValueOnce({ role: "secretariat" })
       .mockResolvedValueOnce({
@@ -699,8 +681,6 @@ test("manual assignment cannot target a secretariat account", async () => {
   );
 });
 
-// ── reassignProjectReviewer ───────────────────────────────────────────
-
 test("reassignment hands the excluded list to the reviewer-selection service", async () => {
   login("president", "secretariat");
   mockDb.project.findUnique.mockResolvedValue(
@@ -719,7 +699,6 @@ test("reassignment hands the excluded list to the reviewer-selection service", a
     status: "ACTIVE",
     reviewer: { id: "old-reviewer", name: "Old", email: "old@test.com" },
   });
-  // selectReviewerForProtocol returns null → hard failure.
   selectReviewerMock.mockResolvedValue(null);
 
   await expect(reassignProjectReviewer("project-1")).rejects.toThrow(
@@ -736,8 +715,6 @@ test("reassignment hands the excluded list to the reviewer-selection service", a
       })
   );
 });
-
-// ── getProjectReviewAssignments ───────────────────────────────────────
 
 test("excluded regular admin cannot list project review assignments", async () => {
   login("reviewer-1", "admin");
