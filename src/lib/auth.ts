@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { db } from "@/lib/db";
 import { nextCookies } from "better-auth/next-js";
-import { sendVerificationEmail } from "@/lib/send-verification-email";
+import { sendCnershVerificationEmail } from "@/lib/cnersh-verification";
 import { sendResetPasswordEmail } from "./send-reset-password-email";
 import { ac, roles } from "./permissions";
 import { admin, twoFactor } from "better-auth/plugins";
@@ -84,15 +84,16 @@ export const auth = betterAuth({
     // Verification tokens expire after 1 hour. Better Auth also
     // invalidates them after a single successful verification.
     expiresIn: 60 * 60,
-    sendVerificationEmail: async ({ user, url }) => {
+    sendVerificationEmail: async ({ user }) => {
       if (!user?.email)
         throw new Error("User email is required for verification");
-      const verificationUrl = new URL(url);
-      verificationUrl.searchParams.set("callbackURL", "/feeds");
-      await sendVerificationEmail({
-        to: user.email,
-        verificationUrl: verificationUrl.toString(),
-        userName: user.name ?? undefined,
+      // Use the same single-use CNERSH token flow for initial signup and
+      // resend. Mixing Better Auth's callback URL with the custom verification
+      // page left users with links that could not be completed in the UI.
+      await sendCnershVerificationEmail({
+        id: user.id,
+        email: user.email,
+        name: user.name ?? "User",
       });
     },
   },
@@ -113,9 +114,8 @@ export const auth = betterAuth({
       onboardingCompleted: { type: "boolean", required: false, defaultValue: false, input: false },
       title: { type: "string", required: false, input: true },
       welcomeEmailSent: { type: "boolean", default: false },
-      // The CNERSH gate. Every account — including Google — starts at
-      // false and is flipped to true only after the CNERSH email
-      // verification flow completes.
+      // Email/password accounts must complete CNERSH email verification.
+      // Verified Google identities are trusted by the create hook below.
       cnershVerified: { type: "boolean", default: false },
     },
   },

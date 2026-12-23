@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
         const email = typeof body?.email === "string" ? body.email : "";
 
         if (action === "sign-in") {
-            signInEmail = email;
+            signInEmail = email.trim().toLowerCase();
         }
 
         if (await checkAuthLockout(req, email)) {
@@ -216,6 +216,19 @@ export async function POST(req: NextRequest) {
                 },
                 { status: 400 }
             );
+        }
+
+        // Validate and forward the same canonical email. Without this,
+        // uppercase or whitespace-padded addresses passed validation but
+        // were still sent to Better Auth in their unnormalized form.
+        if (body && typeof body === "object" && rawEmail !== emailValidation.value) {
+            const normalizedHeaders = new Headers(req.headers);
+            normalizedHeaders.delete("content-length");
+            req = new NextRequest(req.url, {
+                method: req.method,
+                headers: normalizedHeaders,
+                body: JSON.stringify({ ...body, email: emailValidation.value }),
+            });
         }
 
         if (action === "sign-up") {

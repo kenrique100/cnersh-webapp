@@ -346,7 +346,7 @@ export function SignUpForm() {
                         <Field data-invalid={!!form.formState.errors.profession} className="gap-1.5">
                             <FieldLabel className="text-sm font-medium text-gray-700 dark:text-gray-300 flex items-center gap-2">
                                 <Briefcase className="w-4 h-4 text-gray-500" />
-                                Profession
+                                Profession <span className="text-red-500">*</span>
                             </FieldLabel>
                             <Controller
                                 name="profession"

@@ -23,8 +23,8 @@ jest.mock("@/lib/db", () => ({
     db: { __db: true, user: { update: jest.fn() } },
 }));
 
-jest.mock("@/lib/send-verification-email", () => ({
-    sendVerificationEmail: jest.fn().mockResolvedValue(undefined),
+jest.mock("@/lib/cnersh-verification", () => ({
+    sendCnershVerificationEmail: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock("@/lib/send-reset-password-email", () => ({
@@ -60,6 +60,7 @@ import { betterAuth } from "better-auth";
 import { admin, twoFactor } from "better-auth/plugins";
 import { redis } from "@/lib/redis";
 import { sendOTPEmail } from "@/lib/send-otp-email";
+import { sendCnershVerificationEmail } from "@/lib/cnersh-verification";
 
 const mockBetterAuth = betterAuth as unknown as jest.Mock;
 const mockAdmin = admin as unknown as jest.Mock;
@@ -142,10 +143,25 @@ describe("auth config", () => {
                 sendOnSignUp: boolean;
                 autoSignInAfterVerification: boolean;
                 expiresIn: number;
+                sendVerificationEmail: (args: { user: { id: string; email: string; name: string | null } }) => Promise<void>;
             };
             expect(ev.sendOnSignUp).toBe(true);
             expect(ev.autoSignInAfterVerification).toBe(true);
             expect(ev.expiresIn).toBe(60 * 60);
+        });
+
+        it("sends the CNERSH single-use verification link for initial signup", async () => {
+            const ev = config.emailVerification as {
+                sendVerificationEmail: (args: { user: { id: string; email: string; name: string | null } }) => Promise<void>;
+            };
+            await ev.sendVerificationEmail({
+                user: { id: "user-1", email: "person@example.org", name: "Test Person" },
+            });
+            expect(sendCnershVerificationEmail).toHaveBeenCalledWith({
+                id: "user-1",
+                email: "person@example.org",
+                name: "Test Person",
+            });
         });
     });
 
