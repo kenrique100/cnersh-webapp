@@ -373,6 +373,20 @@ describe("PostCard Components", () => {
             );
             expect(screen.getByText(/and 3 others/i)).toBeInTheDocument();
         });
+        it("places the top reaction icons in a separate far-right control", () => {
+            render(
+                <PostEngagementSummary
+                    likeCount={12}
+                    commentCount={4}
+                    shareCount={2}
+                    reactionTypes={["Like", "Love", "Celebrate"]}
+                />
+            );
+            const reactionControl = screen.getByRole("button", { name: "View 12 reactions" });
+            expect(reactionControl).toBeInTheDocument();
+            expect(reactionControl).toHaveClass("ml-auto");
+            expect(reactionControl.querySelectorAll("span")).toHaveLength(3);
+        });
         it("renders share count when provided", () => {
             render(
                 <PostEngagementSummary
