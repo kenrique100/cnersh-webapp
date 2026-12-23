@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { verifiedAuthSession } from "@/lib/auth-utils";
 import { db } from "@/lib/db";
+import { withTransientDatabaseRetry } from "@/lib/db-retry";
 import { isAdminRole } from "@/lib/permissions";
 import { healthNewsInputSchema, HEALTH_NEWS_MAX_AGE_DAYS, HEALTH_NEWS_ARCHIVE_GRACE_DAYS, HEALTH_NEWS_PAGE_SIZE } from "@/lib/health-news-schema";
 
@@ -58,29 +59,30 @@ function invalidateNews() {
 }
 
 async function queryPublicHealthNews(offset: number) {
-  const cutoff = new Date(Date.now() - HEALTH_NEWS_MAX_AGE_DAYS * DAY);
-  const limit = HEALTH_NEWS_PAGE_SIZE + 1;
+  return withTransientDatabaseRetry(async () => {
+    const cutoff = new Date(Date.now() - HEALTH_NEWS_MAX_AGE_DAYS * DAY);
+    const limit = HEALTH_NEWS_PAGE_SIZE + 1;
 
-  const rows = await db.$queryRaw<Array<{ id: string; title: string; url: string; category: string; createdAt: Date; creatorName: string | null; creatorImage: string | null; viewCount: bigint; clickCount: bigint }>>`
-    SELECT n."id", n."title", n."url", n."category", n."createdAt",
-      u."name" AS "creatorName", u."image" AS "creatorImage",
-      (SELECT COUNT(*) FROM "health_news_view" v WHERE v."newsId" = n."id") AS "viewCount",
-      (SELECT COUNT(*) FROM "health_news_click" c WHERE c."newsId" = n."id") AS "clickCount"
-    FROM "health_news" n
-    JOIN "user" u ON u."id" = n."createdById"
-    WHERE n."status" = 'ACTIVE' AND n."createdAt" > ${cutoff}
-    ORDER BY n."createdAt" DESC
-    LIMIT ${limit} OFFSET ${offset}
-  `;
+    const rows = await db.$queryRaw<Array<{ id: string; title: string; url: string; category: string; createdAt: Date; creatorName: string | null; creatorImage: string | null; viewCount: bigint; clickCount: bigint }>>`
+      SELECT n."id", n."title", n."url", n."category", n."createdAt",
+        u."name" AS "creatorName", u."image" AS "creatorImage",
+        (SELECT COUNT(*) FROM "health_news_view" v WHERE v."newsId" = n."id") AS "viewCount",
+        (SELECT COUNT(*) FROM "health_news_click" c WHERE c."newsId" = n."id") AS "clickCount"
+      FROM "health_news" n
+      JOIN "user" u ON u."id" = n."createdById"
+      WHERE n."status" = 'ACTIVE' AND n."createdAt" > ${cutoff}
+      ORDER BY n."createdAt" DESC
+      LIMIT ${limit} OFFSET ${offset}
+    `;
 
-  const items = rows.map((row) => ({
-    id: row.id, title: row.title, url: row.url, category: row.category,
-    createdAt: row.createdAt.toISOString(), creatorName: row.creatorName ?? "CNERSH",
-    creatorImage: row.creatorImage, viewCount: Number(row.viewCount), clickCount: Number(row.clickCount),
-  }));
-  return { items: items.slice(0, HEALTH_NEWS_PAGE_SIZE), hasMore: items.length > HEALTH_NEWS_PAGE_SIZE };
+    const items = rows.map((row) => ({
+      id: row.id, title: row.title, url: row.url, category: row.category,
+      createdAt: row.createdAt.toISOString(), creatorName: row.creatorName ?? "CNERSH",
+      creatorImage: row.creatorImage, viewCount: Number(row.viewCount), clickCount: Number(row.clickCount),
+    }));
+    return { items: items.slice(0, HEALTH_NEWS_PAGE_SIZE), hasMore: items.length > HEALTH_NEWS_PAGE_SIZE };
+  }, "public health news");
 }
-
 const cachedPublicHealthNews = unstable_cache(
   async (offset: number) => queryPublicHealthNews(offset),
   ["health-news-public-list-v2"],
