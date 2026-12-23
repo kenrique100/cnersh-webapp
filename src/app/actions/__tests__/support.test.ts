@@ -15,8 +15,10 @@ jest.mock("@/lib/db", () => ({
 }));
 
 const mockCaptureMessage = jest.fn();
+const mockCaptureException = jest.fn();
 jest.mock("@sentry/nextjs", () => ({
     captureMessage: (...args: unknown[]) => mockCaptureMessage(...args),
+    captureException: (...args: unknown[]) => mockCaptureException(...args),
 }));
 
 import { verifiedAuthSession } from "@/lib/auth-utils";
@@ -65,29 +67,22 @@ const validInput = {
     message: "Every time I submit the support form it fails with error 500.",
 };
 
-/* ------------------------------------------------------------------ */
-/* Fixtures                                                            */
-/* ------------------------------------------------------------------ */
-
 beforeEach(() => {
     jest.clearAllMocks();
 
     mockedDb.user = { findMany: jest.fn().mockResolvedValue([]) };
-    mockedDb.notification = { createMany: jest.fn().mockResolvedValue({}) };
+    // Prisma's createMany resolves to { count: number }; using { count: 1 }
+    // exercises the "notificationsCreated" branch the same way production does.
+    mockedDb.notification = {
+        createMany: jest.fn().mockResolvedValue({ count: 1 }),
+    };
 
     mockedSendNotificationEmail.mockResolvedValue(undefined);
     mockCaptureMessage.mockReset();
+    mockCaptureException.mockReset();
 });
 
-/* ================================================================== */
-/* submitSupportMessage                                                */
-/* ================================================================== */
-
 describe("submitSupportMessage", () => {
-    /* -------------------------------------------------------------- */
-    /* Authentication                                                  */
-    /* -------------------------------------------------------------- */
-
     it("throws Unauthorized if not authenticated", async () => {
         mockedVerifiedAuthSession.mockRejectedValue(new Error("Unauthorized"));
 
@@ -95,10 +90,6 @@ describe("submitSupportMessage", () => {
             "Unauthorized"
         );
     });
-
-    /* -------------------------------------------------------------- */
-    /* Validation → { success: false, error }                          */
-    /* -------------------------------------------------------------- */
 
     it("returns { success: false } when subject is shorter than 3 characters", async () => {
         mockSession();
@@ -179,10 +170,6 @@ describe("submitSupportMessage", () => {
         expect(result.success).toBe(false);
     });
 
-    /* -------------------------------------------------------------- */
-    /* Sentry                                                          */
-    /* -------------------------------------------------------------- */
-
     it("captures a Sentry message tagged as coming from the support form", async () => {
         mockSession("user-1", "Alice", "alice@test.com");
         mockedDb.user.findMany.mockResolvedValue([SUPER_ADMINS[0]]);
@@ -212,10 +199,6 @@ describe("submitSupportMessage", () => {
         );
     });
 
-    /* -------------------------------------------------------------- */
-    /* Super-admin lookup                                              */
-    /* -------------------------------------------------------------- */
-
     it("queries only active secretariats", async () => {
         mockSession();
         mockedDb.user.findMany.mockResolvedValue(SUPER_ADMINS);
@@ -229,10 +212,6 @@ describe("submitSupportMessage", () => {
             })
         );
     });
-
-    /* -------------------------------------------------------------- */
-    /* Notifications                                                   */
-    /* -------------------------------------------------------------- */
 
     it("creates a SYSTEM notification for every Secretariat", async () => {
         mockSession("user-1", "Alice", "alice@test.com");
@@ -275,7 +254,9 @@ describe("submitSupportMessage", () => {
             email: `super${i}@test.com`,
             name: `Super ${i}`,
         }));
-        mockedDb.user.findMany.mockResolvedValue(manyAdmins);
+        mockedDb.user.findMany
+            .mockResolvedValueOnce([])
+            .mockResolvedValueOnce(manyAdmins);
 
         await submitSupportMessage(validInput);
 
@@ -328,10 +309,6 @@ describe("submitSupportMessage", () => {
             mockedDb.notification.createMany.mock.calls[0][0].data[0];
         expect(callData.message).not.toContain("...");
     });
-
-    /* -------------------------------------------------------------- */
-    /* Emails                                                          */
-    /* -------------------------------------------------------------- */
 
     it("always emails the developer address, even with no secretariats", async () => {
         mockSession("user-1", "Alice", "alice@test.com");
@@ -473,10 +450,6 @@ describe("submitSupportMessage", () => {
         consoleErrorSpy.mockRestore();
     });
 
-    /* -------------------------------------------------------------- */
-    /* Sanitisation                                                    */
-    /* -------------------------------------------------------------- */
-
     it("trims leading and trailing whitespace from the message", async () => {
         mockSession("user-1", "Alice");
         mockedDb.user.findMany.mockResolvedValue([SUPER_ADMINS[0]]);
@@ -510,10 +483,6 @@ describe("submitSupportMessage", () => {
         expect(callData.message).not.toContain("<b>");
         expect(callData.message).not.toContain("<script>");
     });
-
-    /* -------------------------------------------------------------- */
-    /* Success shape                                                   */
-    /* -------------------------------------------------------------- */
 
     it("returns { success: true } on successful submission", async () => {
         mockSession("user-1", "Alice");

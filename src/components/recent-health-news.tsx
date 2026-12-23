@@ -46,7 +46,6 @@ export default function RecentHealthNews() {
       const offset = reset ? 0 : itemCount.current;
       const result = await getPublicHealthNews(offset);
 
-      // Ignore stale responses if a previous request is still in flight.
       if (currentRequest !== requestId.current) return;
 
       itemCount.current = reset ? result.items.length : offset + result.items.length;
@@ -67,7 +66,6 @@ export default function RecentHealthNews() {
 
     return () => {
       window.clearTimeout(handle);
-      // Invalidate requests from an unmounted component.
       requestId.current += 1;
     };
   }, [load]);
@@ -97,6 +95,10 @@ export default function RecentHealthNews() {
 
     return () => observer.disconnect();
   }, [items, dismissed]);
+
+  const scrollToCard = () => {
+    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const expand = () => {
     setExpanded(true);
@@ -138,17 +140,23 @@ export default function RecentHealthNews() {
 
         {items.length > 0 ? (
             <ul
-              className={expanded
-                ? "max-h-[min(70vh,640px)] overflow-y-auto overscroll-contain pr-2 space-y-4"
-                : "space-y-4"}
-              aria-label="CNERSH news articles"
-              onScroll={(event) => {
-                const node = event.currentTarget;
-                if (expanded && hasMore && !loading &&
-                    node.scrollHeight - node.scrollTop - node.clientHeight < 120) {
-                  void load(false);
+                className={
+                  expanded
+                      ? "max-h-[min(70vh,640px)] overflow-y-auto overscroll-contain pr-2 space-y-4"
+                      : "space-y-4"
                 }
-              }}
+                aria-label="CNERSH news articles"
+                onScroll={(event) => {
+                  const node = event.currentTarget;
+                  if (
+                      expanded &&
+                      hasMore &&
+                      !loading &&
+                      node.scrollHeight - node.scrollTop - node.clientHeight < 120
+                  ) {
+                    void load(false);
+                  }
+                }}
             >
               {(expanded ? items : items.slice(0, 4)).map((item) => (
                   <li
@@ -169,35 +177,35 @@ export default function RecentHealthNews() {
                     </a>
 
                     <div className="mt-2 flex min-w-0 items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400">
-                      <span className="flex shrink-0 -space-x-2">
-                        {item.creatorImage ? (
-                            <Image
-                                src={item.creatorImage}
-                                alt=""
-                                width={24}
-                                height={24}
-                                className="size-6 rounded-full border-2 border-white dark:border-gray-950 object-cover"
-                                unoptimized
-                            />
-                        ) : (
-                            <span className="flex size-6 items-center justify-center rounded-full border-2 border-white bg-sky-700 dark:border-gray-950 text-[9px] font-bold text-white">
-                              {item.creatorName.slice(0, 1).toUpperCase()}
-                            </span>
-                        )}
-                      </span>
+                <span className="flex shrink-0 -space-x-2">
+                  {item.creatorImage ? (
+                      <Image
+                          src={item.creatorImage}
+                          alt=""
+                          width={24}
+                          height={24}
+                          className="size-6 rounded-full border-2 border-white dark:border-gray-950 object-cover"
+                          unoptimized
+                      />
+                  ) : (
+                      <span className="flex size-6 items-center justify-center rounded-full border-2 border-white bg-sky-700 dark:border-gray-950 text-[9px] font-bold text-white">
+                      {item.creatorName.slice(0, 1).toUpperCase()}
+                    </span>
+                  )}
+                </span>
                       <span className="shrink-0">
-                        {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
-                      </span>
+                  {formatDistanceToNow(new Date(item.createdAt), { addSuffix: true })}
+                </span>
                       <span aria-hidden="true">·</span>
                       <span className="min-w-0 truncate">{item.category}</span>
                       <span aria-hidden="true">·</span>
                       <span className="inline-flex shrink-0 items-center gap-1">
-                        <Eye className="size-3" />
+                  <Eye className="size-3" />
                         {item.viewCount.toLocaleString()}
-                      </span>
+                </span>
                       <span className="sr-only">
-                        {item.clickCount.toLocaleString()} clicks
-                      </span>
+                  {item.clickCount.toLocaleString()} clicks
+                </span>
                     </div>
                     <div className="mt-1 flex items-center gap-1 text-[10px] text-gray-500 dark:text-gray-500">
                       <MousePointerClick className="size-3" />
@@ -213,9 +221,9 @@ export default function RecentHealthNews() {
         )}
 
         <div className="mt-3 flex items-center justify-between gap-2 pb-1">
-          <span className="text-[10px] text-gray-500 dark:text-gray-500">
-            Official updates from CNERSH
-          </span>
+        <span className="text-[10px] text-gray-500 dark:text-gray-500">
+          Official updates from CNERSH
+        </span>
           {expanded ? (
               <button
                   type="button"

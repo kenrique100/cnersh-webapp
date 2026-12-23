@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
-export const dynamic = 'force-dynamic';
+export const dynamic = "force-dynamic";
 
 function timeAgo(dateStr: string) {
     const diff = Date.now() - new Date(dateStr).getTime();
@@ -32,11 +32,15 @@ function timeAgo(dateStr: string) {
 
 function statusColor(status: string) {
     switch (status) {
-        case "APPROVED": return "text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-950";
-        case "REJECTED": return "text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-950";
+        case "APPROVED":
+            return "text-emerald-600 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-950";
+        case "REJECTED":
+            return "text-red-600 bg-red-50 dark:text-red-400 dark:bg-red-950";
         case "SUBMITTED":
-        case "PENDING_REVIEW": return "text-amber-600 bg-amber-50 dark:text-amber-400 dark:bg-amber-950";
-        default: return "text-gray-600 bg-gray-50 dark:text-gray-400 dark:bg-gray-900";
+        case "PENDING_REVIEW":
+            return "text-amber-600 bg-amber-50 dark:text-amber-400 dark:bg-amber-950";
+        default:
+            return "text-gray-600 bg-gray-50 dark:text-gray-400 dark:bg-gray-900";
     }
 }
 
@@ -85,7 +89,6 @@ export default async function DashboardPage() {
     return (
         <div className="w-full min-h-[calc(100dvh-4rem)] bg-gray-50 dark:bg-gray-900">
             <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 lg:py-8">
-                {/* Profile Header */}
                 <Card className="border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-lg mb-4 sm:mb-6 overflow-hidden py-0 gap-0">
                     <div className="h-20 bg-blue-700 sm:h-28" />
                     <CardContent className="relative pt-0 pb-4 sm:pb-5 px-3 sm:px-6">
@@ -114,7 +117,6 @@ export default async function DashboardPage() {
                     </CardContent>
                 </Card>
 
-                {/* Summary Stat Cards */}
                 <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4 mb-4 sm:mb-6">
                     {statCards.map((stat) => {
                         const Icon = stat.icon;
@@ -131,7 +133,9 @@ export default async function DashboardPage() {
                                         <p className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-gray-100 leading-tight">
                                             {stat.value}
                                         </p>
-                                        <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 truncate">{stat.title}</p>
+                                        <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 truncate">
+                                            {stat.title}
+                                        </p>
                                     </div>
                                 </CardContent>
                             </Card>
@@ -139,9 +143,7 @@ export default async function DashboardPage() {
                     })}
                 </div>
 
-                {/* Recent Activity & Community Updates */}
                 <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
-                    {/* Recent Activity */}
                     <Card className="border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-sm rounded-xl py-0 gap-0 overflow-hidden">
                         <CardHeader className="pb-3 pt-4 sm:pt-5">
                             <div className="flex items-center justify-between">
@@ -158,7 +160,6 @@ export default async function DashboardPage() {
                         </CardHeader>
                         <CardContent className="pb-4 sm:pb-5">
                             <div className="space-y-3">
-                                {/* Recent Posts */}
                                 {data?.recentPosts && data.recentPosts.length > 0 ? (
                                     data.recentPosts.map((post) => (
                                         <Link
@@ -171,7 +172,8 @@ export default async function DashboardPage() {
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <p className="text-sm text-gray-900 dark:text-gray-100 truncate">
-                                                    {post.content.slice(0, 80)}{post.content.length > 80 ? "..." : ""}
+                                                    {post.content.slice(0, 80)}
+                                                    {post.content.length > 80 ? "..." : ""}
                                                 </p>
                                                 <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-1">
                                                     <span className="text-xs text-gray-400">{timeAgo(post.createdAt)}</span>
@@ -184,11 +186,12 @@ export default async function DashboardPage() {
                                 ) : (
                                     <div className="text-center py-6 text-sm text-gray-400">
                                         No recent posts yet.{" "}
-                                        <Link href="/feeds" className="text-blue-600 hover:underline">Create one</Link>
+                                        <Link href="/feeds" className="text-blue-600 hover:underline">
+                                            Create one
+                                        </Link>
                                     </div>
                                 )}
 
-                                {/* Recent Protocol Submissions */}
                                 {data?.recentProjects && data.recentProjects.length > 0 && (
                                     <>
                                         <div className="border-t border-gray-100 dark:border-gray-800 my-2" />
@@ -221,63 +224,64 @@ export default async function DashboardPage() {
                     </Card>
 
                     {(user?.role === "admin" || user?.role === "secretariat") && (
-                        <>
-                    {/* Community Updates */}
-                    <Card className="border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-sm rounded-xl py-0 gap-0 overflow-hidden">
-                        <CardHeader className="pb-3 pt-4 sm:pt-5">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                    <MessageSquareIcon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                                    <CardTitle className="text-base font-semibold text-gray-900 dark:text-gray-100">
-                                        Community Updates
-                                    </CardTitle>
-                                </div>
-                                <Link href="/community" className="text-xs text-blue-600 hover:text-blue-700 dark:text-blue-400 flex items-center gap-1">
-                                    View all <ArrowRightIcon className="h-3 w-3" />
-                                </Link>
-                            </div>
-                        </CardHeader>
-                        <CardContent className="pb-4 sm:pb-5">
-                            <div className="space-y-3">
-                                {data?.recentCommunityTopics && data.recentCommunityTopics.length > 0 ? (
-                                    data.recentCommunityTopics.map((topic) => (
-                                        <Link
-                                            key={topic.id}
-                                            href="/community"
-                                            className="flex items-start gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
-                                        >
-                                            <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950 shrink-0 mt-0.5">
-                                                <MessageSquareIcon className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
-                                                    {topic.title}
-                                                </p>
-                                                <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-1">
-                                                    <span className="text-xs text-gray-400">by {topic.user.name || "Unknown"}</span>
-                                                    <span className="text-xs text-gray-400">{topic._count.replies} replies</span>
-                                                    <span className="text-xs text-gray-400">{timeAgo(topic.createdAt)}</span>
-                                                </div>
-                                                <span className="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 font-medium">
-                                                    {topic.category}
-                                                </span>
-                                            </div>
-                                        </Link>
-                                    ))
-                                ) : (
-                                    <div className="text-center py-6 text-sm text-gray-400">
-                                        No community discussions yet.
+                        <Card className="border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 shadow-sm rounded-xl py-0 gap-0 overflow-hidden">
+                            <CardHeader className="pb-3 pt-4 sm:pt-5">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-2">
+                                        <MessageSquareIcon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                                        <CardTitle className="text-base font-semibold text-gray-900 dark:text-gray-100">
+                                            Community Updates
+                                        </CardTitle>
                                     </div>
-                                )}
-                            </div>
-                        </CardContent>
-                    </Card>
+                                    <Link href="/community" className="text-xs text-blue-600 hover:text-blue-700 dark:text-blue-400 flex items-center gap-1">
+                                        View all <ArrowRightIcon className="h-3 w-3" />
+                                    </Link>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="pb-4 sm:pb-5">
+                                <div className="space-y-3">
+                                    {data?.recentCommunityTopics && data.recentCommunityTopics.length > 0 ? (
+                                        data.recentCommunityTopics.map((topic) => (
+                                            <Link
+                                                key={topic.id}
+                                                href="/community"
+                                                className="flex items-start gap-2.5 sm:gap-3 p-2.5 sm:p-3 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+                                            >
+                                                <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950 shrink-0 mt-0.5">
+                                                    <MessageSquareIcon className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">
+                                                        {topic.title}
+                                                    </p>
+                                                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-1">
+                                                        <span className="text-xs text-gray-400">
+                                                            by {topic.user.name || "Unknown"}
+                                                        </span>
+                                                        <span className="text-xs text-gray-400">
+                                                            {topic._count.replies} replies
+                                                        </span>
+                                                        <span className="text-xs text-gray-400">
+                                                            {timeAgo(topic.createdAt)}
+                                                        </span>
+                                                    </div>
+                                                    <span className="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400 font-medium">
+                                                        {topic.category}
+                                                    </span>
+                                                </div>
+                                            </Link>
+                                        ))
+                                    ) : (
+                                        <div className="text-center py-6 text-sm text-gray-400">
+                                            No community discussions yet.
+                                        </div>
+                                    )}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    )}
                 </div>
 
-                        </>
-                    )}
-
-                {/* Quick Actions */}
                 <div className="mt-4 sm:mt-6">
                     <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">
                         Quick Actions
@@ -289,8 +293,12 @@ export default async function DashboardPage() {
                                     <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950 mb-2">
                                         <PenSquareIcon className="w-5 h-5 text-blue-600 dark:text-blue-400" />
                                     </div>
-                                    <p className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-gray-100">Feeds</p>
-                                    <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5">Share &amp; interact</p>
+                                    <p className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-gray-100">
+                                        Feeds
+                                    </p>
+                                    <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                        Share &amp; interact
+                                    </p>
                                 </CardContent>
                             </Card>
                         </Link>
@@ -300,8 +308,12 @@ export default async function DashboardPage() {
                                     <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-green-50 dark:bg-green-950 mb-2">
                                         <FolderIcon className="w-5 h-5 text-green-600 dark:text-green-400" />
                                     </div>
-                                    <p className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-gray-100">Submit Protocol</p>
-                                    <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5">New submission</p>
+                                    <p className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-gray-100">
+                                        Submit Protocol
+                                    </p>
+                                    <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                        New submission
+                                    </p>
                                 </CardContent>
                             </Card>
                         </Link>
@@ -311,8 +323,12 @@ export default async function DashboardPage() {
                                     <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950 mb-2">
                                         <ClockIcon className="w-5 h-5 text-amber-600 dark:text-amber-400" />
                                     </div>
-                                    <p className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-gray-100">My Protocols</p>
-                                    <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5">Track submissions</p>
+                                    <p className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-gray-100">
+                                        My Protocols
+                                    </p>
+                                    <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                        Track submissions
+                                    </p>
                                 </CardContent>
                             </Card>
                         </Link>
@@ -322,8 +338,12 @@ export default async function DashboardPage() {
                                     <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-violet-50 dark:bg-violet-950 mb-2">
                                         <BellIcon className="w-5 h-5 text-violet-600 dark:text-violet-400" />
                                     </div>
-                                    <p className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-gray-100">Notifications</p>
-                                    <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5">Stay updated</p>
+                                    <p className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-gray-100">
+                                        Notifications
+                                    </p>
+                                    <p className="text-[10px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                        Stay updated
+                                    </p>
                                 </CardContent>
                             </Card>
                         </Link>

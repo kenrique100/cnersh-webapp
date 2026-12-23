@@ -69,11 +69,14 @@ jest.mock('lucide-react', () => {
     UserIconMock.displayName = 'UserIconMock';
     function SettingsIconMock() { return <span />; }
     SettingsIconMock.displayName = 'SettingsIconMock';
+    function NewspaperIconMock() { return <span />; }
+    NewspaperIconMock.displayName = 'NewspaperIconMock';
 
     return {
         LogOutIcon: LogOutIconMock,
         UserIcon: UserIconMock,
         SettingsIcon: SettingsIconMock,
+        NewspaperIcon: NewspaperIconMock,
     };
 });
 

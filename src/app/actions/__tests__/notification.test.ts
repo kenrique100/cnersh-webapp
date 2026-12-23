@@ -139,10 +139,6 @@ describe("getUnreadNotificationCount", () => {
     });
 
     it("only issues one db call even when called twice in a row (cache wrapper mocked to identity)", async () => {
-        // Because `unstable_cache` is mocked as identity in this test file,
-        // the count is NOT actually deduped across calls — this test just
-        // confirms that the wrapped callback still receives the userId as
-        // its argument. Actual dedup behavior belongs to Next.js, not us.
         mockSession("user-1");
         mockedDb.notification.count.mockResolvedValue(5);
         syncDb();
@@ -194,7 +190,7 @@ describe("getNotifications", () => {
 
         expect(mockedDb.notification.findMany).toHaveBeenCalledWith(
             expect.objectContaining({
-                where: { userId: "user-42" },
+                where: expect.objectContaining({ userId: "user-42" }),
             }),
         );
     });

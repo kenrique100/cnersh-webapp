@@ -8,10 +8,6 @@ import { sanitizeText } from "@/lib/sanitize";
 import { supportSchema, type SupportInput } from "@/lib/support-schema";
 import { activeUserWithRoleFilter } from "@/lib/user-filters";
 
-/**
- * Hard-coded delivery target for the support form. This guarantees that
- * user messages reach a human even if no secretariat row is active.
- */
 const DEVELOPER_EMAIL = "kenriqueanyere@gmail.com";
 const DEVELOPER_NAME = "CNERSH Developer";
 
@@ -40,8 +36,6 @@ export async function submitSupportMessage(
     const userName = session.user.name || session.user.email || "Unknown user";
     const userEmail = session.user.email || "unknown@local";
 
-    // 1) Always record in Sentry first so the team can triage even if
-    //    downstream email/DB work fails.
     Sentry.captureMessage(`[Support] ${category}: ${subject}`, {
         level: "info",
         user: {
@@ -85,10 +79,11 @@ export async function submitSupportMessage(
         administrators = [...admins, ...secretariats];
     } catch (err) {
         console.error("[support] administrator lookup failed:", err);
-        Sentry.captureException(err, { tags: { source: "support-form", step: "recipient-lookup" } });
+        Sentry.captureException(err, {
+            tags: { source: "support-form", step: "recipient-lookup" },
+        });
     }
 
-    // 3) Notify the configured support mailbox and all active administrators.
     const recipients = new Map<string, { email: string; name: string }>();
     recipients.set(DEVELOPER_EMAIL, { email: DEVELOPER_EMAIL, name: DEVELOPER_NAME });
     for (const administrator of administrators) {
@@ -100,7 +95,6 @@ export async function submitSupportMessage(
         }
     }
 
-    // 4) Create in-app notifications for administrators and secretariats.
     let notificationsCreated = false;
     if (administrators.length > 0) {
         try {
@@ -115,11 +109,12 @@ export async function submitSupportMessage(
             notificationsCreated = notificationResult.count > 0;
         } catch (err) {
             console.error("[support] administrator notification failed:", err);
-            Sentry.captureException(err, { tags: { source: "support-form", step: "in-app-notification" } });
+            Sentry.captureException(err, {
+                tags: { source: "support-form", step: "in-app-notification" },
+            });
         }
     }
 
-    // Await delivery attempts so the UI cannot report success before dispatch finishes.
     const emailResults = await Promise.allSettled(
         [...recipients.values()].map((recipient) =>
             sendNotificationEmail({
@@ -134,6 +129,11 @@ export async function submitSupportMessage(
     const delivered = emailResults.filter((result) => result.status === "fulfilled").length;
     const failed = emailResults.length - delivered;
     if (failed > 0) {
+        console.error("[support] notification email delivery failed:", {
+            attempted: emailResults.length,
+            delivered,
+            failed,
+        });
         Sentry.captureMessage("[Support] One or more support notification emails failed", {
             level: failed === emailResults.length ? "error" : "warning",
             tags: { source: "support-form", step: "email-delivery" },
