@@ -242,7 +242,7 @@ describe("PublicFeedClient", () => {
             render(<PublicFeedClient posts={[{ ...basePost, likes: [
                 { reactionType: "Like" }, { reactionType: "Love" }, { reactionType: "Celebrate" },
             ] }]} />);
-            expect(screen.getByLabelText("Recent reactions")).toBeInTheDocument();
+            expect(screen.getByRole("group", { name: "Recent reactions" })).toBeInTheDocument();
             expect(screen.getByTestId("reaction-icon-Like")).toBeInTheDocument();
             expect(screen.getByTestId("reaction-icon-Love")).toBeInTheDocument();
             expect(screen.getByTestId("reaction-icon-Celebrate")).toBeInTheDocument();
@@ -250,7 +250,7 @@ describe("PublicFeedClient", () => {
 
         it("handles an empty reaction list without rendering reaction icons", () => {
             render(<PublicFeedClient posts={[{ ...basePost, likes: [] }]} />);
-            expect(screen.queryByLabelText("Recent reactions")).toBeInTheDocument();
+            expect(screen.getByRole("group", { name: "Recent reactions" })).toBeInTheDocument();
             expect(screen.queryByTestId("reaction-icon-Like")).not.toBeInTheDocument();
         });
 
