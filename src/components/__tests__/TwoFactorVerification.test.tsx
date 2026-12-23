@@ -87,7 +87,7 @@ describe("TwoFactorVerification", () => {
     render(<TwoFactorVerification />);
     await waitFor(() => expect(mockSendOtp).toHaveBeenCalledTimes(1));
     fireEvent.change(screen.getByLabelText("Six-digit email verification code"), { target: { value: "123456" } });
-    await waitFor(() => expect(screen.getByText(/Verification is locked/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/Verification is temporarily locked/)).toBeInTheDocument());
     expect(screen.getByLabelText("Six-digit email verification code")).toBeDisabled();
   });
 
