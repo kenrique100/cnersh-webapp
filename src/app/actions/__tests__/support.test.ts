@@ -39,7 +39,7 @@ interface MockDb {
 const mockedDb = db as unknown as MockDb;
 
 /** Must match DEVELOPER_EMAIL in the action. */
-const DEVELOPER_EMAIL = "kenriqueanyere@gmail.com";
+const SUPPORT_INBOX_EMAIL = "ngwakenri2016@gmail.com";
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -199,12 +199,19 @@ describe("submitSupportMessage", () => {
         );
     });
 
-    it("queries only active secretariats", async () => {
+    it("queries active administrators and secretariats for in-app notifications", async () => {
         mockSession();
         mockedDb.user.findMany.mockResolvedValue(SUPER_ADMINS);
 
         await submitSupportMessage(validInput);
 
+        expect(mockedDb.user.findMany).toHaveBeenCalledTimes(2);
+        expect(mockedDb.user.findMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({ role: "admin" }),
+                select: { id: true, email: true, name: true },
+            })
+        );
         expect(mockedDb.user.findMany).toHaveBeenCalledWith(
             expect.objectContaining({
                 where: expect.objectContaining({ role: "secretariat" }),
@@ -310,64 +317,35 @@ describe("submitSupportMessage", () => {
         expect(callData.message).not.toContain("...");
     });
 
-    it("always emails the developer address, even with no secretariats", async () => {
-        mockSession("user-1", "Alice", "alice@test.com");
-        mockedDb.user.findMany.mockResolvedValue([]);
-
-        await submitSupportMessage(validInput);
-        await new Promise((resolve) => setTimeout(resolve, 0));
-
-        expect(mockedSendNotificationEmail).toHaveBeenCalledWith(
-            expect.objectContaining({ to: DEVELOPER_EMAIL })
-        );
-    });
-
-    it("sends an email to each Secretariat and the developer", async () => {
+    it("sends the support email only to the configured support inbox, never to the submitter", async () => {
         mockSession("user-1", "Alice", "alice@test.com");
         mockedDb.user.findMany.mockResolvedValue(SUPER_ADMINS);
 
         await submitSupportMessage(validInput);
-        await new Promise((resolve) => setTimeout(resolve, 0));
 
-        // 1 developer + 2 secretariats.
-        expect(mockedSendNotificationEmail).toHaveBeenCalledTimes(3);
-
+        expect(mockedSendNotificationEmail).toHaveBeenCalledTimes(1);
         expect(mockedSendNotificationEmail).toHaveBeenCalledWith(
             expect.objectContaining({
-                to: DEVELOPER_EMAIL,
-                notificationType: "SYSTEM",
+                to: SUPPORT_INBOX_EMAIL,
+                replyTo: "alice@test.com",
+                subject: "CNERSH Support: Form crashes on submit",
+                throwOnError: true,
+                notificationType: "SUPPORT_MESSAGE",
                 actionUrl: "/admin/reports",
             })
         );
-        expect(mockedSendNotificationEmail).toHaveBeenCalledWith(
-            expect.objectContaining({
-                to: "super1@test.com",
-                userName: "Super One",
-                notificationType: "SYSTEM",
-                actionUrl: "/admin/reports",
-            })
-        );
-        expect(mockedSendNotificationEmail).toHaveBeenCalledWith(
-            expect.objectContaining({
-                to: "super2@test.com",
-                userName: "Super Two",
-            })
+        expect(mockedSendNotificationEmail).not.toHaveBeenCalledWith(
+            expect.objectContaining({ to: "alice@test.com" })
         );
     });
 
-    it("does not duplicate the developer email when a secretariat shares the address", async () => {
-        mockSession("user-1", "Alice");
-        mockedDb.user.findMany.mockResolvedValue([
-            { id: "super-x", email: DEVELOPER_EMAIL, name: "Dev" },
-        ]);
-
+    it("includes a ready-to-use administrator response template", async () => {
+        mockSession("user-1", "Alice", "alice@test.com");
         await submitSupportMessage(validInput);
-        await new Promise((resolve) => setTimeout(resolve, 0));
-
-        const calls = mockedSendNotificationEmail.mock.calls.filter(
-            (c) => c[0]?.to === DEVELOPER_EMAIL
-        );
-        expect(calls).toHaveLength(1);
+        const call = mockedSendNotificationEmail.mock.calls[0][0];
+        expect(call.replyTemplate).toContain("Dear Alice");
+        expect(call.replyTemplate).toContain("[Write the administrator's response here.]");
+        expect(call.replyTo).toBe("alice@test.com");
     });
 
     it("includes the sender, category, subject and page URL in the email body", async () => {
@@ -432,7 +410,7 @@ describe("submitSupportMessage", () => {
         expect(call.notificationMessage).toContain("noname@test.com");
     });
 
-    it("still returns success even if sendNotificationEmail rejects", async () => {
+    it("returns a delivery error when the support inbox email fails", async () => {
         mockSession("user-1", "Alice");
         mockedDb.user.findMany.mockResolvedValue([SUPER_ADMINS[0]]);
         mockedSendNotificationEmail.mockRejectedValue(new Error("SMTP error"));
@@ -444,7 +422,8 @@ describe("submitSupportMessage", () => {
         const result = await submitSupportMessage(validInput);
         await new Promise((resolve) => setTimeout(resolve, 0));
 
-        expect(result).toEqual({ success: true });
+        expect(result.success).toBe(false);
+        if (!result.success) expect(result.error).toMatch(/could not be delivered/i);
         expect(consoleErrorSpy).toHaveBeenCalled();
 
         consoleErrorSpy.mockRestore();
@@ -506,9 +485,9 @@ describe("submitSupportMessage", () => {
 
         expect(result).toEqual({ success: true });
         expect(mockedDb.notification.createMany).not.toHaveBeenCalled();
-        // Developer still receives the email.
+        // The dedicated support inbox is still attempted if user lookup fails.
         expect(mockedSendNotificationEmail).toHaveBeenCalledWith(
-            expect.objectContaining({ to: DEVELOPER_EMAIL })
+            expect.objectContaining({ to: SUPPORT_INBOX_EMAIL })
         );
 
         consoleErrorSpy.mockRestore();
