@@ -31,6 +31,8 @@ interface NotificationEmailProps {
     appName?: string;
     /** Optional community activity block — renders in place of the generic message. */
     communityActivity?: CommunityActivityEmailPayload;
+    /** Suggested response shown only on support-desk notifications. */
+    replyTemplate?: string;
     unsubscribeUrl: string;
 }
 
@@ -41,6 +43,7 @@ export const NotificationEmail = ({
                                       actionUrl,
                                       appName = "National Ethics Committee for Health Research on Humans",
                                       communityActivity,
+                                      replyTemplate,
                                       unsubscribeUrl,
                                   }: NotificationEmailProps) => (
     <Html>
@@ -86,6 +89,20 @@ export const NotificationEmail = ({
                         <Section className="my-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
                             <Text className="text-[15px] text-gray-800 m-0">
                                 {notificationMessage}
+                            </Text>
+                        </Section>
+                    )}
+
+                    {replyTemplate && (
+                        <Section className="my-5 rounded-lg border border-blue-200 bg-blue-50 p-4">
+                            <Text className="m-0 mb-2 text-[13px] font-semibold text-blue-900">
+                                Suggested administrator reply
+                            </Text>
+                            <Text className="m-0 whitespace-pre-wrap text-[14px] leading-6 text-gray-800">
+                                {replyTemplate}
+                            </Text>
+                            <Text className="mt-3 mb-0 text-[12px] text-gray-600">
+                                Reply directly to this email to respond to the requester. The reply address is set to the requester's email.
                             </Text>
                         </Section>
                     )}
