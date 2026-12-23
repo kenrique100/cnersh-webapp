@@ -186,7 +186,11 @@ export function ReactionsPicker({
                             aria-label={r.tooltip}
                         >
                             <span className="flex h-full w-full items-center justify-center rounded-full shadow-sm" style={{ backgroundColor: r.label === "Like" ? "#D7E9FF" : REACTION_PASTEL_COLORS[r.label] }}><ReactionIcon type={r.label} size={r.label === "Like" ? 44 : 27} className="select-none" /></span>
-                            <span className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-[11px] font-medium px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-100 whitespace-nowrap pointer-events-none shadow-md">
+                            <span
+                                role="tooltip"
+                                className="pointer-events-none absolute bottom-full left-1/2 z-[60] mb-2 w-max min-w-max -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-900 px-2.5 py-1.5 text-[11px] font-semibold leading-none text-white opacity-0 shadow-lg transition-opacity duration-100 group-hover:opacity-100 group-focus-visible:opacity-100"
+                                style={{ writingMode: "horizontal-tb", textOrientation: "mixed", wordBreak: "keep-all" }}
+                            >
                                 {r.tooltip}
                             </span>
                         </button>
