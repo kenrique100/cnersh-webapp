@@ -173,8 +173,6 @@ function renderOwnerCard(project: OwnerProject) {
 
                 <ProtocolCardActions
                     projectId={project.id}
-                    initialTitle={project.title}
-                    initialDescription={project.description}
                     status={project.status}
                 />
             </CardContent>
