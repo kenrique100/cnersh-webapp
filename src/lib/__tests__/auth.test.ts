@@ -85,6 +85,7 @@ beforeAll(async () => {
     process.env.BETTER_AUTH_SECRET =
         "test-secret-00000000000000000000000000000000";
     process.env.BETTER_AUTH_URL = "http://localhost:3000";
+    process.env.NEXT_PUBLIC_APP_URL = "https://www.cameroon-national-ethics-com.net";
     process.env.GOOGLE_CLIENT_ID = "test-google-id";
     process.env.GOOGLE_CLIENT_SECRET = "test-google-secret";
 
@@ -148,6 +149,16 @@ describe("auth config", () => {
         });
     });
 
+
+    describe("trusted origins", () => {
+        it("accepts the owned apex and www HTTPS origins", () => {
+            expect(config.trustedOrigins).toEqual(expect.arrayContaining([
+                "https://cameroon-national-ethics-com.net",
+                "https://www.cameroon-national-ethics-com.net",
+                "http://localhost:3000",
+            ]));
+        });
+    });
 
     describe("Google OAuth", () => {
         it("uses the canonical Better Auth callback URI", () => {
