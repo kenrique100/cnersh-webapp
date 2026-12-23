@@ -47,13 +47,13 @@ export default function FeedRightSidebar({
   const isOurPagesOpen = isOurPagesRoute || isOurPagesExpanded;
 
   return (
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3">
         <Card className="border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 rounded-lg overflow-hidden">
           <button
               type="button"
               onClick={() => setIsOurPagesExpanded((prev) => !prev)}
               className={cn(
-                  "flex w-full items-center gap-2.5 px-3.5 py-2.5 text-sm font-semibold",
+                  "flex w-full items-center gap-2 px-3 py-2 text-sm font-semibold",
                   "transition-colors",
                   isOurPagesOpen
                       ? "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-400"
@@ -79,11 +79,11 @@ export default function FeedRightSidebar({
               )}
           >
             <div className="overflow-hidden">
-              <div className="max-h-56 overflow-y-auto overscroll-contain px-2.5 pb-2.5 pt-1 space-y-0.5">
+              <div className="max-h-36 overflow-y-auto overscroll-contain px-2 pb-2 pt-0.5 space-y-0.5">
                 {ourPagesItems.map(({ href, label, icon: Icon, external }) => {
                   const isActive = !external && pathname === href;
                   const classes = cn(
-                      "flex min-h-9 items-center gap-2 rounded-md px-2.5 py-2 text-sm font-medium leading-snug transition-colors",
+                      "flex min-h-8 items-center gap-2 rounded-md px-2 py-1.5 text-xs font-medium leading-snug transition-colors",
                       isActive
                           ? "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-400"
                           : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
@@ -117,7 +117,7 @@ export default function FeedRightSidebar({
         </Card>
 
         <Card className="border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-950 rounded-lg">
-          <CardHeader className="pb-2">
+          <CardHeader className="px-3 pt-3 pb-1.5">
             <CardTitle className="text-sm font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-2">
               <SearchIcon className="w-4 h-4 text-blue-600" />
               Track Your Protocol
@@ -126,7 +126,7 @@ export default function FeedRightSidebar({
               Enter your protocol tracking code to check the current status.
             </p>
           </CardHeader>
-          <CardContent className="pt-0">
+          <CardContent className="px-3 pt-0 pb-3">
             <ProjectTracker />
           </CardContent>
         </Card>
