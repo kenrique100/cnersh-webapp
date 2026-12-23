@@ -62,6 +62,8 @@ model User {
   appeals                 Appeal[]
   files                   File[]
   idempotencyKeys         IdempotencyKey[]
+  termsAcceptances        TermsAcceptance[]
+  authBlocklistEntries    AuthBlocklistEntry[] @relation("AuthBlocklistAuthor")
   healthNewsCreated       HealthNews[]
   healthNewsAuditActors   HealthNewsAuditLog[] @relation("HealthNewsAuditActor")
 
@@ -874,4 +876,53 @@ model HealthNewsAuditLog {
   @@index([newsId, createdAt])
   @@index([actorId, createdAt])
   @@map("health_news_audit_log")
+}
+
+
+/// Versioned proof that a user accepted the currently published legal terms.
+model TermsAcceptance {
+  id            String   @id @default(uuid())
+  userId        String
+  policyVersion String
+  acceptedAt    DateTime @default(now())
+  source        String   @default("email-signup")
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, policyVersion])
+  @@index([acceptedAt])
+  @@map("terms_acceptance")
+}
+
+/// Anonymous pre-authentication idempotency records. Keys are scoped by action
+/// and the request hash prevents a client from reusing a key with new content.
+model AuthRequestIdempotency {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  action      String
+  requestHash String
+  state       String   @default("PENDING")
+  response    Json?
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@index([action, expiresAt])
+  @@index([expiresAt])
+  @@map("auth_request_idempotency")
+}
+
+/// Blocklist values are stored as keyed hashes, not raw email addresses or IPs.
+model AuthBlocklistEntry {
+  id          String   @id @default(uuid())
+  blockType   String
+  identifierHash String
+  reason      String
+  createdById String?
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime?
+  author      User?    @relation("AuthBlocklistAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([blockType, identifierHash])
+  @@index([expiresAt])
+  @@index([blockType])
+  @@map("auth_blocklist_entry")
 }
