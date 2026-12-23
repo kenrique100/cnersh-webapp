@@ -837,6 +837,7 @@ export async function updateProject(
         location?: string;
         timeline?: string;
         budget?: string;
+        document?: string;
         formData?: Record<string, unknown>;
     }
 ) {
