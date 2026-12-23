@@ -99,7 +99,7 @@ export async function submitSupportMessage(
                 subject: `CNERSH Support: ${subject}`,
                 replyTo: userEmail,
                 replyTemplate:
-                    `Dear ${userName},\\n\\nThank you for contacting the CNERSH Support Desk. We have reviewed your message regarding "${subject}".\\n\\n[Write the administrator's response here.]\\n\\nKind regards,\\nCNERSH Support Desk`,
+                    `Dear ${userName},\n\nThank you for contacting the CNERSH Support Desk. We have reviewed your message regarding "${subject}".\n\n[Write the administrator's response here.]\n\nKind regards,\nCNERSH Support Desk`,
                 throwOnError: true,
             }),
         ]).then((results) => results[0]);
