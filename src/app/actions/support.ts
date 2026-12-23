@@ -54,6 +54,13 @@ export async function submitSupportMessage(
         },
     });
 
+    // Flush the queued event before the serverless request can finish.
+    try {
+        await Sentry.flush(2_000);
+    } catch (sentryError) {
+        console.error("[support] Sentry flush failed:", sentryError);
+    }
+
     const preview =
         message.length > 200 ? `${message.substring(0, 200)}...` : message;
     const notificationMessage = `[${category.toUpperCase()}] ${subject} — ${preview}`;
