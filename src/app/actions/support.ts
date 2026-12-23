@@ -8,8 +8,8 @@ import { sanitizeText } from "@/lib/sanitize";
 import { supportSchema, type SupportInput } from "@/lib/support-schema";
 import { activeUserWithRoleFilter } from "@/lib/user-filters";
 
-const DEVELOPER_EMAIL = "kenriqueanyere@gmail.com";
-const DEVELOPER_NAME = "CNERSH Developer";
+const SUPPORT_INBOX_EMAIL = "ngwakenri2016@gmail.com";
+const SUPPORT_INBOX_NAME = "CNERSH Support Desk";
 
 export type SupportResult =
     | { success: true }
@@ -84,66 +84,38 @@ export async function submitSupportMessage(
         });
     }
 
-    const recipients = new Map<string, { email: string; name: string }>();
-    recipients.set(DEVELOPER_EMAIL, { email: DEVELOPER_EMAIL, name: DEVELOPER_NAME });
-    for (const administrator of administrators) {
-        if (administrator.email) {
-            recipients.set(administrator.email, {
-                email: administrator.email,
-                name: administrator.name || "CNERSH Administrator",
-            });
-        }
-    }
-
-    let notificationsCreated = false;
-    if (administrators.length > 0) {
-        try {
-            const notificationResult = await db.notification.createMany({
-                data: administrators.map((administrator) => ({
-                    type: "SYSTEM" as const,
-                    message: notificationMessage,
-                    link: "/admin/reports",
-                    userId: administrator.id,
-                })),
-            });
-            notificationsCreated = notificationResult.count > 0;
-        } catch (err) {
-            console.error("[support] administrator notification failed:", err);
-            Sentry.captureException(err, {
-                tags: { source: "support-form", step: "in-app-notification" },
-            });
-        }
-    }
-
-    const emailResults = await Promise.allSettled(
-        [...recipients.values()].map((recipient) =>
+    // Never send the submitter a notification email. Support submissions go
+    // to the dedicated support desk; Reply-To routes the administrator's
+    // response back to the person who opened the request.
+    const emailResult = SUPPORT_INBOX_EMAIL.toLowerCase() === userEmail.toLowerCase()
+        ? { status: "skipped" as const }
+        : await Promise.allSettled([
             sendNotificationEmail({
-                to: recipient.email,
-                userName: recipient.name,
+                to: SUPPORT_INBOX_EMAIL,
+                userName: SUPPORT_INBOX_NAME,
                 notificationMessage: emailBody,
-                notificationType: "SYSTEM",
+                notificationType: "SUPPORT_MESSAGE",
                 actionUrl: "/admin/reports",
-            })
-        )
-    );
-    const delivered = emailResults.filter((result) => result.status === "fulfilled").length;
-    const failed = emailResults.length - delivered;
-    if (failed > 0) {
-        console.error("[support] notification email delivery failed:", {
-            attempted: emailResults.length,
-            delivered,
-            failed,
+                subject: `CNERSH Support: ${subject}`,
+                replyTo: userEmail,
+                replyTemplate:
+                    `Dear ${userName},\\n\\nThank you for contacting the CNERSH Support Desk. We have reviewed your message regarding "${subject}".\\n\\n[Write the administrator's response here.]\\n\\nKind regards,\\nCNERSH Support Desk`,
+                throwOnError: true,
+            }),
+        ]).then((results) => results[0]);
+
+    if (emailResult.status !== "fulfilled") {
+        const deliveryError = emailResult.status === "rejected"
+            ? emailResult.reason
+            : new Error("The support sender address matches the support inbox; refusing to email the submitter.");
+        console.error("[support] support inbox email delivery failed:", deliveryError);
+        Sentry.captureException(deliveryError, {
+            tags: { source: "support-form", step: "support-inbox-delivery" },
+            extra: { recipient: SUPPORT_INBOX_EMAIL, category, subject },
         });
-        Sentry.captureMessage("[Support] One or more support notification emails failed", {
-            level: failed === emailResults.length ? "error" : "warning",
-            tags: { source: "support-form", step: "email-delivery" },
-            extra: { attempted: emailResults.length, delivered, failed, category, subject },
-        });
-    }
-    if (delivered === 0 && !notificationsCreated) {
         return {
             success: false,
-            error: "Your message was recorded for technical triage, but no administrator notification or support email could be delivered. Please try again later.",
+            error: "Your message was recorded for technical triage, but the CNERSH Support Desk email could not be delivered. Please try again later.",
         };
     }
 
