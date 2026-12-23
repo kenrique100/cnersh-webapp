@@ -14,7 +14,6 @@ import {
 import {
     MessageCircleIcon,
     ThumbsUpIcon,
-    ShareIcon,
     LockIcon,
     ChevronLeftIcon,
     ChevronRightIcon,
@@ -25,13 +24,13 @@ import {
     PostTextContent,
     PostTags,
     PostMediaContent,
-    PostEngagementSummary,
     PostActionBar,
     getInitials,
     formatRelativeDate,
     renderPostContent,
     postHasMedia,
 } from "@/components/post-card";
+import { ReactionIcon, isReactionType } from "@/components/reaction-icons";
 
 interface PostUser {
     id: string;
@@ -126,25 +125,65 @@ export default function PublicFeedClient({ posts }: PublicFeedClientProps) {
                             </div>
                         )}
 
-                        <PostEngagementSummary
-                            likeCount={post._count.likes}
-                            commentCount={post._count.comments}
-                            reactionTypes={post.likes?.map((l) => l.reactionType) || []}
-                        />
-
                         <PostActionBar>
-                            <Link href="/sign-in" className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 md:px-4 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors w-full justify-center">
-                                <ThumbsUpIcon className="h-4 w-4" />
-                                <span className="hidden sm:inline">Like</span>
-                            </Link>
-                            <Link href="/sign-in" className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 md:px-4 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors w-full justify-center">
-                                <MessageCircleIcon className="h-4 w-4" />
-                                <span className="hidden sm:inline">Comment</span>
-                            </Link>
-                            <Link href="/sign-in" className="flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-3 md:px-4 py-2 sm:py-2.5 rounded-lg text-xs sm:text-sm font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors w-full justify-center">
-                                <ShareIcon className="h-4 w-4" />
-                                <span className="hidden sm:inline">Share</span>
-                            </Link>
+                            <div className="flex min-w-0 shrink items-center gap-1 sm:gap-1.5">
+                                <Link
+                                    href="/sign-in"
+                                    aria-label={`Like, ${post._count.likes} reactions`}
+                                    title="Sign in to react"
+                                    className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-2 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
+                                >
+                                    <ThumbsUpIcon className="h-[18px] w-[18px]" />
+                                    <span className="text-xs tabular-nums">{post._count.likes}</span>
+                                </Link>
+                                <Link
+                                    href="/sign-in"
+                                    aria-label={`Comment, ${post._count.comments} comments`}
+                                    title="Sign in to comment"
+                                    className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-1.5 py-2 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
+                                >
+                                    <MessageCircleIcon className="h-[18px] w-[18px]" />
+                                    <span className="text-xs tabular-nums">{post._count.comments}</span>
+                                </Link>
+                                <Link
+                                    href="/sign-in"
+                                    aria-label="Repost"
+                                    title="Sign in to repost"
+                                    className="inline-flex shrink-0 items-center justify-center rounded-md p-2 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
+                                >
+                                    <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                        <path d="m17 2 4 4-4 4" />
+                                        <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+                                        <path d="m7 22-4-4 4-4" />
+                                        <path d="M21 13v1a4 4 0 0 1-4 4H3" />
+                                    </svg>
+                                </Link>
+                                <Link
+                                    href="/sign-in"
+                                    aria-label="Send"
+                                    title="Sign in to share"
+                                    className="inline-flex shrink-0 items-center justify-center rounded-md p-2 text-gray-600 transition-colors hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
+                                >
+                                    <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                        <path d="m22 2-7 20-4-9-9-4Z" />
+                                        <path d="M22 2 11 13" />
+                                    </svg>
+                                </Link>
+                            </div>
+                            <div role="group" className="ml-auto flex shrink-0 items-center -space-x-1 pl-2" aria-label="Recent reactions">
+                                {Array.from(new Set(post.likes.map((like) => like.reactionType)))
+                                    .filter(isReactionType)
+                                    .slice(0, 3)
+                                    .map((reaction, index) => (
+                                        <span
+                                            key={reaction}
+                                            className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white bg-white dark:border-gray-950 dark:bg-gray-950"
+                                            style={{ zIndex: 3 - index }}
+                                        >
+                                            <ReactionIcon type={reaction} size={16} />
+                                        </span>
+                                    ))}
+                            </div>
                         </PostActionBar>
                     </PostCard>
                 </div>
