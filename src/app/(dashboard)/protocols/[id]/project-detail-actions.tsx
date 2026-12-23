@@ -63,7 +63,6 @@ export default function ProjectDetailActions({
                                                  isAdmin,
                                                  isCurrentReviewer,
                                                  isSecretariat,
-                                                 projectTitle,
                                                  projectObjectives,
                                                  projectDescription,
                                              }: ProjectDetailActionsProps) {
