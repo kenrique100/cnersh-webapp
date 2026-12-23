@@ -6,6 +6,7 @@ import {
     ReactionIcon,
     REACTION_COLORS,
     REACTION_ORDER,
+    REACTION_PASTEL_COLORS,
     type ReactionType,
 } from "@/components/reaction-icons";
 import { cn } from "@/lib/utils";
@@ -87,7 +88,7 @@ export function ReactionsPicker({
         if (isSame) {
             setSelectedReaction(null);
             setCount((c) => Math.max(0, c - 1));
-            emitReaction(null);
+            emitReaction(label);
             return;
         }
 
@@ -105,7 +106,7 @@ export function ReactionsPicker({
         if (selectedReaction) {
             setSelectedReaction(null);
             setCount((c) => Math.max(0, c - 1));
-            emitReaction(null);
+            emitReaction(selectedReaction);
             return;
         }
 
@@ -125,7 +126,7 @@ export function ReactionsPicker({
         >
             {showQuickPicker && (
                 <div
-                    className="absolute bottom-full left-0 mb-2 flex items-center gap-1.5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-full px-3 py-2 shadow-[0_4px_12px_rgba(0,0,0,0.15)] z-50 animate-in fade-in slide-in-from-bottom-3 duration-200"
+                    className="absolute bottom-full left-0 mb-3 flex items-end gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.18)] dark:border-gray-700 dark:bg-gray-900 z-50 animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-200"
                     onMouseEnter={() => { if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current); }}
                     onMouseLeave={handleMouseLeave}
                 >
@@ -134,11 +135,11 @@ export function ReactionsPicker({
                             key={r.label}
                             type="button"
                             onClick={() => handleQuickReact(r.label)}
-                            className="group relative flex items-center justify-center w-9 h-9 transition-transform duration-150 ease-out hover:scale-135 hover:-translate-y-1.5 cursor-pointer"
+                            className={cn("group relative flex shrink-0 items-center justify-center rounded-full transition-transform duration-150 ease-out hover:z-10 hover:-translate-y-2 hover:scale-125 focus-visible:z-10 focus-visible:-translate-y-2 focus-visible:scale-125 focus-visible:outline-none cursor-pointer", r.label === "Like" ? "h-14 w-14" : "h-9 w-9")}
                             title={r.tooltip}
                             aria-label={r.tooltip}
                         >
-                            <ReactionIcon type={r.label} size={32} className="drop-shadow-sm select-none" />
+                            <span className="flex h-full w-full items-center justify-center rounded-full shadow-sm" style={{ backgroundColor: r.label === "Like" ? "#D7E9FF" : REACTION_PASTEL_COLORS[r.label] }}><ReactionIcon type={r.label} size={r.label === "Like" ? 44 : 27} className="select-none" /></span>
                             <span className="absolute -top-8 left-1/2 -translate-x-1/2 bg-gray-800 text-white text-[11px] font-medium px-2 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-100 whitespace-nowrap pointer-events-none shadow-md">
                                 {r.tooltip}
                             </span>
@@ -153,7 +154,7 @@ export function ReactionsPicker({
                     onClick={handleMainClick}
                     aria-pressed={isActive}
                     className={cn(
-                        "flex min-w-0 items-center justify-center gap-1 px-1 py-2 rounded-md text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer",
+                        "flex min-w-0 items-center justify-center gap-1.5 rounded-md px-2 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800",
                         isActive
                             ? "bg-transparent"
                             : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800"
@@ -173,7 +174,7 @@ export function ReactionsPicker({
                         onClick={onCountClick}
                         aria-label={count + " reactions"}
                         title="View reactions"
-                        className="rounded px-1 py-1 text-xs font-normal text-gray-500 hover:text-blue-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                        className="rounded px-1 py-1 text-xs font-semibold tabular-nums text-gray-500 hover:text-blue-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                     >
                         {count}
                     </button>
