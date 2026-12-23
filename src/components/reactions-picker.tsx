@@ -45,6 +45,7 @@ export function ReactionsPicker({
     const hoverTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
     const leaveTimerRef = useRef<ReturnType<typeof window.setTimeout> | null>(null);
     const containerRef = useRef<HTMLDivElement>(null);
+    const touchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Sync prop changes – the eslint rule is disabled because these updates are
     // necessary to keep the picker in sync with the parent’s data.
@@ -143,6 +144,12 @@ export function ReactionsPicker({
             className={cn("relative min-w-0 w-full", className)}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
+            onFocusCapture={() => setShowQuickPicker(true)}
+            onBlurCapture={(event) => {
+                if (!containerRef.current?.contains(event.relatedTarget as Node | null)) {
+                    setShowQuickPicker(false);
+                }
+            }}
         >
             {showQuickPicker && (
                 <div
@@ -172,7 +179,17 @@ export function ReactionsPicker({
             <div className="inline-flex min-w-0 items-center gap-1">
                 <button
                     type="button"
-                    onClick={handleMainClick}
+                    onClick={() => void handleMainClick()}
+                    onTouchStart={() => {
+                        touchTimerRef.current = window.setTimeout(() => setShowQuickPicker(true), 450);
+                    }}
+                    onTouchEnd={() => {
+                        if (touchTimerRef.current) window.clearTimeout(touchTimerRef.current);
+                    }}
+                    onTouchCancel={() => {
+                        if (touchTimerRef.current) window.clearTimeout(touchTimerRef.current);
+                    }}
+                    aria-label={selectedReaction ? `Remove ${selectedReaction} reaction` : "Like"}
                     aria-pressed={isActive}
                     disabled={isSubmitting}
                     className={cn(
