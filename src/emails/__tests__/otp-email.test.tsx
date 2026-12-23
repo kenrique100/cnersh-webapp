@@ -18,6 +18,7 @@ describe("OTPEmail", () => {
   it("renders the OTP and CNERSH logo", () => {
     render(<OTPEmail otpCode="482951" />);
     expect(screen.getByText("482951")).toBeInTheDocument();
+    expect(screen.getByText(/Your National Ethics Committee for Health Research on Humans verification code is 482951\\./i)).toBeInTheDocument();
     expect(screen.getByAltText("CNERSH")).toBeInTheDocument();
   });
 

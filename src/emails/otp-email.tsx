@@ -28,7 +28,7 @@ export const OTPEmail = ({
         <Head />
         <Tailwind>
             <Body className="bg-slate-50 font-sans" style={{ backgroundColor: "#f7faf8" }}>
-                <Preview>Your verification code for {appName}</Preview>
+                <Preview>Your {appName} verification code is {otpCode}</Preview>
                 <Container className="mx-auto py-5 pb-12 px-4 max-w-150">
                     <EmailBrandHeader appName={appName} />
 
