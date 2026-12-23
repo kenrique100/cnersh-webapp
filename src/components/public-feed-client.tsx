@@ -170,7 +170,7 @@ export default function PublicFeedClient({ posts }: PublicFeedClientProps) {
                                     </svg>
                                 </Link>
                             </div>
-                            <div className="ml-auto flex shrink-0 items-center -space-x-1 pl-2" aria-label="Recent reactions">
+                            <div role="group" className="ml-auto flex shrink-0 items-center -space-x-1 pl-2" aria-label="Recent reactions">
                                 {Array.from(new Set(post.likes.map((like) => like.reactionType)))
                                     .filter(isReactionType)
                                     .slice(0, 3)
