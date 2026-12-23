@@ -31,16 +31,33 @@ const googleClientSecret = readEnv(
     "build-placeholder-google-secret"
 );
 
+// The public site is served on www, while DNS and older environment
+// configurations may still point at the apex domain. Better Auth compares
+// browser Origin values exactly, so explicitly trust both owned HTTPS hosts.
+// Do not add wildcard Vercel preview origins here.
+const publicSiteOrigins = [
+  "https://cameroon-national-ethics-com.net",
+  "https://www.cameroon-national-ethics-com.net",
+];
+
+const configuredTrustedOrigins = [
+  authBaseUrl,
+  process.env.NEXT_PUBLIC_APP_URL,
+  ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "").split(","),
+]
+  .map((origin) => origin?.trim())
+  .filter((origin): origin is string => Boolean(origin));
+
+const trustedOrigins = Array.from(
+  new Set([...configuredTrustedOrigins, ...publicSiteOrigins])
+);
+
 export const auth = betterAuth({
   database: prismaAdapter(db, { provider: "postgresql" }),
   secondaryStorage: authSecondaryStorage,
   secret: authSecret,
   baseURL: authBaseUrl,
-  trustedOrigins: Array.from(new Set([
-    authBaseUrl,
-    process.env.NEXT_PUBLIC_APP_URL,
-    ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "").split(","),
-  ].map((origin) => origin?.trim()).filter((origin): origin is string => Boolean(origin)))),
+  trustedOrigins,
 
   session: { expiresIn: 60 * 60 * 24, updateAge: 60 * 60 * 24, cookieCache: { enabled: true, maxAge: 60 } },
 
