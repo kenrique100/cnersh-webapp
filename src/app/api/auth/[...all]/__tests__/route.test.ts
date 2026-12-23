@@ -81,6 +81,60 @@ describe("auth OTP rate limits", () => {
     mockRedisGet.mockResolvedValue(null);
   });
 
+  it("forwards a normalized email to Better Auth for password sign-in", async () => {
+    let forwardedBody: unknown;
+    mockAuthPost.mockImplementationOnce(async (request: Request) => {
+      forwardedBody = await request.json();
+      return jsonResponse({ ok: true });
+    });
+    const request = makeNextRequest(
+      "https://app.example.com/api/auth/sign-in/email",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: "  Person@GOV.CM  ", password: "valid-password" }),
+      },
+    );
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(200);
+    expect(forwardedBody).toEqual({
+      email: "person@gov.cm",
+      password: "valid-password",
+    });
+    expect(mockClearAuthLockout).toHaveBeenCalledWith(request, "person@gov.cm");
+  });
+
+  it("forwards a normalized email to Better Auth for account registration", async () => {
+    let forwardedBody: unknown;
+    mockAuthPost.mockImplementationOnce(async (request: Request) => {
+      forwardedBody = await request.json();
+      return jsonResponse({ ok: true });
+    });
+    const request = makeNextRequest(
+      "https://app.example.com/api/auth/sign-up/email",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Test Person",
+          email: "  Person@GOV.CM  ",
+          password: "StrongPassword123!",
+          profession: "Researcher",
+        }),
+      },
+    );
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(200);
+    expect(forwardedBody).toEqual(expect.objectContaining({
+      email: "person@gov.cm",
+      profession: "Researcher",
+    }));
+  });
+
   it("limits OTP sends to one request per five-hour window", async () => {
     const request = makeNextRequest(
         "https://app.example.com/api/auth/two-factor/send-otp",
