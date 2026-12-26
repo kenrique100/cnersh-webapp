@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
     // verified CNERSH accounts. Keep unknown and ineligible addresses opaque.
     const isEmailOtpSend = req.nextUrl.pathname.includes("/email-otp/send-verification-otp");
     const isEmailOtpSignIn = req.nextUrl.pathname.includes("/sign-in/email-otp");
+    let emailOtpUserId = "";
     if (isEmailOtpSend || isEmailOtpSignIn) {
         const body = await req.clone().json().catch(() => null);
         const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
@@ -59,6 +60,7 @@ export async function POST(req: NextRequest) {
             where: { email: parsed.value },
             select: { id: true, emailVerified: true, cnershVerified: true, banned: true },
         });
+        emailOtpUserId = otpUser?.id ?? "";
         const eligible = Boolean(
             otpUser &&
             otpUser.emailVerified &&
@@ -355,8 +357,8 @@ export async function POST(req: NextRequest) {
             );
         }
         // Only a successful Better Auth email-OTP verification can create this short-lived marker.
-        if (otpUser?.id) {
-            await redis.set("auth:email-otp:verified:" + otpUser.id, "1", 60);
+        if (emailOtpUserId) {
+            await redis.set("auth:email-otp:verified:" + emailOtpUserId, "1", 60);
         }
     }
 
