@@ -35,6 +35,7 @@ export async function markLoginOtpVerified(otpCode: string): Promise<{ success: 
 }
 
 const profileSchema = z.object({
+  username: z.string().trim().min(3).max(24).regex(/^[a-zA-Z0-9_]+$/, "Username may contain only letters, numbers and underscores."),
   profession: z.string().trim().min(1).max(100),
   professionOther: z.string().trim().max(100).optional(),
   image: z.string().url().max(2048),
@@ -45,16 +46,25 @@ const profileSchema = z.object({
 export async function completeGoogleProfile(input: unknown): Promise<{ success: true; dashboardPath: string }> {
   const session = await verifiedAuthSession();
   const parsed = profileSchema.safeParse(input);
-  if (!parsed.success) throw new Error("Please provide a valid profession and profile picture.");
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Please provide a valid username, profession and profile picture.");
   if (new URL(parsed.data.image).protocol !== "https:") throw new Error("Profile pictures must use a secure HTTPS URL.");
+  const username = parsed.data.username.toLowerCase();
+  const existingUsername = await db.user.findFirst({ where: { username, NOT: { id: session.user.id } }, select: { id: true } });
+  if (existingUsername) throw new Error("That username is already taken. Please choose another.");
+  try {
   await db.user.update({
     where: { id: session.user.id },
     data: {
+      username,
       profession: parsed.data.profession,
       professionOther: parsed.data.profession === "Other" ? parsed.data.professionOther : null,
       image: parsed.data.image, onboardingCompleted: true,
     },
   });
+  } catch (error) {
+    if (error && typeof error === "object" && "code" in error && error.code === "P2002") throw new Error("That username is already taken. Please choose another.");
+    throw error;
+  }
   return { success: true, dashboardPath: getDashboardPath(session.user.role) };
 }
 
