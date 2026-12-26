@@ -57,7 +57,7 @@ export async function POST(req: NextRequest) {
 
         const otpUser = await db.user.findUnique({
             where: { email: parsed.value },
-            select: { emailVerified: true, cnershVerified: true, banned: true },
+            select: { id: true, emailVerified: true, cnershVerified: true, banned: true },
         });
         const eligible = Boolean(
             otpUser &&
@@ -93,7 +93,9 @@ export async function POST(req: NextRequest) {
     let signInEmail = "";
 
     // OAuth and other session-bearing endpoints must complete the OTP gate.
-    if (!action && !req.nextUrl.pathname.endsWith("/sign-out")) {
+    const isSocialSignIn = req.nextUrl.pathname.endsWith("/sign-in/social");
+
+    if (!action && !isSocialSignIn && !isEmailOtpSend && !isEmailOtpSignIn && !req.nextUrl.pathname.endsWith("/sign-out")) {
         const session = await auth.api.getSession({ headers: req.headers });
 
         if (session?.session?.id && session.session.expiresAt) {
@@ -351,6 +353,10 @@ export async function POST(req: NextRequest) {
                 { code: "INVALID_OTP", message: "The code is invalid or expired." },
                 { status: 401, headers: { "Cache-Control": "private, no-store" } }
             );
+        }
+        // Only a successful Better Auth email-OTP verification can create this short-lived marker.
+        if (otpUser?.id) {
+            await redis.set("auth:email-otp:verified:" + otpUser.id, "1", 60);
         }
     }
 
