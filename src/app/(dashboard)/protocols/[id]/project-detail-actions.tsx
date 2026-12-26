@@ -436,6 +436,11 @@ export default function ProjectDetailActions({
                             Current status:{" "}
                             <span className="font-medium">{currentStatus.replace(/_/g, " ")}</span>
                         </p>
+                        {["PENDING_REVIEW", "UNDER_REVIEW"].includes(currentStatus) && (
+                            <p className="text-sm text-blue-700 dark:text-blue-300">
+                                The reviewer must complete and submit the ethics evaluation before a final decision can be recorded.
+                            </p>
+                        )}
                     </CardHeader>
                     <CardContent className="pt-0 space-y-3">
                         <Textarea
@@ -459,7 +464,7 @@ export default function ProjectDetailActions({
                                     Return - Incomplete
                                 </Button>
                             )}
-                            {["REVIEW_COMPLETE", "PENDING_REVIEW", "UNDER_REVIEW"].includes(currentStatus) && (
+                            {currentStatus === "REVIEW_COMPLETE" && (
                                 <Button
                                     onClick={() => handleStatusUpdate("SESSION_SCHEDULED")}
                                     disabled={isSubmitting}
@@ -470,14 +475,16 @@ export default function ProjectDetailActions({
                                     Schedule Session
                                 </Button>
                             )}
-                            <Button
-                                onClick={() => handleStatusUpdate("APPROVED")}
-                                disabled={isSubmitting}
-                                className="bg-green-600 hover:bg-green-700 text-white"
-                            >
-                                <CheckIcon className="h-4 w-4 mr-1" />
-                                Approve
-                            </Button>
+                            {["REVIEW_COMPLETE", "SESSION_SCHEDULED"].includes(currentStatus) && (
+                                <Button
+                                    onClick={() => handleStatusUpdate("APPROVED")}
+                                    disabled={isSubmitting}
+                                    className="bg-green-600 hover:bg-green-700 text-white"
+                                >
+                                    <CheckIcon className="h-4 w-4 mr-1" />
+                                    Approve
+                                </Button>
+                            )}
                             {["REVIEW_COMPLETE", "SESSION_SCHEDULED"].includes(currentStatus) && (
                                 <Button
                                     onClick={() => handleStatusUpdate("APPROVED_WITH_CONDITIONS")}
@@ -488,14 +495,16 @@ export default function ProjectDetailActions({
                                     Approve with Conditions
                                 </Button>
                             )}
-                            <Button
-                                onClick={() => handleStatusUpdate("RESUBMIT")}
-                                disabled={isSubmitting}
-                                variant="destructive"
-                            >
-                                <XIcon className="h-4 w-4 mr-1" />
-                                Reject
-                            </Button>
+                            {["REVIEW_COMPLETE", "SESSION_SCHEDULED"].includes(currentStatus) && (
+                                <Button
+                                    onClick={() => handleStatusUpdate("RESUBMIT")}
+                                    disabled={isSubmitting}
+                                    variant="destructive"
+                                >
+                                    <XIcon className="h-4 w-4 mr-1" />
+                                    Reject
+                                </Button>
+                            )}
                             {currentStatus === "SUBMITTED" && (
                                 <Button
                                     onClick={() => handleStatusUpdate("PENDING_REVIEW")}
