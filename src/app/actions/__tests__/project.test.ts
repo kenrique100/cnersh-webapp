@@ -408,9 +408,7 @@ test("updateProjectStatus lets the secretariat bypass the reviewer check", async
       .mockResolvedValueOnce({ role: "secretariat" })
       .mockResolvedValueOnce({ email: "owner@test.com", name: "Owner" });
 
-  await expect(updateProjectStatus("project-1", "APPROVED")).resolves.toBe(
-      updated
-  );
+  await expect(updateProjectStatus("project-1", "APPROVED")).resolves.toEqual({ success: true });
   expect(mockDb.reviewAssignment.findFirst).not.toHaveBeenCalled();
 });
 
@@ -419,7 +417,7 @@ test("project status changes follow the legal source-state matrix and require fe
   mockDb.project.findUnique.mockResolvedValue(
       project({ status: "REVIEW_COMPLETE" })
   );
-  mockDb.reviewAssignment.findFirst.mockResolvedValue({ id: "assignment-1" });
+  mockDb.reviewAssignment.findFirst.mockResolvedValue({ id: "assignment-1", status: "ACTIVE", coiDeclaration: { hasCOI: false } });
 
   await expect(
       updateProjectStatus("project-1", "APPROVED_WITH_CONDITIONS")
