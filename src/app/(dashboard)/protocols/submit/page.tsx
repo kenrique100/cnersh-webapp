@@ -1,10 +1,14 @@
 import { authIsRequired } from "@/lib/auth-utils";
 import ProjectSubmitClient from "@/components/project-submit-client";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
 export default async function SubmitProjectPage() {
     const session = await authIsRequired();
+    if (session.user.role === "admin" || session.user.role === "secretariat") {
+        redirect("/admin/protocol-review");
+    }
 
     return (
         <main className="w-full min-h-[calc(100vh-4rem)] bg-gray-50 dark:bg-gray-900">
