@@ -128,7 +128,7 @@ async function main() {
             }
         }
         await upsertUser(prisma, {
-            email: secretariatEmail,
+            email: secretariatEmail!,
             name:
                 secretariatName,
             role: "secretariat",
