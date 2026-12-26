@@ -66,7 +66,7 @@ export const auth = betterAuth({
   rateLimit: { enabled: true, window: 60, max: 10 },
 
   emailVerification: {
-    sendOnSignUp: true,
+    sendOnSignUp: false,
     autoSignInAfterVerification: true,
     // Verification tokens expire after 1 hour. Better Auth also
     // invalidates them after a single successful verification.
@@ -153,7 +153,7 @@ export const auth = betterAuth({
       expiresIn: 10 * 60,
       allowedAttempts: 3,
       storeOTP: "hashed",
-      async sendVerificationOTP({ email, otp, type }) {
+      async sendVerificationOTP({ email, otp }) {
         await sendOTPEmail({
           to: email,
           otpCode: otp,
