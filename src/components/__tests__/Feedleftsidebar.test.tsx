@@ -188,7 +188,7 @@ describe('FeedLeftSidebar', () => {
             render(<FeedLeftSidebar {...adminProps} />);
             expect(screen.getByText('My Profile').closest('a')).toHaveAttribute('href', '/update-profile');
             expect(screen.getByText('Feeds').closest('a')).toHaveAttribute('href', '/feeds');
-            expect(screen.getByText('My Protocols').closest('a')).toHaveAttribute('href', '/protocols');
+            expect(screen.queryByText('My Protocols')).not.toBeInTheDocument();
             expect(screen.getByText('Settings').closest('a')).toHaveAttribute('href', '/settings');
             expect(screen.getByText('Community').closest('a')).toHaveAttribute('href', '/community');
         });
