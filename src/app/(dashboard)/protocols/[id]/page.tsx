@@ -132,7 +132,10 @@ export default async function ProjectDetailPage({
     if (!project) notFound();
 
     const isOwner = project.userId === session.user.id;
-    const myPendingCOIAssignment = project.reviewAssignments?.find(\n        (assignment) => assignment.reviewerId === session.user.id && assignment.status === "PENDING_COI"\n    );\n    const myActiveAssignment = project.reviewAssignments?.find(
+    const myPendingCOIAssignment = project.reviewAssignments?.find(
+        (assignment) => assignment.reviewerId === session.user.id && assignment.status === "PENDING_COI"
+    );
+    const myActiveAssignment = project.reviewAssignments?.find(
         (assignment) =>
             assignment.reviewerId === session.user.id && assignment.status === "ACTIVE"
     );
@@ -141,7 +144,6 @@ export default async function ProjectDetailPage({
             (a) =>
                 a.reviewerId === session.user.id &&
                 (a.status === "ACTIVE" ||
-                    a.status === "PENDING_COI" ||
                     a.status === "COMPLETED")
         ) ?? false;
     const isSecretariat = session.user.role === "secretariat";
