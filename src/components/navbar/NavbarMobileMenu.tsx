@@ -33,6 +33,7 @@ import UserAvatar from "@/components/user-avatar";
 
 const userMobileNavItems: NavItem[] = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboardIcon },
+    { href: "/protocols", label: "Protocols", icon: FolderIcon },
     { href: "/notifications", label: "Notifications", icon: BellIcon },
     { href: "/news", label: "News", icon: NewspaperIcon },
     { href: "/feeds", label: "Feeds", icon: PenSquareIcon },
@@ -43,7 +44,6 @@ const userMobileNavItems: NavItem[] = [
 
 const adminMobileNavItems: NavItem[] = [
     { href: "/admin", label: "Dashboard", icon: LayoutDashboardIcon },
-    { href: "/protocols", label: "Protocols", icon: FolderIcon },
     { href: "/community", label: "Community", icon: MessageSquareIcon },
     { href: "/news", label: "News", icon: NewspaperIcon },
     { href: "/notifications", label: "Notifications", icon: BellIcon },
@@ -81,7 +81,6 @@ export default function NavbarMobileMenu({
                                              open,
                                              onOpenChange,
                                          }: NavbarMobileMenuProps) {
-    const isSecretariat = user?.role === "secretariat";
     const dynamicPages = pages ?? [];
     const mobileNavItems = isAdmin
         ? adminMobileNavItems
