@@ -132,6 +132,11 @@ export default async function ProjectDetailPage({
     if (!project) notFound();
 
     const isOwner = project.userId === session.user.id;
+    const myPendingCOIAssignment = project.reviewAssignments?.find(
+        (assignment) =>
+            assignment.reviewerId === session.user.id &&
+            (assignment.status === "PENDING_COI" || !assignment.coiDeclaration)
+    );
     const myActiveAssignment = project.reviewAssignments?.find(
         (assignment) =>
             assignment.reviewerId === session.user.id && assignment.status === "ACTIVE"
@@ -141,7 +146,6 @@ export default async function ProjectDetailPage({
             (a) =>
                 a.reviewerId === session.user.id &&
                 (a.status === "ACTIVE" ||
-                    a.status === "PENDING_COI" ||
                     a.status === "COMPLETED")
         ) ?? false;
     const isSecretariat = session.user.role === "secretariat";
@@ -172,11 +176,11 @@ export default async function ProjectDetailPage({
             <div className="container mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
                 {/* Back Button */}
                 <Link
-                    href="/protocols"
+                    href={isAdmin ? "/admin/protocol-review" : "/protocols"}
                     className="inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 mb-6 transition-colors"
                 >
                     <ArrowLeftIcon className="h-4 w-4" />
-                    Back to Protocols
+                    {isAdmin ? "Back to Protocol Review" : "Back to Protocols"}
                 </Link>
 
                 {/* Tracking Code Banner */}
@@ -247,12 +251,14 @@ export default async function ProjectDetailPage({
                                 {project.title}
                             </h1>
                             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                Submitted by {project.user.name || project.user.email} on{" "}
-                                {new Date(project.createdAt).toLocaleDateString("en-US", {
-                                    month: "long",
-                                    day: "numeric",
-                                    year: "numeric",
-                                })}
+                                {myPendingCOIAssignment && !isSecretariat
+                                    ? "Complete your conflict-of-interest declaration to access protocol details."
+                                    : <>Submitted by {project.user.name || project.user.email} on{" "}
+                                        {new Date(project.createdAt).toLocaleDateString("en-US", {
+                                            month: "long",
+                                            day: "numeric",
+                                            year: "numeric",
+                                        })}</>}
                             </p>
                         </div>
                     </div>
@@ -263,6 +269,26 @@ export default async function ProjectDetailPage({
                         {config.label}
                     </Badge>
                 </div>
+
+                {myPendingCOIAssignment && !isSecretariat && (
+                    <Card className="mb-6 border border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40">
+                        <CardHeader className="pb-2">
+                            <CardTitle className="flex items-center gap-2 text-base text-amber-900 dark:text-amber-100">
+                                <ShieldIcon className="h-5 w-5" /> Conflict-of-interest screening required
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="pt-0">
+                            <p className="mb-3 text-sm text-amber-800 dark:text-amber-200">
+                                You must submit your COI declaration before accessing protocol documents or taking review actions.
+                            </p>
+                            <Button asChild className="bg-amber-600 text-white hover:bg-amber-700">
+                                <Link href={`/protocols/${project.id}/coi?assignmentId=${myPendingCOIAssignment.id}`}>
+                                    Complete COI declaration
+                                </Link>
+                            </Button>
+                        </CardContent>
+                    </Card>
+                )}
 
                 {/* Project Actions (for owners and reviewers) */}
                 {(isOwner || isAdmin) && (

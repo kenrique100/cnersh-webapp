@@ -38,7 +38,7 @@ const input = {
 };
 
 function login(id = "reviewer-1") {
-  authMock.mockResolvedValue({ user: { id, name: "Reviewer" } });
+  authMock.mockResolvedValue({ user: { id, name: "Reviewer", role: "admin" } });
 }
 
 function assignment(overrides: Record<string, unknown> = {}) {
@@ -94,23 +94,19 @@ describe("COI actions", () => {
   describe("submitCOIDeclaration", () => {
     it("throws if not authenticated", async () => {
       authMock.mockRejectedValue(new Error("Unauthorized"));
-      await expect(submitCOIDeclaration(input)).rejects.toThrow("Unauthorized");
+      await expect(submitCOIDeclaration(input)).resolves.toMatchObject({ success: false, error: "Unauthorized" });
     });
 
     it("throws if not verified", async () => {
       authMock.mockRejectedValue(new Error("EMAIL_NOT_VERIFIED"));
-      await expect(submitCOIDeclaration(input)).rejects.toThrow(
-          "EMAIL_NOT_VERIFIED"
-      );
+      await expect(submitCOIDeclaration(input)).resolves.toMatchObject({ success: false, error: "EMAIL_NOT_VERIFIED" });
     });
 
     it("throws if assignment not found", async () => {
       login();
       mockDb.reviewAssignment.findUnique.mockResolvedValue(null);
 
-      await expect(submitCOIDeclaration(input)).rejects.toThrow(
-          "Review assignment not found"
-      );
+      await expect(submitCOIDeclaration(input)).resolves.toMatchObject({ success: false, error: "Review assignment not found" });
     });
 
     it("throws if the project is deleted", async () => {
@@ -127,9 +123,7 @@ describe("COI actions", () => {
           })
       );
 
-      await expect(submitCOIDeclaration(input)).rejects.toThrow(
-          "Review assignment not found"
-      );
+      await expect(submitCOIDeclaration(input)).resolves.toMatchObject({ success: false, error: "Review assignment not found" });
     });
 
     it("throws if reviewer mismatch", async () => {
@@ -138,9 +132,7 @@ describe("COI actions", () => {
           assignment({ reviewerId: "someone-else" })
       );
 
-      await expect(submitCOIDeclaration(input)).rejects.toThrow(
-          "Forbidden: You can only submit your own COI declaration"
-      );
+      await expect(submitCOIDeclaration(input)).resolves.toMatchObject({ success: false, error: "Forbidden: You can only submit your own COI declaration" });
     });
 
     it("throws if COI already declared with different values", async () => {
@@ -159,9 +151,7 @@ describe("COI actions", () => {
 
       await expect(
           submitCOIDeclaration({ ...input, hasCOI: false })
-      ).rejects.toThrow(
-          "COI declaration has already been submitted and cannot be changed"
-      );
+      ).resolves.toMatchObject({ success: false, error: "COI declaration has already been submitted and cannot be changed" });
     });
 
     it("rejects hasCOI=true without details", async () => {
@@ -169,7 +159,7 @@ describe("COI actions", () => {
 
       await expect(
           submitCOIDeclaration({ assignmentId: "assignment-1", hasCOI: true })
-      ).rejects.toThrow("Conflict details are required");
+      ).resolves.toMatchObject({ success: false, error: "Conflict details are required when declaring a conflict of interest" });
     });
 
     it("throws when the assignment is not in PENDING_COI", async () => {
@@ -178,9 +168,7 @@ describe("COI actions", () => {
           assignment({ status: "ACTIVE" })
       );
 
-      await expect(submitCOIDeclaration(input)).rejects.toThrow(
-          "COI declarations cannot be submitted for ACTIVE assignments"
-      );
+      await expect(submitCOIDeclaration(input)).resolves.toMatchObject({ success: false, error: "COI declarations cannot be submitted for ACTIVE assignments" });
     });
 
     it("throws when the protocol is not under review", async () => {
@@ -197,9 +185,7 @@ describe("COI actions", () => {
           })
       );
 
-      await expect(submitCOIDeclaration(input)).rejects.toThrow(
-          "This protocol is not accepting reviewer declarations"
-      );
+      await expect(submitCOIDeclaration(input)).resolves.toMatchObject({ success: false, error: "This protocol is not accepting reviewer declarations" });
     });
 
     it("handles NO COI (hasCOI=false): no reassignment, no notifications", async () => {
@@ -216,6 +202,7 @@ describe("COI actions", () => {
       const result = await submitCOIDeclaration(input);
 
       expect(result).toEqual({
+        success: true,
         id: "coi-1",
         hasCOI: false,
         declaredAt: declaredAt.toISOString(),
@@ -361,7 +348,7 @@ describe("COI actions", () => {
 
       const result = await submitCOIDeclaration(input);
 
-      expect(result.id).toBe("coi-1");
+      expect(result).toMatchObject({ success: true, id: "coi-1" });
       expect(mockDb.cOIDeclaration.create).not.toHaveBeenCalled();
       expect(mockDb.auditLog.create).not.toHaveBeenCalled();
       expect(reassignMock).not.toHaveBeenCalled();

@@ -19,24 +19,23 @@ export default async function COIDeclarationPage({
     if (!assignmentId) {
         redirect(`/protocols/${id}`);
     }
+    if (session.user.role !== "admin") redirect("/admin/protocol-review");
 
     const assignment = await db.reviewAssignment.findUnique({
         where: { id: assignmentId },
         include: {
-            project: { select: { id: true, title: true, category: true } },
+            project: { select: { id: true, title: true, category: true, status: true } },
             coiDeclaration: true,
         },
     });
 
-    if (!assignment) notFound();
+    if (!assignment || assignment.project.id !== id) notFound();
+    if (assignment.coiDeclaration) redirect(`/protocols/${id}`);
+    if (!["PENDING_COI", "ACTIVE", "COMPLETED"].includes(assignment.status)) redirect(`/protocols/${id}`);
+    if (!["PENDING_REVIEW", "UNDER_REVIEW"].includes(assignment.project.status)) redirect(`/protocols/${id}`);
 
     // Verify the current user is the assigned reviewer
     if (assignment.reviewerId !== session.user.id) {
-        redirect(`/protocols/${id}`);
-    }
-
-    // If COI already declared, redirect to protocol detail
-    if (assignment.coiDeclaration) {
         redirect(`/protocols/${id}`);
     }
 

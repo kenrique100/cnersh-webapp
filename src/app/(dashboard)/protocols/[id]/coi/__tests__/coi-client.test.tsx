@@ -77,7 +77,7 @@ describe("COIDeclarationClient", () => {
     });
 
     it("submits No COI successfully", async () => {
-        (submitCOIDeclaration as jest.Mock).mockResolvedValue({ hasCOI: false });
+        (submitCOIDeclaration as jest.Mock).mockResolvedValue({ success: true, hasCOI: false });
         const user = userEvent.setup();
         render(<COIDeclarationClient {...defaultProps} />);
         const noBtn = screen.getByText("No Conflict of Interest").closest("button")!;
@@ -96,7 +96,7 @@ describe("COIDeclarationClient", () => {
     });
 
     it("submits COI successfully", async () => {
-        (submitCOIDeclaration as jest.Mock).mockResolvedValue({ hasCOI: true });
+        (submitCOIDeclaration as jest.Mock).mockResolvedValue({ success: true, hasCOI: true });
         const user = userEvent.setup();
         render(<COIDeclarationClient {...defaultProps} />);
         const coiBtn = screen.getByText("Conflict of Interest").closest("button")!;
@@ -114,6 +114,21 @@ describe("COIDeclarationClient", () => {
             expect(toast.warning).toHaveBeenCalledWith("COI declared. You have been excluded from this review. The secretariat has been notified.");
             expect(mockRouter.push).toHaveBeenCalledWith("/dashboard");
         });
+    });
+
+    it("shows a validation message returned by the server action", async () => {
+        (submitCOIDeclaration as jest.Mock).mockResolvedValue({
+            success: false,
+            error: "This assignment is no longer available",
+        });
+        const user = userEvent.setup();
+        render(<COIDeclarationClient {...defaultProps} />);
+        await user.click(screen.getByText("No Conflict of Interest").closest("button")!);
+        await user.click(screen.getByRole("button", { name: /Confirm No Conflict of Interest/i }));
+        await waitFor(() => {
+            expect(toast.error).toHaveBeenCalledWith("This assignment is no longer available");
+        });
+        expect(mockRouter.push).not.toHaveBeenCalled();
     });
 
     it("handles submission error", async () => {

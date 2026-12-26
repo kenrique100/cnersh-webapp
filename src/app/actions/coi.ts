@@ -24,12 +24,13 @@ const coiSchema = z
       }
     });
 
-export async function submitCOIDeclaration(data: {
+async function submitCOIDeclarationInternal(data: {
   assignmentId: string;
   hasCOI: boolean;
   details?: string;
 }) {
   const session = await verifiedAuthSession();
+  if (session.user.role !== "admin") throw new Error("Only assigned admin reviewers can submit a COI declaration");
   const parsed = coiSchema.safeParse(data);
   if (!parsed.success)
     throw new Error(parsed.error.issues[0]?.message || "Invalid COI declaration");
@@ -65,7 +66,7 @@ export async function submitCOIDeclaration(data: {
       }
       throw new Error("COI declaration has already been submitted and cannot be changed");
     }
-    if (assignment.status !== "PENDING_COI") {
+    if (!["PENDING_COI", "ACTIVE", "COMPLETED"].includes(assignment.status)) {
       throw new Error(
           `COI declarations cannot be submitted for ${assignment.status} assignments`
       );
@@ -87,7 +88,7 @@ export async function submitCOIDeclaration(data: {
       where: {
         id: input.assignmentId,
         reviewerId: session.user.id,
-        status: "PENDING_COI",
+        status: assignment.status,
         project: {
           deleted: false,
           status: { in: ["PENDING_REVIEW", "UNDER_REVIEW"] },
@@ -194,6 +195,26 @@ export async function submitCOIDeclaration(data: {
     hasCOI: result.declaration.hasCOI,
     declaredAt: result.declaration.declaredAt.toISOString(),
   };
+}
+
+export async function submitCOIDeclaration(data: {
+  assignmentId: string;
+  hasCOI: boolean;
+  details?: string;
+}): Promise<
+  | { success: true; id: string; hasCOI: boolean; declaredAt: string }
+  | { success: false; error: string }
+> {
+  try {
+    const result = await submitCOIDeclarationInternal(data);
+    return { success: true, ...result };
+  } catch (error) {
+    console.error("[submitCOIDeclaration] failed:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unable to save your COI declaration. Please try again.",
+    };
+  }
 }
 
 export async function getMyReviewAssignments() {

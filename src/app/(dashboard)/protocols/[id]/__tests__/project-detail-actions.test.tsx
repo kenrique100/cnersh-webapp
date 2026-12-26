@@ -130,6 +130,7 @@ describe("ProjectDetailActions", () => {
             json: async () => ({ url: "https://cdn.example.com/upload.bin" }),
         }) as jest.Mock;
         window.confirm = jest.fn();
+        mockedUpdateProjectStatus.mockResolvedValue({ success: true } as never);
     });
 
     it("renders nothing when the viewer is neither the owner nor an admin", () => {
@@ -528,7 +529,7 @@ describe("ProjectDetailActions", () => {
         });
 
         it("approves a protocol without requiring feedback", async () => {
-            mockedUpdateProjectStatus.mockResolvedValue({} as never);
+            mockedUpdateProjectStatus.mockResolvedValue({ success: true } as never);
             const user = userEvent.setup();
             render(<ProjectDetailActions {...adminReviewProps} />);
             await user.click(screen.getByRole("button", { name: /^approve$/i }));
