@@ -249,7 +249,7 @@ export default function EvaluationForm({
 
     return (
         <form
-            className="space-y-6"
+            className="w-full min-w-0 space-y-6"
             onSubmit={(event) => {
                 event.preventDefault();
                 void submit();
@@ -288,14 +288,14 @@ export default function EvaluationForm({
             </Card>
 
             {criteria.map(({ scoreKey, commentKey, title, description }, index) => (
-                <Card key={scoreKey} className="border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
+                <Card key={scoreKey} className="w-full min-w-0 overflow-hidden border-gray-200 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950">
                     <CardHeader>
                         <CardTitle>
                             <h2 className="text-base">{index + 1}. {title}</h2>
                         </CardTitle>
                         <CardDescription>{description}</CardDescription>
                     </CardHeader>
-                    <CardContent className="grid gap-5 md:grid-cols-[12rem_1fr]">
+                    <CardContent className="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-[12rem_minmax(0,1fr)]">
                         <div className="space-y-2">
                             <label htmlFor={scoreKey} className="text-sm font-medium text-gray-900 dark:text-gray-100">
                                 Score <span className="text-red-700 dark:text-red-300">(Required)</span>
@@ -318,7 +318,7 @@ export default function EvaluationForm({
                                 ))}
                             </select>
                         </div>
-                        <div className="space-y-2">
+                        <div className="min-w-0 space-y-2">
                             <label htmlFor={commentKey} className="text-sm font-medium text-gray-900 dark:text-gray-100">
                                 Reviewer comment <span className="text-red-700 dark:text-red-300">(Required)</span>
                             </label>
@@ -328,7 +328,7 @@ export default function EvaluationForm({
                                 onChange={(event) => setField(commentKey, event.target.value)}
                                 placeholder={`Explain your assessment of ${title.toLowerCase()}.`}
                                 rows={4}
-                                className="min-h-24 resize-y"
+                                className="block min-h-24 w-full min-w-0 max-w-full resize-y [field-sizing:fixed]"
                                 required
                                 data-testid={`textarea-${commentKey}`}
                             />
