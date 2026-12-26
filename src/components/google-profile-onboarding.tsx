@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { AtSign, BriefcaseBusiness, Camera, CheckCircle2, Loader2, ShieldCheck, Sparkles, UserRound } from "lucide-react";
+import { AtSign, Briefcase, Camera, CheckCircle2, Loader2, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -146,4 +146,4 @@ export default function GoogleProfileOnboarding({
         </form>
       </DialogContent>
     </Dialog>
-  );}
+  );\n}
