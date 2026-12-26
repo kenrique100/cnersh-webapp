@@ -249,12 +249,14 @@ export default async function ProjectDetailPage({
                                 {project.title}
                             </h1>
                             <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                                Submitted by {project.user.name || project.user.email} on{" "}
-                                {new Date(project.createdAt).toLocaleDateString("en-US", {
-                                    month: "long",
-                                    day: "numeric",
-                                    year: "numeric",
-                                })}
+                                {myPendingCOIAssignment && !isSecretariat
+                                    ? "Complete your conflict-of-interest declaration to access protocol details."
+                                    : <>Submitted by {project.user.name || project.user.email} on{" "}
+                                        {new Date(project.createdAt).toLocaleDateString("en-US", {
+                                            month: "long",
+                                            day: "numeric",
+                                            year: "numeric",
+                                        })}</>}
                             </p>
                         </div>
                     </div>
