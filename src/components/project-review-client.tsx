@@ -145,7 +145,7 @@ export default function ProjectReviewClient({
                 <div className="space-y-3">
                     {projects.map((project) => {
                         const isLoading = loadingId === project.id;
-                        const isPendingCOI = !isSecretariat && project.currentReviewAssignment?.status === "PENDING_COI";
+                        const isPendingCOI = !isSecretariat && !!project.currentReviewAssignment && (project.currentReviewAssignment.status === "PENDING_COI" || !project.currentReviewAssignment.coiDeclaration);
                         const hasActiveAssignment =
                             HAS_ACTIVE_ASSIGNMENT_STATUSES.includes(project.status) && !!project.assignedToId;
                         const canAssign =
