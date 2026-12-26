@@ -146,4 +146,5 @@ export default function GoogleProfileOnboarding({
         </form>
       </DialogContent>
     </Dialog>
-  );\n}
+  );
+}
