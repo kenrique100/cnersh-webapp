@@ -123,9 +123,7 @@ describe("COI actions", () => {
           })
       );
 
-      await expect(submitCOIDeclaration(input)).rejects.toThrow(
-          "Review assignment not found"
-      );
+      await expect(submitCOIDeclaration(input)).resolves.toMatchObject({ success: false, error: "Review assignment not found" });
     });
 
     it("throws if reviewer mismatch", async () => {
