@@ -647,11 +647,28 @@ export async function getAllProjects(status?: ProjectStatus) {
         orderBy: { createdAt: "desc" },
     });
 
-    return projects.map(({ reviewAssignments, ...project }) => ({
-        ...project,
-        assignedToId: reviewAssignments[0]?.reviewerId ?? project.assignedToId,
-        currentReviewAssignment: reviewAssignments[0] ?? null,
-    }));
+    return projects.map(({ reviewAssignments, ...project }) => {
+        const currentReviewAssignment = reviewAssignments[0] ?? null;
+        const pendingCOI = currentReviewAssignment?.status === "PENDING_COI";
+        return {
+            ...project,
+            ...(pendingCOI
+                ? {
+                    description: "",
+                    objectives: null,
+                    location: null,
+                    timeline: null,
+                    budget: null,
+                    document: null,
+                    formData: null,
+                    feedback: null,
+                    user: { ...project.user, name: "", email: "", image: null },
+                }
+                : {}),
+            assignedToId: currentReviewAssignment?.reviewerId ?? project.assignedToId,
+            currentReviewAssignment,
+        };
+    });
 }
 
 /**
