@@ -103,6 +103,16 @@ export async function requestEmailSignup(rawEmail: string) {
   return { success: true as const };
 }
 
+/** Check whether a confirmation token belongs to the email-only signup flow. */
+export async function isEmailSignupToken(rawToken: string): Promise<boolean> {
+  const token = z.string().min(20).max(128).safeParse(rawToken);
+  if (!token.success) return false;
+  const row = await db.verification.findFirst({
+    where: { value: tokenDigest(token.data) },
+    select: { identifier: true },
+  });
+  return Boolean(row?.identifier.startsWith(SIGNUP_TOKEN_PREFIX));
+}
 export type ConfirmSignupResult =
   | { handled: false }
   | { handled: true; success: true; email: string; redirectTo: string }
