@@ -24,7 +24,7 @@ export default async function ConfirmVerifyEmailPage({
     const signup = await confirmEmailSignup(token);
     if (signup.handled) {
         if (signup.success) {
-            redirect(`/sign-in?verified=1&email=${encodeURIComponent(signup.email)}`);
+            redirect(signup.redirectTo);
         }
         return <VerifyEmail status="expired" />;
     }
