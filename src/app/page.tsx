@@ -17,6 +17,8 @@ import FeedLeftSidebar from "@/components/feed-left-sidebar";
 import UserStorageGuard from "@/components/user-storage-guard";
 import FeedRightSidebar from "@/components/feed-right-sidebar";
 import ProjectTracker from "@/components/project-tracker";
+import GoogleProfileOnboarding from "@/components/google-profile-onboarding";
+import { db } from "@/lib/db";
 
 export default async function Home() {
     const session = await verifiedAuthSession().catch(() => null);
@@ -33,6 +35,7 @@ export default async function Home() {
     let notificationCount = 0;
     let authPosts: Awaited<ReturnType<typeof getPosts>>["posts"] = [];
     let isAdmin = false;
+    let onboardingProfile: { name: string; image: string | null } | null = null;
 
     let publicPosts: Awaited<ReturnType<typeof getCachedPublicPosts>> = [];
 
@@ -55,6 +58,16 @@ export default async function Home() {
             };
             userGender = navUser.gender;
             isAdmin = navUser.role === "admin" || navUser.role === "secretariat";
+
+            if (session.user.role === "user") {
+                const profile = await db.user.findUnique({
+                    where: { id: session.user.id },
+                    select: { name: true, image: true, onboardingCompleted: true },
+                });
+                if (profile && !profile.onboardingCompleted) {
+                    onboardingProfile = { name: profile.name ?? "", image: profile.image ?? null };
+                }
+            }
 
             const [unreadCount, postsResult] = await Promise.all([
                 getUnreadNotificationCount(),
@@ -82,6 +95,14 @@ export default async function Home() {
                 notificationCount={notificationCount}
                 pages={pages}
             />
+            {isVerifiedSession && onboardingProfile && (
+                <GoogleProfileOnboarding
+                    name={onboardingProfile.name}
+                    initialImage={onboardingProfile.image}
+                    required
+                    returnToHome
+                />
+            )}
             {isVerifiedSession && session?.user?.id && (
                 <UserStorageGuard userId={session.user.id} />
             )}

@@ -4,7 +4,6 @@ import { randomBytes, createHash, randomUUID } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { LOGIN_OTP_COOKIE, signLoginOtpCookie } from "@/lib/login-otp-cookie";
-import { getDashboardPath } from "@/lib/auth-utils";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { sendVerificationEmail } from "@/lib/send-verification-email";
@@ -30,13 +29,17 @@ function verificationUrl(token: string) {
 }
 
 /**
- * Email-only registration. No user row is created until the recipient follows
- * the single-use verification link.
+ * Email-only registration. Policy acceptance is required before a confirmation
+ * link can be issued; the acceptance record is committed after email ownership
+ * is proven by following that link.
  */
-export async function requestEmailSignup(rawEmail: string) {
+export async function requestEmailSignup(rawEmail: string, acceptedPolicy: boolean) {
   const parsed = emailSchema.safeParse(rawEmail);
   if (!parsed.success) {
     return { success: false as const, message: "Enter a valid email address." };
+  }
+  if (acceptedPolicy !== true) {
+    return { success: false as const, message: "You must accept the Terms of Use and Privacy Policy before signing up." };
   }
 
   const email = parsed.data;
@@ -60,7 +63,6 @@ export async function requestEmailSignup(rawEmail: string) {
         "Too many requests. Please try again later."
     );
   } catch {
-    // Keep the public response generic to avoid disclosing account state.
     return { success: true as const };
   }
 
@@ -68,11 +70,7 @@ export async function requestEmailSignup(rawEmail: string) {
     where: { email },
     select: { id: true },
   });
-
-  if (existing) {
-    // Do not disclose whether the address is already registered.
-    return { success: true as const };
-  }
+  if (existing) return { success: true as const };
 
   const token = randomBytes(32).toString("base64url");
   const identifier = `${SIGNUP_TOKEN_PREFIX}${email}`;
@@ -93,7 +91,6 @@ export async function requestEmailSignup(rawEmail: string) {
       userName: "there",
     });
   } catch {
-    // Do not log the recipient, token, or verification URL.
     return {
       success: false as const,
       message: "We could not send the verification email. Please try again.",
@@ -140,12 +137,7 @@ export async function confirmEmailSignup(rawToken: string): Promise<ConfirmSignu
   try {
     const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
     if (existing) {
-      return {
-        handled: true,
-        success: true,
-        email,
-        redirectTo: "/sign-in?verified=1&email=" + encodeURIComponent(email),
-      };
+      return { handled: true, success: true, email, redirectTo: "/sign-in?verified=1&email=" + encodeURIComponent(email) };
     }
 
     const user = await db.user.create({
@@ -166,7 +158,7 @@ export async function confirmEmailSignup(rawToken: string): Promise<ConfirmSignu
     });
 
     // The single-use signup link is the email ownership proof. Establish the
-    // session here so the new member enters CNERSH without another OTP prompt.
+    // session so the member lands on the homepage, where required onboarding opens.
     const context = await auth.$context;
     const session = await context.internalAdapter.createSession(user.id, false);
     if (!session) throw new Error("Unable to create the verified signup session.");
@@ -189,7 +181,7 @@ export async function confirmEmailSignup(rawToken: string): Promise<ConfirmSignu
       maxAge,
     });
 
-    return { handled: true, success: true, email, redirectTo: getDashboardPath(user.role) };
+    return { handled: true, success: true, email, redirectTo: "/" };
   } catch (error) {
     if (
         typeof error === "object" &&
