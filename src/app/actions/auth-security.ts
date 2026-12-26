@@ -69,7 +69,7 @@ export async function markEmailOtpVerified(): Promise<{ success: true; dashboard
 }
 
 const profileSchema = z.object({
-  username: z.string().trim().min(3).max(24).regex(/^[a-zA-Z0-9_]+$/, "Username may contain only letters, numbers and underscores."),
+  username: z.string().trim().min(3).max(24).regex(/^[a-zA-Z0-9_ ]+$/, "Username may contain letters, numbers, spaces and underscores.").refine((value) => value.replace(/\s+/g, " ").length >= 3, "Username must be at least 3 characters."),
   profession: z.string().trim().min(1).max(100),
   professionOther: z.string().trim().max(100).optional(),
   image: z.string().url().max(2048).nullable().optional(),
@@ -82,7 +82,7 @@ export async function completeGoogleProfile(input: unknown): Promise<{ success: 
   const parsed = profileSchema.safeParse(input);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Please provide a valid username, profession and profile picture.");
   if (parsed.data.image && new URL(parsed.data.image).protocol !== "https:") throw new Error("Profile pictures must use a secure HTTPS URL.");
-  const username = parsed.data.username.toLowerCase();
+  const username = parsed.data.username.trim().replace(/\s+/g, " ").toLowerCase();
   const existingUsername = await db.user.findFirst({ where: { username, NOT: { id: session.user.id } }, select: { id: true } });
   if (existingUsername) throw new Error("That username is already taken. Please choose another.");
   try {
