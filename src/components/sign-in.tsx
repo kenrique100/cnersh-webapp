@@ -158,6 +158,9 @@ export function SignInForm() {
             <Button type="submit" disabled={busy || otp.length !== 6} className="h-12 w-full rounded-xl bg-[#123b60] font-semibold hover:bg-[#0d2f4d]">
               {busy ? <Spinner className="size-4" /> : "Verify and sign in"}
             </Button>
+            <p className="text-center text-xs leading-5 text-slate-500 dark:text-slate-400">
+              If this account has not completed email verification, <Link href={`/verify-email?email=${encodeURIComponent(email)}`} className="font-medium text-[#17649a] underline">request a verification link</Link> first.
+            </p>
             <div className="flex items-center justify-between text-sm">
               <button type="button" onClick={() => { setCodeSent(false); setOtp(""); }} className="inline-flex items-center gap-1 text-slate-600 hover:text-[#123b60] dark:text-slate-400">
                 <ArrowLeft className="h-3.5 w-3.5" /> Change email
