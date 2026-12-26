@@ -254,7 +254,6 @@ export function ReportsClient({ reports }: { reports: Report[] }) {
                 })}
             </div>
 
-            {/* Ban User Dialog */}
             <Dialog
                 open={!!banDialog}
                 onOpenChange={(open) => {
