@@ -639,7 +639,7 @@ export async function getAllProjects(status?: ProjectStatus) {
             // records with a missing assignedToId still render correctly.
             reviewAssignments: {
                 where: { status: { in: ["PENDING_COI", "ACTIVE"] } },
-                select: { reviewerId: true },
+                select: { id: true, reviewerId: true, status: true, coiDeclaration: { select: { hasCOI: true } } },
                 orderBy: { createdAt: "desc" },
                 take: 1,
             },
@@ -650,6 +650,7 @@ export async function getAllProjects(status?: ProjectStatus) {
     return projects.map(({ reviewAssignments, ...project }) => ({
         ...project,
         assignedToId: reviewAssignments[0]?.reviewerId ?? project.assignedToId,
+        currentReviewAssignment: reviewAssignments[0] ?? null,
     }));
 }
 
