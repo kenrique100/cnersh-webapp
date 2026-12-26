@@ -649,7 +649,7 @@ export async function getAllProjects(status?: ProjectStatus) {
 
     return projects.map(({ reviewAssignments, ...project }) => {
         const currentReviewAssignment = reviewAssignments[0] ?? null;
-        const pendingCOI = currentReviewAssignment?.status === "PENDING_COI";
+        const pendingCOI = user.role !== "secretariat" && currentReviewAssignment?.status === "PENDING_COI";
         return {
             ...project,
             ...(pendingCOI
