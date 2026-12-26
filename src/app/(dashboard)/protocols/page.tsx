@@ -1,4 +1,5 @@
 import { authIsRequired } from "@/lib/auth-utils";
+import { redirect } from "next/navigation";
 import { getUserProjects, getProtocolsAssignedToMe } from "@/app/actions/project";
 import { getProfile } from "@/app/actions/user";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -269,6 +270,7 @@ export default async function ProjectsPage() {
 
     const profile = await getProfile();
     const isAdmin = profile?.role === "admin" || profile?.role === "secretariat";
+    if (profile?.role === "admin") redirect("/admin/protocol-review");
 
     // Applicants see their own protocols; admin and Secretariat accounts see their reviewer assignments.
     const [myProjects, assignedProjects] = await Promise.all([
