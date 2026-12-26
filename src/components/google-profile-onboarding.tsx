@@ -33,7 +33,8 @@ export default function GoogleProfileOnboarding({
   const [image, setImage] = useState<string | null>(initialImage);
   const [saving, setSaving] = useState(false);
 
-  const validUsername = /^[a-zA-Z0-9_]{3,24}$/.test(username.trim());
+  const normalizedUsername = username.trim().replace(/\s+/g, " ");
+  const validUsername = /^[a-zA-Z0-9_ ]{3,24}$/.test(normalizedUsername) && normalizedUsername.length >= 3;
   const validProfession = Boolean(profession) && (profession !== "Other" || Boolean(professionOther.trim()));
 
   const save = async () => {
@@ -88,15 +89,15 @@ export default function GoogleProfileOnboarding({
             <Input
               id="profile-username"
               value={username}
-              onChange={(event) => setUsername(event.target.value.replace(/[^a-zA-Z0-9_]/g, "").slice(0, 24))}
+              onChange={(event) => setUsername(event.target.value.replace(/[^a-zA-Z0-9_ ]/g, "").slice(0, 24))}
               minLength={3}
               maxLength={24}
               autoComplete="username"
-              placeholder="e.g. mireille_nguema"
+              placeholder="e.g. John Doe"
               required
               aria-describedby="username-help"
             />
-            <p id="username-help" className="text-xs text-muted-foreground">3–24 characters. Letters, numbers and underscores only. Your username must be unique.</p>
+            <p id="username-help" className="text-xs text-muted-foreground">3–24 characters. Letters, numbers, spaces and underscores are allowed. Your username must be unique.</p>
           </Field>
           <Field className="gap-2">
             <FieldLabel>Profile picture <span className="text-xs font-normal text-muted-foreground">(optional)</span></FieldLabel>
