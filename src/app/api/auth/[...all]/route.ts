@@ -39,6 +39,54 @@ function getAuthAction(pathname: string): AuthAction | null {
 export async function POST(req: NextRequest) {
     const action = getAuthAction(req.nextUrl.pathname);
 
+    // Passwordless email OTP is available only to existing, explicitly
+    // verified CNERSH accounts. Keep unknown and ineligible addresses opaque.
+    const isEmailOtpSend = req.nextUrl.pathname.includes("/email-otp/send-verification-otp");
+    const isEmailOtpSignIn = req.nextUrl.pathname.includes("/sign-in/email-otp");
+    if (isEmailOtpSend || isEmailOtpSignIn) {
+        const body = await req.clone().json().catch(() => null);
+        const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+        const parsed = validateEmailAddress(email);
+        if (!parsed.valid) {
+            return NextResponse.json(
+                isEmailOtpSend ? { success: true } : { code: "INVALID_OTP", message: "The code is invalid or expired." },
+                { status: isEmailOtpSend ? 200 : 401, headers: { "Cache-Control": "private, no-store" } }
+            );
+        }
+
+        const otpUser = await db.user.findUnique({
+            where: { email: parsed.value },
+            select: { emailVerified: true, cnershVerified: true, banned: true },
+        });
+        const eligible = Boolean(
+            otpUser &&
+            otpUser.emailVerified &&
+            otpUser.cnershVerified &&
+            !otpUser.banned
+        );
+
+        if (isEmailOtpSend && !eligible) {
+            // Match the successful send response without issuing a code.
+            return NextResponse.json(
+                { success: true },
+                { status: 200, headers: { "Cache-Control": "private, no-store" } }
+            );
+        }
+        if (isEmailOtpSignIn && !eligible) {
+            return NextResponse.json(
+                { code: "INVALID_OTP", message: "The code is invalid or expired." },
+                { status: 401, headers: { "Cache-Control": "private, no-store" } }
+            );
+        }
+
+        const limited = await rateLimit(
+            req,
+            { windowMs: 15 * 60 * 1000, maxRequests: isEmailOtpSend ? 5 : 10 },
+            isEmailOtpSend ? "auth-email-otp-send" : "auth-email-otp-verify"
+        );
+        if (limited) return limited;
+    }
+
     // Declare these before any possible reference.
     let otpSessionEmail = "";
     let signInEmail = "";
