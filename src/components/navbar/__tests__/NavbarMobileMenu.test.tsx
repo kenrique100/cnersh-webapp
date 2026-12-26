@@ -326,6 +326,7 @@ describe('NavbarMobileMenu', () => {
             items.forEach((label) =>
                 expect(screen.getByText(label)).toBeInTheDocument()
             );
+            expect(screen.queryByText("Protocols")).not.toBeInTheDocument();
         });
 
         it('does not render the user-only "Submit Protocol" item', () => {
