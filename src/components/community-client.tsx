@@ -747,7 +747,7 @@ export default function CommunityClient({
 
     return (
         <div className="flex h-full min-h-0 w-full min-w-0 overflow-hidden border-0 bg-white shadow-sm dark:border-gray-800 dark:bg-gray-950 sm:rounded-xl sm:border">
-            <div className="hidden md:block w-60 shrink-0 border-r border-gray-200 dark:border-gray-800">
+            <div className="hidden min-h-0 w-60 shrink-0 overflow-hidden md:block border-r border-gray-200 dark:border-gray-800">
                 {channelSidebar}
             </div>
 
@@ -763,7 +763,7 @@ export default function CommunityClient({
                 </div>
             )}
 
-            <div className="flex-1 min-w-0 relative">
+            <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
                 {selectedTopic ? (
                     <CommunityCommentSection
                         selectedTopic={selectedTopic}
