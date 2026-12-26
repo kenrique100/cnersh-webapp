@@ -33,7 +33,6 @@ import UserAvatar from "@/components/user-avatar";
 
 const userMobileNavItems: NavItem[] = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboardIcon },
-    { href: "/protocols", label: "Protocols", icon: FolderIcon },
     { href: "/notifications", label: "Notifications", icon: BellIcon },
     { href: "/news", label: "News", icon: NewspaperIcon },
     { href: "/feeds", label: "Feeds", icon: PenSquareIcon },
@@ -85,7 +84,7 @@ export default function NavbarMobileMenu({
     const isSecretariat = user?.role === "secretariat";
     const dynamicPages = pages ?? [];
     const mobileNavItems = isAdmin
-        ? adminMobileNavItems.filter((item) => !isSecretariat || item.href !== "/protocols")
+        ? adminMobileNavItems
         : userMobileNavItems;
 
 
