@@ -27,8 +27,8 @@ export function SignInForm() {
   const [codeSent, setCodeSent] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const sendCode = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const sendCode = async (event?: { preventDefault: () => void }) => {
+    event?.preventDefault();
     const parsed = authEmailClientSchema.safeParse(email);
     if (!parsed.success) {
       toast.error("Enter a valid email address.");
@@ -162,7 +162,7 @@ export function SignInForm() {
               <button type="button" onClick={() => { setCodeSent(false); setOtp(""); }} className="inline-flex items-center gap-1 text-slate-600 hover:text-[#123b60] dark:text-slate-400">
                 <ArrowLeft className="h-3.5 w-3.5" /> Change email
               </button>
-              <button type="button" disabled={busy} onClick={sendCode as unknown as React.MouseEventHandler<HTMLButtonElement>} className="font-medium text-[#17649a] hover:underline disabled:opacity-50">
+              <button type="button" disabled={busy} onClick={() => sendCode()} className="font-medium text-[#17649a] hover:underline disabled:opacity-50">
                 Resend code
               </button>
             </div>
