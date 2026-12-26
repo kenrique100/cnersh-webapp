@@ -145,6 +145,7 @@ export default function ProjectReviewClient({
                 <div className="space-y-3">
                     {projects.map((project) => {
                         const isLoading = loadingId === project.id;
+                        const isPendingCOI = project.currentReviewAssignment?.status === "PENDING_COI";
                         const hasActiveAssignment =
                             HAS_ACTIVE_ASSIGNMENT_STATUSES.includes(project.status) && !!project.assignedToId;
                         const canAssign =
@@ -164,7 +165,7 @@ export default function ProjectReviewClient({
                                         >
                                             <CardTitle className="text-base">{project.title}</CardTitle>
                                             <p className="text-xs text-gray-500 mt-1">
-                                                by {project.user.name} • {formatDate(project.createdAt)}
+                                                {isPendingCOI ? "Assigned for COI screening" : `by ${project.user.name} • ${formatDate(project.createdAt)}`}
                                             </p>
                                             <div className="flex items-center gap-1 mt-1">
                                                 <HashIcon className="h-3 w-3 text-indigo-400 shrink-0" />
@@ -180,17 +181,18 @@ export default function ProjectReviewClient({
                                 </CardHeader>
 
                                 <CardContent className="pt-0">
-                                    <p
-                                        className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2 cursor-pointer"
-                                        onClick={() => router.push(`/protocols/${project.id}`)}
-                                    >
-                                        {project.description}
-                                    </p>
-                                    <div className="mt-2 text-xs text-gray-500">
-                                        {project.category}
-                                        {project.location && ` • ${project.location}`}
-                                    </div>
-                                    {project.currentReviewAssignment?.status === "PENDING_COI" && (
+                                    {!isPendingCOI && (
+                                        <>
+                                            <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2 cursor-pointer" onClick={() => router.push(`/protocols/${project.id}`)}>
+                                                {project.description}
+                                            </p>
+                                            <div className="mt-2 text-xs text-gray-500">
+                                                {project.category}
+                                                {project.location && ` • ${project.location}`}
+                                            </div>
+                                        </>
+                                    )}
+                                    {isPendingCOI && (
                                         <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
                                             <p className="font-semibold">COI declaration required</p>
                                             <p className="mt-1 text-xs">Declare no conflict of interest (or declare a conflict) before protocol documents and review actions become available.</p>
