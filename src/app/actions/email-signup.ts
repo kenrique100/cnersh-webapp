@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { sendVerificationEmail } from "@/lib/send-verification-email";
 import { enforceActionRateLimit } from "@/lib/action-rate-limit";
 
-const emailSchema = z.string().trim().toLowerCase().email().max(320);
+const emailSchema = z.email().trim().toLowerCase().max(320);
 const SIGNUP_TOKEN_PREFIX = "cnersh-signup:";
 const SIGNUP_TOKEN_TTL_MS = 60 * 60 * 1000;
 const TERMS_VERSION = "2026-12-26";
@@ -21,9 +21,9 @@ function tokenDigest(token: string) {
 
 function verificationUrl(token: string) {
   const base =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    process.env.BETTER_AUTH_URL ||
-    "http://localhost:3000";
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      process.env.BETTER_AUTH_URL ||
+      "http://localhost:3000";
   const url = new URL("/verify-email/confirm", base);
   url.searchParams.set("token", token);
   return url.toString();
@@ -42,22 +42,22 @@ export async function requestEmailSignup(rawEmail: string) {
   const email = parsed.data;
   const hdrs = await headers();
   const ip =
-    hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    hdrs.get("x-real-ip") ||
-    "unknown";
+      hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+      hdrs.get("x-real-ip") ||
+      "unknown";
 
   try {
     await enforceActionRateLimit(
-      `email-signup-ip:${ip}`,
-      { windowMs: 15 * 60 * 1000, maxRequests: 10 },
-      "email-signup-ip",
-      "Too many requests. Please try again later."
+        `email-signup-ip:${ip}`,
+        { windowMs: 15 * 60 * 1000, maxRequests: 10 },
+        "email-signup-ip",
+        "Too many requests. Please try again later."
     );
     await enforceActionRateLimit(
-      `email-signup-email:${email}`,
-      { windowMs: 15 * 60 * 1000, maxRequests: 3 },
-      "email-signup-email",
-      "Too many requests. Please try again later."
+        `email-signup-email:${email}`,
+        { windowMs: 15 * 60 * 1000, maxRequests: 3 },
+        "email-signup-email",
+        "Too many requests. Please try again later."
     );
   } catch {
     // Keep the public response generic to avoid disclosing account state.
@@ -113,10 +113,11 @@ export async function isEmailSignupToken(rawToken: string): Promise<boolean> {
   });
   return Boolean(row?.identifier.startsWith(SIGNUP_TOKEN_PREFIX));
 }
+
 export type ConfirmSignupResult =
-  | { handled: false }
-  | { handled: true; success: true; email: string; redirectTo: string }
-  | { handled: true; success: false };
+    | { handled: false }
+    | { handled: true; success: true; email: string; redirectTo: string }
+    | { handled: true; success: false };
 
 /** Consumes only pending email-signup tokens; legacy verification uses its existing handler. */
 export async function confirmEmailSignup(rawToken: string): Promise<ConfirmSignupResult> {
@@ -138,7 +139,14 @@ export async function confirmEmailSignup(rawToken: string): Promise<ConfirmSignu
   const email = row.identifier.slice(SIGNUP_TOKEN_PREFIX.length);
   try {
     const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
-    if (existing) return { handled: true, success: true, email, redirectTo: "/sign-in?verified=1&email=" + encodeURIComponent(email) };
+    if (existing) {
+      return {
+        handled: true,
+        success: true,
+        email,
+        redirectTo: "/sign-in?verified=1&email=" + encodeURIComponent(email),
+      };
+    }
 
     const user = await db.user.create({
       data: {
@@ -165,8 +173,10 @@ export async function confirmEmailSignup(rawToken: string): Promise<ConfirmSignu
     const maxAge = Math.max(0, Math.floor((session.expiresAt.getTime() - Date.now()) / 1000));
     const sessionCookie = context.createAuthCookie("session_token", { maxAge });
     const cookieStore = await cookies();
+    const { sameSite: _sameSite, ...restAttributes } = sessionCookie.attributes;
     cookieStore.set(sessionCookie.name, session.token, {
-      ...sessionCookie.attributes,
+      ...restAttributes,
+      sameSite: "lax",
       expires: session.expiresAt,
       maxAge,
     });
@@ -182,12 +192,17 @@ export async function confirmEmailSignup(rawToken: string): Promise<ConfirmSignu
     return { handled: true, success: true, email, redirectTo: getDashboardPath(user.role) };
   } catch (error) {
     if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      error.code === "P2002"
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        error.code === "P2002"
     ) {
-      return { handled: true, success: true, email, redirectTo: "/sign-in?verified=1&email=" + encodeURIComponent(email) };
+      return {
+        handled: true,
+        success: true,
+        email,
+        redirectTo: "/sign-in?verified=1&email=" + encodeURIComponent(email),
+      };
     }
     throw error;
   }
