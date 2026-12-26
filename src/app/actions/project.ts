@@ -497,10 +497,14 @@ export async function getProjectById(projectId: string) {
     const isAssignedReviewer = project.reviewAssignments.some(
         (a) =>
             a.reviewerId === session.user.id &&
-            ["ACTIVE", "COMPLETED"].includes(a.status)
+            ["ACTIVE", "COMPLETED"].includes(a.status) &&
+            a.coiDeclaration?.hasCOI === false
     );
     const isPendingCOIReviewer = project.reviewAssignments.some(
-        (a) => a.reviewerId === session.user.id && a.status === "PENDING_COI"
+        (a) =>
+            a.reviewerId === session.user.id &&
+            (a.status === "PENDING_COI" ||
+                (["ACTIVE", "COMPLETED"].includes(a.status) && !a.coiDeclaration))
     );
 
     // A regular admin must be the reviewer assigned to this exact protocol.
@@ -638,7 +642,7 @@ export async function getAllProjects(status?: ProjectStatus) {
             // Derive the current reviewer from the assignment history so older
             // records with a missing assignedToId still render correctly.
             reviewAssignments: {
-                where: { status: { in: ["PENDING_COI", "ACTIVE"] } },
+                where: { status: { in: ["PENDING_COI", "ACTIVE", "COMPLETED"] } },
                 select: { id: true, reviewerId: true, status: true, coiDeclaration: { select: { hasCOI: true } } },
                 orderBy: { createdAt: "desc" },
                 take: 1,
@@ -649,7 +653,7 @@ export async function getAllProjects(status?: ProjectStatus) {
 
     return projects.map(({ reviewAssignments, ...project }) => {
         const currentReviewAssignment = reviewAssignments[0] ?? null;
-        const pendingCOI = user.role !== "secretariat" && currentReviewAssignment?.status === "PENDING_COI";
+        const pendingCOI = user.role !== "secretariat" && !!currentReviewAssignment && (currentReviewAssignment.status === "PENDING_COI" || !currentReviewAssignment.coiDeclaration);
         return {
             ...project,
             ...(pendingCOI
