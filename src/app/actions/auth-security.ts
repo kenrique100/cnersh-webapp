@@ -72,7 +72,7 @@ const profileSchema = z.object({
   username: z.string().trim().min(3).max(24).regex(/^[a-zA-Z0-9_]+$/, "Username may contain only letters, numbers and underscores."),
   profession: z.string().trim().min(1).max(100),
   professionOther: z.string().trim().max(100).optional(),
-  image: z.string().url().max(2048),
+  image: z.string().url().max(2048).nullable().optional(),
 }).refine((value) => PROFESSIONS.some((allowedProfession) => allowedProfession === value.profession) && (value.profession !== "Other" || !!value.professionOther), {
   message: "Please specify your profession.", path: ["professionOther"],
 });
@@ -81,7 +81,7 @@ export async function completeGoogleProfile(input: unknown): Promise<{ success: 
   const session = await verifiedAuthSession();
   const parsed = profileSchema.safeParse(input);
   if (!parsed.success) throw new Error(parsed.error.issues[0]?.message || "Please provide a valid username, profession and profile picture.");
-  if (new URL(parsed.data.image).protocol !== "https:") throw new Error("Profile pictures must use a secure HTTPS URL.");
+  if (parsed.data.image && new URL(parsed.data.image).protocol !== "https:") throw new Error("Profile pictures must use a secure HTTPS URL.");
   const username = parsed.data.username.toLowerCase();
   const existingUsername = await db.user.findFirst({ where: { username, NOT: { id: session.user.id } }, select: { id: true } });
   if (existingUsername) throw new Error("That username is already taken. Please choose another.");
@@ -92,7 +92,7 @@ export async function completeGoogleProfile(input: unknown): Promise<{ success: 
       username,
       profession: parsed.data.profession,
       professionOther: parsed.data.profession === "Other" ? parsed.data.professionOther : null,
-      image: parsed.data.image, onboardingCompleted: true,
+      image: parsed.data.image ?? undefined, onboardingCompleted: true,
     },
   });
   } catch (error) {
