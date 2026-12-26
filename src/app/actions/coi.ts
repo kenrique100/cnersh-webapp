@@ -24,7 +24,7 @@ const coiSchema = z
       }
     });
 
-export async function submitCOIDeclaration(data: {
+async function submitCOIDeclarationInternal(data: {
   assignmentId: string;
   hasCOI: boolean;
   details?: string;
@@ -194,6 +194,26 @@ export async function submitCOIDeclaration(data: {
     hasCOI: result.declaration.hasCOI,
     declaredAt: result.declaration.declaredAt.toISOString(),
   };
+}
+
+export async function submitCOIDeclaration(data: {
+  assignmentId: string;
+  hasCOI: boolean;
+  details?: string;
+}): Promise<
+  | { success: true; id: string; hasCOI: boolean; declaredAt: string }
+  | { success: false; error: string }
+> {
+  try {
+    const result = await submitCOIDeclarationInternal(data);
+    return { success: true, ...result };
+  } catch (error) {
+    console.error("[submitCOIDeclaration] failed:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unable to save your COI declaration. Please try again.",
+    };
+  }
 }
 
 export async function getMyReviewAssignments() {
