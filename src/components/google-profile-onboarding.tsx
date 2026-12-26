@@ -43,9 +43,9 @@ export default function GoogleProfileOnboarding({
     }
     setSaving(true);
     try {
-      await completeGoogleProfile({ username, profession, professionOther, image });
+      const result = await completeGoogleProfile({ username, profession, professionOther, image });
       toast.success("Your profile has been completed.");
-      router.replace(returnToHome ? "/" : "/");
+      router.replace(returnToHome ? "/" : result.dashboardPath);
       router.refresh();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to save your profile.");
