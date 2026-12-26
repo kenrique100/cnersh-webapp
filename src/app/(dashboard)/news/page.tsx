@@ -24,8 +24,8 @@ export default async function NewsPage() {
   const latest = items[0];
 
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-white">
-      <section className="relative isolate min-h-[420px] overflow-hidden bg-slate-950 sm:min-h-[480px]">
+    <main className="min-h-screen bg-slate-50 text-slate-800 dark:bg-slate-700 dark:text-white">
+      <section className="relative isolate min-h-[420px] overflow-hidden bg-slate-700 sm:min-h-[480px]">
         <div className="absolute inset-0 -z-30">
           <Image
             src="/ministry.png"

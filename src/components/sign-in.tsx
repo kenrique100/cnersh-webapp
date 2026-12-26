@@ -91,7 +91,7 @@ export function SignInForm() {
               <Input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required className="h-12 rounded-xl border-slate-200 pl-10 dark:border-slate-700 dark:bg-slate-900" />
             </span>
           </label>
-          <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-[#123b60] font-semibold hover:bg-[#0d2f4d]">
+          <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-[#2b7cb8] font-semibold hover:bg-[#23689c]">
             {busy ? <Spinner className="size-4" /> : "Continue with email"}
           </Button>
         </form>
