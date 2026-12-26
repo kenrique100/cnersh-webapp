@@ -16,11 +16,16 @@ import { authClient } from "@/lib/auth-client";
 
 export function SignUpForm() {
   const [email, setEmail] = useState("");
+  const [acceptedPolicy, setAcceptedPolicy] = useState(false);
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!acceptedPolicy) {
+      toast.error("Please accept the Terms of Use and Privacy Policy before creating an account.");
+      return;
+    }
     const parsed = authEmailClientSchema.safeParse(email);
     if (!parsed.success) {
       toast.error("Enter a valid email address.");
@@ -28,7 +33,7 @@ export function SignUpForm() {
     }
     setBusy(true);
     try {
-      const result = await requestEmailSignup(parsed.data);
+      const result = await requestEmailSignup(parsed.data, acceptedPolicy);
       if (!result.success) throw new Error(result.message);
       setSent(true);
       toast.success("If the address can be registered, a confirmation link has been sent.");
@@ -82,10 +87,24 @@ export function SignUpForm() {
                 <Input type="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(event) => setEmail(event.target.value)} required className="h-12 rounded-xl border-slate-200 pl-10 dark:border-slate-700 dark:bg-slate-900" />
               </span>
             </label>
-            <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
-              By requesting a confirmation link, you acknowledge the <Link href="/pages/privacy-terms" className="font-medium text-[#17649a] underline">Terms of Use and Privacy Policy</Link>. Your acceptance is recorded when you confirm your email.
-            </p>
-            <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-[#2b7cb8] font-semibold hover:bg-[#23689c]">
+            <label className="flex items-start gap-3 rounded-xl border border-slate-200 p-3 text-sm leading-6 text-slate-700 dark:border-slate-700 dark:text-slate-300">
+              <input
+                type="checkbox"
+                name="acceptPolicy"
+                checked={acceptedPolicy}
+                onChange={(event) => setAcceptedPolicy(event.target.checked)}
+                required
+                className="mt-1 h-4 w-4 shrink-0 accent-[#17649a]"
+              />
+              <span>
+                I have read and accept the{" "}
+                <Link href="/pages/privacy-terms" target="_blank" className="font-semibold text-[#17649a] underline">
+                  Terms of Use and Privacy Policy
+                </Link>
+                .
+              </span>
+            </label>
+            <Button type="submit" disabled={busy || !acceptedPolicy} className="h-12 w-full rounded-xl bg-[#2b7cb8] font-semibold hover:bg-[#23689c]">
               {busy ? <Spinner className="size-4" /> : "Send confirmation link"}
             </Button>
           </form>
