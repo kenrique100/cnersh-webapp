@@ -188,7 +188,7 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
             !image &&
             !video &&
             images.length === 0 &&
-            videos.length === 0 &&
+            videos.length === 0
         )
             return;
 
@@ -458,7 +458,6 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
                                     onClick={() => {
                                         setShowImageUpload((visible) => !visible);
                                         setShowVideoUpload(false);
-                                        setShowAudioUpload(false);
                                     }}
                                     className="text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400 h-8 px-1.5 sm:px-2.5 rounded-lg"
                                 >
