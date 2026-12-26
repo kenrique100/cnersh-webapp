@@ -52,6 +52,7 @@ interface ProjectData {
     feedback: string | null;
     assignedToId: string | null;
     createdAt: Date;
+    currentReviewAssignment: { id: string; reviewerId: string; status: string; coiDeclaration: { hasCOI: boolean } | null } | null;
     user: ProjectUser;
 }
 
@@ -189,6 +190,19 @@ export default function ProjectReviewClient({
                                         {project.category}
                                         {project.location && ` • ${project.location}`}
                                     </div>
+                                    {project.currentReviewAssignment?.status === "PENDING_COI" && (
+                                        <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                                            <p className="font-semibold">COI declaration required</p>
+                                            <p className="mt-1 text-xs">Declare no conflict of interest (or declare a conflict) before protocol documents and review actions become available.</p>
+                                            <Button
+                                                size="sm"
+                                                className="mt-3 bg-amber-600 text-white hover:bg-amber-700"
+                                                onClick={() => router.push(`/protocols/${project.id}/coi?assignmentId=${project.currentReviewAssignment!.id}`)}
+                                            >
+                                                Complete COI declaration
+                                            </Button>
+                                        </div>
+                                    )}
 
                                     {canAssign && (
                                         <div className="mt-3 pt-3 border-t border-gray-100 dark:border-gray-800 space-y-3">
