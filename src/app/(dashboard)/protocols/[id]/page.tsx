@@ -184,12 +184,12 @@ export default async function ProjectDetailPage({
                 </Link>
 
                 {/* Tracking Code Banner */}
-                <div className="flex items-center gap-2 mb-4 px-3 py-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 w-fit">
+                <div className="mb-4 flex w-full max-w-full flex-wrap items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 dark:border-indigo-800 dark:bg-indigo-950/50 sm:w-fit">
                     <HashIcon className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
                     <span className="text-xs text-indigo-600 dark:text-indigo-400 font-medium uppercase tracking-wide">
                         Tracking Code
                     </span>
-                    <code className="text-sm font-mono font-bold text-indigo-800 dark:text-indigo-200 tracking-widest">
+                    <code className="min-w-0 break-all text-sm font-mono font-bold tracking-widest text-indigo-800 dark:text-indigo-200">
                         {project.trackingCode}
                     </code>
                     <TrackingCodeCopyButton trackingCode={project.trackingCode} />
