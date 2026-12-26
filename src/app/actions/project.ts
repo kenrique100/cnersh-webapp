@@ -658,7 +658,7 @@ export async function getAllProjects(status?: ProjectStatus) {
  * Admin status change. Now restricted to the protocol's current reviewer or
  * the secretariat (P16). Legal transitions live in status-transitions.ts.
  */
-export async function updateProjectStatus(
+async function updateProjectStatusInternal(
     projectId: string,
     status:
         | "APPROVED"
@@ -697,13 +697,13 @@ export async function updateProjectStatus(
             where: {
                 projectId: validProjectId,
                 reviewerId: session.user.id,
-                status: { in: ["PENDING_COI", "ACTIVE", "COMPLETED"] },
+                status: { in: ["ACTIVE", "COMPLETED"] },
             },
-            select: { id: true },
+            include: { coiDeclaration: true },
         });
-        if (!active) {
+        if (!active || !active.coiDeclaration || active.coiDeclaration.hasCOI) {
             throw new Error(
-                "Forbidden: Only the protocol's reviewer or a secretariat can change its status"
+                "A clear conflict-of-interest declaration is required before reviewing this protocol"
             );
         }
     }
@@ -787,6 +787,29 @@ export async function updateProjectStatus(
     }
 
     return project;
+}
+
+export async function updateProjectStatus(
+    projectId: string,
+    status:
+        | "APPROVED"
+        | "RESUBMIT"
+        | "RETURNED_INCOMPLETE"
+        | "APPROVED_WITH_CONDITIONS"
+        | "SESSION_SCHEDULED"
+        | "PENDING_REVIEW",
+    feedback?: string
+): Promise<{ success: true } | { success: false; error: string }> {
+    try {
+        await updateProjectStatusInternal(projectId, status, feedback);
+        return { success: true };
+    } catch (error) {
+        console.error("[updateProjectStatus] failed:", error);
+        return {
+            success: false,
+            error: error instanceof Error ? error.message : "Unable to update protocol status. Please try again.",
+        };
+    }
 }
 
 export async function deleteProject(projectId: string) {
