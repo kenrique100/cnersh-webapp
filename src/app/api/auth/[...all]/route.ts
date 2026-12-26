@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { toNextJsHandler } from "better-auth/next-js";
 import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { redis } from "@/lib/redis";
 import { validateEmailAddress } from "@/lib/email-validation";
