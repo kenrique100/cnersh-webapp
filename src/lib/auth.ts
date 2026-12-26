@@ -3,9 +3,8 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { db } from "@/lib/db";
 import { nextCookies } from "better-auth/next-js";
 import { sendCnershVerificationEmail } from "@/lib/cnersh-verification";
-import { sendResetPasswordEmail } from "./send-reset-password-email";
 import { ac, roles } from "./permissions";
-import { admin, twoFactor } from "better-auth/plugins";
+import { admin, twoFactor, emailOTP } from "better-auth/plugins";
 import { sendOTPEmail } from "@/lib/send-otp-email";
 import { redis } from "@/lib/redis";
 import { hashLoginOtpProof } from "@/lib/login-otp-cookie";
@@ -61,20 +60,8 @@ export const auth = betterAuth({
 
   session: { expiresIn: 60 * 60 * 24, updateAge: 60 * 60 * 24, cookieCache: { enabled: true, maxAge: 60 } },
 
-  emailAndPassword: {
-    enabled: true,
-    requireEmailVerification: true,
-    minPasswordLength: 10,
-    sendResetPassword: async ({ user, url }) => {
-      if (!user?.email)
-        throw new Error("User email is required for password reset");
-      await sendResetPasswordEmail({
-        to: user.email,
-        subject: "Reset your password",
-        url,
-      });
-    },
-  },
+  // Password credentials are deliberately disabled. All email accounts use OTP.
+  emailAndPassword: { enabled: false },
 
   rateLimit: { enabled: true, window: 60, max: 10 },
 
@@ -160,6 +147,21 @@ export const auth = betterAuth({
   },
 
   plugins: [
+    emailOTP({
+      disableSignUp: true,
+      otpLength: 6,
+      expiresIn: 10 * 60,
+      allowedAttempts: 3,
+      storeOTP: "hashed",
+      async sendVerificationOTP({ email, otp, type }) {
+        await sendOTPEmail({
+          to: email,
+          otpCode: otp,
+          userName: undefined,
+          expiresInMinutes: 10,
+        });
+      },
+    }),
     admin({
       ac,
       roles,
