@@ -59,6 +59,16 @@ export default async function Home() {
             userGender = navUser.gender;
             isAdmin = navUser.role === "admin" || navUser.role === "secretariat";
 
+            if (session.user.role === "user") {
+                const profile = await db.user.findUnique({
+                    where: { id: session.user.id },
+                    select: { name: true, image: true, onboardingCompleted: true },
+                });
+                if (profile && !profile.onboardingCompleted) {
+                    onboardingProfile = { name: profile.name ?? "", image: profile.image ?? null };
+                }
+            }
+
             const [unreadCount, postsResult] = await Promise.all([
                 getUnreadNotificationCount(),
                 getPosts(1, 20),
@@ -85,6 +95,14 @@ export default async function Home() {
                 notificationCount={notificationCount}
                 pages={pages}
             />
+            {isVerifiedSession && onboardingProfile && (
+                <GoogleProfileOnboarding
+                    name={onboardingProfile.name}
+                    initialImage={onboardingProfile.image}
+                    required
+                    returnToHome
+                />
+            )}
             {isVerifiedSession && session?.user?.id && (
                 <UserStorageGuard userId={session.user.id} />
             )}
