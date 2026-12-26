@@ -6,6 +6,27 @@ import { verifiedAuthSession } from "@/lib/auth-utils";
 import { db } from "@/lib/db";
 import { CACHE_TAGS } from "@/lib/cache-tags";
 
+const IN_APP_NOTIFICATION_TYPES = [
+    "PROJECT_STATUS",
+    "REVIEW_ASSIGNED",
+    "REVIEW_REASSIGNED",
+    "COMMENT",
+    "LIKE",
+    "MENTION",
+    "SYSTEM",
+    "ANNOUNCEMENT",
+] as const;
+
+function visibleNotificationWhere(userId: string) {
+    return {
+        userId,
+        type: { in: [...IN_APP_NOTIFICATION_TYPES] },
+        // Sentry diagnostics are operational telemetry, not user notifications.
+        // Exclude existing rows as well as any accidentally-created future rows.
+        message: { not: { startsWith: "[Sentry]" } },
+    };
+}
+
 export async function getUnreadNotificationCount(): Promise<number> {
     let session;
     try {
@@ -19,7 +40,7 @@ export async function getUnreadNotificationCount(): Promise<number> {
     const cached = unstable_cache(
         async (id: string) =>
             db.notification.count({
-                where: { userId: id, read: false },
+                where: { ...visibleNotificationWhere(id), read: false },
             }),
         ["unread-notification-count", userId],
         {
@@ -44,14 +65,14 @@ export async function getNotifications(page: number = 1, limit: number = 20) {
             db.notification.findMany({
                 // Monitoring/feedback records belong in Sentry and the support email workflow,
                 // never in the in-app notification centre.
-                where: { userId: session.user.id, type: { in: ["PROJECT_STATUS", "REVIEW_ASSIGNED", "REVIEW_REASSIGNED", "COMMENT", "LIKE", "MENTION", "SYSTEM", "ANNOUNCEMENT"] } },
+                where: visibleNotificationWhere(session.user.id),
                 orderBy: { createdAt: "desc" },
                 skip: (page - 1) * limit,
                 take: limit,
             }),
-            db.notification.count({ where: { userId: session.user.id, type: { in: ["PROJECT_STATUS", "REVIEW_ASSIGNED", "REVIEW_REASSIGNED", "COMMENT", "LIKE", "MENTION", "SYSTEM", "ANNOUNCEMENT"] } } }),
+            db.notification.count({ where: visibleNotificationWhere(session.user.id) }),
             db.notification.count({
-                where: { userId: session.user.id, read: false },
+                where: { ...visibleNotificationWhere(session.user.id), read: false },
             }),
         ]);
 
@@ -78,7 +99,7 @@ export async function markAllNotificationsRead() {
     const session = await verifiedAuthSession();
 
     const result = await db.notification.updateMany({
-        where: { userId: session.user.id, read: false },
+        where: { ...visibleNotificationWhere(session.user.id), read: false },
         data: { read: true },
     });
 
