@@ -515,7 +515,7 @@ export default function PostComposer({ currentUser, onPostCreated }: PostCompose
                                         !video &&
                                         images.length === 0 &&
                                         videos.length === 0 &&
-                                        audios.length === 0)
+                                        videos.length === 0)
                                 }
                                 size="sm"
                                 className="h-8 rounded-md bg-blue-700 px-4 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
