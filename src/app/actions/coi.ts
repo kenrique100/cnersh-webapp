@@ -30,6 +30,7 @@ async function submitCOIDeclarationInternal(data: {
   details?: string;
 }) {
   const session = await verifiedAuthSession();
+  if (session.user.role !== "admin") throw new Error("Only assigned admin reviewers can submit a COI declaration");
   const parsed = coiSchema.safeParse(data);
   if (!parsed.success)
     throw new Error(parsed.error.issues[0]?.message || "Invalid COI declaration");
