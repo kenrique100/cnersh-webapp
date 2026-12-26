@@ -83,7 +83,7 @@ export function SignUpForm() {
               </span>
             </label>
             <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
-              By requesting a confirmation link, you acknowledge the <Link href="/terms" className="font-medium text-[#17649a] underline">Terms of Use</Link> and <Link href="/privacy" className="font-medium text-[#17649a] underline">Privacy Policy</Link>. Your acceptance is recorded when you confirm your email.
+              By requesting a confirmation link, you acknowledge the <Link href="/pages/privacy-terms" className="font-medium text-[#17649a] underline">Terms of Use and Privacy Policy</Link>. Your acceptance is recorded when you confirm your email.
             </p>
             <Button type="submit" disabled={busy} className="h-12 w-full rounded-xl bg-[#123b60] font-semibold hover:bg-[#0d2f4d]">
               {busy ? <Spinner className="size-4" /> : "Send confirmation link"}
