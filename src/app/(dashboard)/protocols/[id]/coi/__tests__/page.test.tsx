@@ -105,6 +105,7 @@ describe("COIDeclarationPage", () => {
         const assignment = {
             id: "assign-1",
             reviewerId: "user-1",
+            status: "PENDING_COI",
             project: { id: "proj-1", title: "Test Protocol", category: "Clinical", status: "PENDING_REVIEW" },
             coiDeclaration: null,
         };

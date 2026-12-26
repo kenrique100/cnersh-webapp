@@ -66,7 +66,7 @@ async function submitCOIDeclarationInternal(data: {
       }
       throw new Error("COI declaration has already been submitted and cannot be changed");
     }
-    if (!["PENDING_COI", "ACTIVE", "COMPLETED"].includes(assignment.status)) {
+    if (assignment.status !== "PENDING_COI") {
       throw new Error(
           `COI declarations cannot be submitted for ${assignment.status} assignments`
       );
@@ -202,8 +202,8 @@ export async function submitCOIDeclaration(data: {
   hasCOI: boolean;
   details?: string;
 }): Promise<
-  | { success: true; id: string; hasCOI: boolean; declaredAt: string }
-  | { success: false; error: string }
+    | { success: true; id: string; hasCOI: boolean; declaredAt: string }
+    | { success: false; error: string }
 > {
   try {
     const result = await submitCOIDeclarationInternal(data);
