@@ -112,7 +112,11 @@ export default function ProjectDetailActions({
         }
         setIsSubmitting(true);
         try {
-            await updateProjectStatus(projectId, status, feedback || undefined);
+            const result = await updateProjectStatus(projectId, status, feedback || undefined);
+            if (!result.success) {
+                toast.error(result.error);
+                return;
+            }
             toast.success(`Protocol ${status.toLowerCase().replace("_", " ")}`);
             setFeedback("");
             router.refresh();
