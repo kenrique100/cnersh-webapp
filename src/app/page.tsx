@@ -17,6 +17,8 @@ import FeedLeftSidebar from "@/components/feed-left-sidebar";
 import UserStorageGuard from "@/components/user-storage-guard";
 import FeedRightSidebar from "@/components/feed-right-sidebar";
 import ProjectTracker from "@/components/project-tracker";
+import GoogleProfileOnboarding from "@/components/google-profile-onboarding";
+import { db } from "@/lib/db";
 
 export default async function Home() {
     const session = await verifiedAuthSession().catch(() => null);
@@ -33,6 +35,7 @@ export default async function Home() {
     let notificationCount = 0;
     let authPosts: Awaited<ReturnType<typeof getPosts>>["posts"] = [];
     let isAdmin = false;
+    let onboardingProfile: { name: string; image: string | null } | null = null;
 
     let publicPosts: Awaited<ReturnType<typeof getCachedPublicPosts>> = [];
 
