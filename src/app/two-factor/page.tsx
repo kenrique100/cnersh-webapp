@@ -13,7 +13,7 @@ interface TwoFactorPageProps {
 export default async function TwoFactorPage({ searchParams }: TwoFactorPageProps) {
   const params = await searchParams;
   const email = params.email?.trim().toLowerCase();
-  const emailOtpFlow = Boolean(email && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email));
+  const emailOtpFlow = Boolean(email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
   const session = await authSession();
 
   // Email OTP is a pre-session challenge. The shared screen handles it before
