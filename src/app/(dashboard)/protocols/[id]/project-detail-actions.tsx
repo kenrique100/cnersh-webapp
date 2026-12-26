@@ -436,6 +436,11 @@ export default function ProjectDetailActions({
                             Current status:{" "}
                             <span className="font-medium">{currentStatus.replace(/_/g, " ")}</span>
                         </p>
+                        {["PENDING_REVIEW", "UNDER_REVIEW"].includes(currentStatus) && (
+                            <p className="text-sm text-blue-700 dark:text-blue-300">
+                                The reviewer must complete and submit the ethics evaluation before a final decision can be recorded.
+                            </p>
+                        )}
                     </CardHeader>
                     <CardContent className="pt-0 space-y-3">
                         <Textarea
