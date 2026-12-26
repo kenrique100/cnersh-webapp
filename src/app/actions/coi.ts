@@ -66,7 +66,7 @@ async function submitCOIDeclarationInternal(data: {
       }
       throw new Error("COI declaration has already been submitted and cannot be changed");
     }
-    if (assignment.status !== "PENDING_COI") {
+    if (!["PENDING_COI", "ACTIVE", "COMPLETED"].includes(assignment.status)) {
       throw new Error(
           `COI declarations cannot be submitted for ${assignment.status} assignments`
       );
@@ -88,7 +88,7 @@ async function submitCOIDeclarationInternal(data: {
       where: {
         id: input.assignmentId,
         reviewerId: session.user.id,
-        status: "PENDING_COI",
+        status: assignment.status,
         project: {
           deleted: false,
           status: { in: ["PENDING_REVIEW", "UNDER_REVIEW"] },
