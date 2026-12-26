@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
     // verified CNERSH accounts. Keep unknown and ineligible addresses opaque.
     const isEmailOtpSend = req.nextUrl.pathname.includes("/email-otp/send-verification-otp");
     const isEmailOtpSignIn = req.nextUrl.pathname.includes("/sign-in/email-otp");
+    let emailOtpUserId = "";
     if (isEmailOtpSend || isEmailOtpSignIn) {
         const body = await req.clone().json().catch(() => null);
         const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
@@ -57,8 +58,9 @@ export async function POST(req: NextRequest) {
 
         const otpUser = await db.user.findUnique({
             where: { email: parsed.value },
-            select: { emailVerified: true, cnershVerified: true, banned: true },
+            select: { id: true, emailVerified: true, cnershVerified: true, banned: true },
         });
+        emailOtpUserId = otpUser?.id ?? "";
         const eligible = Boolean(
             otpUser &&
             otpUser.emailVerified &&
@@ -93,7 +95,9 @@ export async function POST(req: NextRequest) {
     let signInEmail = "";
 
     // OAuth and other session-bearing endpoints must complete the OTP gate.
-    if (!action && !req.nextUrl.pathname.endsWith("/sign-out")) {
+    const isSocialSignIn = req.nextUrl.pathname.endsWith("/sign-in/social");
+
+    if (!action && !isSocialSignIn && !isEmailOtpSend && !isEmailOtpSignIn && !req.nextUrl.pathname.endsWith("/sign-out")) {
         const session = await auth.api.getSession({ headers: req.headers });
 
         if (session?.session?.id && session.session.expiresAt) {
@@ -351,6 +355,10 @@ export async function POST(req: NextRequest) {
                 { code: "INVALID_OTP", message: "The code is invalid or expired." },
                 { status: 401, headers: { "Cache-Control": "private, no-store" } }
             );
+        }
+        // Only a successful Better Auth email-OTP verification can create this short-lived marker.
+        if (emailOtpUserId) {
+            await redis.set("auth:email-otp:verified:" + emailOtpUserId, "1", 60);
         }
     }
 

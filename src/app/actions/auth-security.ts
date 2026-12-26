@@ -34,6 +34,40 @@ export async function markLoginOtpVerified(otpCode: string): Promise<{ success: 
   return { success: true, dashboardPath: getDashboardPath(session.user.role) };
 }
 
+
+/**
+ * Finalize an email-OTP sign-in. The API route writes this one-use marker
+ * only after Better Auth has accepted the OTP; an arbitrary authenticated
+ * session cannot call this action to bypass the CNERSH login gate.
+ */
+export async function markEmailOtpVerified(): Promise<{ success: true; dashboardPath: string }> {
+  const session = await auth.api.getSession({ headers: await headers() });
+  if (!session?.session?.id || !session.session.expiresAt) {
+    throw new Error("A completed authentication session is required.");
+  }
+
+  const markerKey = "auth:email-otp:verified:" + session.user.id;
+  const marker = await redis.get(markerKey);
+  if (!marker || !(await redis.compareAndDelete(markerKey, marker))) {
+    throw new Error("The email verification could not be finalized. Please sign in again.");
+  }
+
+  const expiresAt = new Date(session.session.expiresAt);
+  const maxAge = Math.max(0, Math.floor((expiresAt.getTime() - Date.now()) / 1000));
+  if (!maxAge) throw new Error("The authentication session has expired. Please sign in again.");
+
+  (await cookies()).set(LOGIN_OTP_COOKIE, signLoginOtpCookie(session.session.id, expiresAt), {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    expires: expiresAt,
+    maxAge,
+  });
+
+  return { success: true, dashboardPath: getDashboardPath(session.user.role) };
+}
+
 const profileSchema = z.object({
   username: z.string().trim().min(3).max(24).regex(/^[a-zA-Z0-9_]+$/, "Username may contain only letters, numbers and underscores."),
   profession: z.string().trim().min(1).max(100),

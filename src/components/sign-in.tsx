@@ -21,7 +21,7 @@ export function SignInForm() {
   const nextPath =
     requestedNext?.startsWith("/") && !requestedNext.startsWith("//")
       ? requestedNext
-      : "/feeds";
+      : null;
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [busy, setBusy] = useState(false);
 
@@ -40,11 +40,11 @@ export function SignInForm() {
       });
       if (result.error) throw new Error(result.error.message);
       toast.success("If the address is registered, a six-digit code has been sent.");
-      router.push(`/email-otp?email=${encodeURIComponent(parsed.data)}&next=${encodeURIComponent(nextPath)}`);
+      router.push("/two-factor?email=" + encodeURIComponent(parsed.data) + (nextPath ? "&next=" + encodeURIComponent(nextPath) : ""));
     } catch {
       // Keep the public response generic to avoid revealing whether an account exists.
       toast.success("If the address is registered, a six-digit code has been sent.");
-      router.push(`/email-otp?email=${encodeURIComponent(parsed.data)}&next=${encodeURIComponent(nextPath)}`);
+      router.push("/two-factor?email=" + encodeURIComponent(parsed.data) + (nextPath ? "&next=" + encodeURIComponent(nextPath) : ""));
     } finally {
       setBusy(false);
     }

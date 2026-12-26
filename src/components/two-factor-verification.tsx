@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
-import { markLoginOtpVerified } from "@/app/actions/auth-security";
+import { markEmailOtpVerified, markLoginOtpVerified } from "@/app/actions/auth-security";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
@@ -18,20 +18,21 @@ export default function TwoFactorVerification() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextParam = searchParams.get("next");
-  const nextPath = nextParam?.startsWith("/") && !nextParam.startsWith("//")
-      ? nextParam
-      : "/feeds";
+  const requestedNext = nextParam?.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
+  const nextPath = requestedNext ?? "/feeds";
+  const email = (searchParams.get("email") ?? "").trim().toLowerCase();
+  const emailMode = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(""));
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(emailMode);
   const [cooldown, setCooldown] = useState(0);
   const [lockedOut, setLockedOut] = useState(false);
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
   const submitted = useRef(false);
   const autoSendStarted = useRef(false);
   const sendInFlight = useRef(false);
-  const [sendNotice, setSendNotice] = useState("");
+  const [sendNotice, setSendNotice] = useState(emailMode ? "A verification code has been sent. Check your email inbox." : "");
 
   const sendCode = useCallback(async (resend = false) => {
     if (sendInFlight.current || sending || (resend && cooldown > 0)) return;
@@ -39,6 +40,19 @@ export default function TwoFactorVerification() {
     setSending(true);
     setSendNotice("");
     try {
+      if (emailMode) {
+        const result = await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
+        if (result.error) throw new Error(result.error.message || "Unable to send the verification code.");
+        setSent(true);
+        setSendNotice("A verification code has been sent. Check your email inbox.");
+        setCooldown(RESEND_COOLDOWN_SECONDS);
+        window.localStorage.setItem(OTP_COOLDOWN_STORAGE_KEY, String(Date.now() + RESEND_COOLDOWN_SECONDS * 1000));
+        setDigits(Array(CODE_LENGTH).fill(""));
+        submitted.current = false;
+        if (resend) toast.success("A new verification code has been sent.");
+        inputs.current[0]?.focus();
+        return;
+      }
       const result = await authClient.twoFactor.sendOtp({ trustDevice: false });
       if (result.error) throw new Error(result.error.message || "Unable to send the verification code.");
       setSent(true);
@@ -65,9 +79,13 @@ export default function TwoFactorVerification() {
       sendInFlight.current = false;
       setSending(false);
     }
-  }, [sending, cooldown]);
+  }, [sending, cooldown, emailMode, email]);
 
   useEffect(() => {
+    if (emailMode) {
+      setSent(true);
+      return;
+    }
     if (autoSendStarted.current) return;
     autoSendStarted.current = true;
     const cooldownUntil = Number(window.localStorage.getItem(OTP_COOLDOWN_STORAGE_KEY)) || 0;
@@ -106,6 +124,17 @@ export default function TwoFactorVerification() {
     submitted.current = true;
     setVerifying(true);
     try {
+      if (emailMode) {
+        const result = await authClient.signIn.emailOtp({ email, otp: value });
+        if (result.error) throw new Error(result.error.message || "The verification code is invalid or expired.");
+        const verification = await markEmailOtpVerified();
+        if (!verification?.success) throw new Error("The verification session could not be finalized.");
+        window.localStorage.removeItem(OTP_COOLDOWN_STORAGE_KEY);
+        toast.success("Your email has been verified.");
+        router.replace(requestedNext ?? verification.dashboardPath);
+        router.refresh();
+        return;
+      }
       const result = await authClient.twoFactor.verifyOtp({ code: value, trustDevice: false });
       if (result.error) throw new Error(result.error.message || "The verification code is invalid or expired.");
       const verification = await markLoginOtpVerified(value);
@@ -129,7 +158,7 @@ export default function TwoFactorVerification() {
     } finally {
       setVerifying(false);
     }
-  }, [nextPath, router]);
+  }, [nextPath, requestedNext, router, emailMode, email]);
 
   const updateDigit = (_index: number, raw: string) => {
     const numeric = raw.replace(/\D/g, "").slice(0, CODE_LENGTH);
@@ -169,7 +198,7 @@ export default function TwoFactorVerification() {
             </div>
             <h1 className="text-center text-[24px] font-bold tracking-tight text-[#202124]">Two-step verification</h1>
             <p className="mx-auto mt-2 max-w-[340px] text-center text-sm leading-6 text-[#666]">
-              Enter the 6-digit security code sent to your registered email to finish signing in.
+{emailMode ? <>Enter the 6-digit security code sent to <strong>{email}</strong> to finish signing in.</> : "Enter the 6-digit security code sent to your registered email to finish signing in."}
             </p>
             {sending && !sent ? (
                 <div className="flex justify-center py-10"><Spinner className="size-6" /></div>

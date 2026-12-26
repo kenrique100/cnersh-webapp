@@ -5,7 +5,8 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { confirmCnershVerification } from "@/app/actions/verification";
 import VerifyEmail from "@/components/verify-email";
-import { confirmEmailSignup } from "@/app/actions/email-signup";
+import { isEmailSignupToken } from "@/app/actions/email-signup";
+import ConfirmEmailSignup from "@/components/confirm-email-signup";
 
 export const dynamic = "force-dynamic";
 
@@ -21,12 +22,8 @@ export default async function ConfirmVerifyEmailPage({
         redirect("/verify-email");
     }
 
-    const signup = await confirmEmailSignup(token);
-    if (signup.handled) {
-        if (signup.success) {
-            redirect(`/sign-in?verified=1&email=${encodeURIComponent(signup.email)}`);
-        }
-        return <VerifyEmail status="expired" />;
+    if (await isEmailSignupToken(token)) {
+        return <ConfirmEmailSignup token={token} />;
     }
 
     const result = await confirmCnershVerification(token);
