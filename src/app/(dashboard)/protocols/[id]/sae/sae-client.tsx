@@ -25,17 +25,6 @@ interface SAEReportClientProps {
     projectTitle: string;
 }
 
-/**
- * Returns the current moment as a "YYYY-MM-DDTHH:mm" string in the browser's
- * LOCAL time, suitable for a <input type="datetime-local"> max attribute.
- *
- * `datetime-local` inputs have no timezone concept - the browser interprets
- * both the field's value and its max/min bounds as local wall-clock time.
- * `new Date().toISOString()` returns UTC, so slicing it directly produces a
- * string that's off by the user's UTC offset (e.g. ~5 hours in US Eastern),
- * which either rejects the actual current moment or allows future entries
- * depending on which side of UTC the user is on.
- */
 function getLocalDateTimeNow(): string {
     const now = new Date();
     const tzOffsetMs = now.getTimezoneOffset() * 60000;
