@@ -61,7 +61,6 @@ async function upsertUser(
 
     const user = await prisma.user.create({
         data: {
-            id: userId,
             email: normalizedEmail,
             name: opts.name,
             role: opts.role,
