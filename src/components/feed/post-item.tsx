@@ -47,7 +47,7 @@ import {
     postHasMedia,
 } from "@/components/post-card";
 import { ReactionsPicker } from "@/components/reactions-picker";
-import { ReactionIcon, isReactionType, type ReactionType } from "@/components/reaction-icons";
+import { ReactionIcon, isReactionType, REACTION_COLORS, REACTION_PASTEL_COLORS, type ReactionType } from "@/components/reaction-icons";
 import { createReport } from "@/app/actions/admin";
 import {
     getPostComments,
@@ -791,15 +791,23 @@ export default function PostItem({
                         </button>
                     </div>
                     <div className="ml-auto flex shrink-0 items-center -space-x-2 pl-2" aria-label="Recent reactions">
-                        {Array.from(new Set(post.likes.map((like) => like.reactionType))).slice(0, 3).map((reaction, index) => (
-                            <span
-                                key={reaction}
-                                className="relative inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-white bg-white shadow-sm ring-1 ring-gray-200 dark:border-gray-950 dark:bg-gray-950 dark:ring-gray-700"
-                                style={{ zIndex: 3 - index }}
-                            >
-                                <ReactionIcon type={(isReactionType(reaction) ? reaction : "Like") as ReactionType} size={15} />
-                            </span>
-                        ))}
+                        {Array.from(new Set(post.likes.map((like) => like.reactionType))).slice(0, 3).map((reaction, index) => {
+                            const reactionType = (isReactionType(reaction) ? reaction : "Like") as ReactionType;
+                            return (
+                                <span
+                                    key={reaction}
+                                    className="relative inline-flex h-7 w-7 items-center justify-center rounded-full border-2 shadow-sm"
+                                    style={{
+                                        zIndex: 3 - index,
+                                        backgroundColor: REACTION_PASTEL_COLORS[reactionType],
+                                        borderColor: REACTION_COLORS[reactionType],
+                                        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.14)",
+                                    }}
+                                >
+                                    <ReactionIcon type={reactionType} size={17} />
+                                </span>
+                            );
+                        })}
                     </div>
                 </PostActionBar>
 
