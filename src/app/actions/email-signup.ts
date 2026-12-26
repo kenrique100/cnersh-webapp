@@ -189,7 +189,12 @@ export async function confirmEmailSignup(rawToken: string): Promise<ConfirmSignu
         "code" in error &&
         error.code === "P2002"
     ) {
-      return { handled: true, success: true, email, redirectTo: "/" };
+      return {
+        handled: true,
+        success: true,
+        email,
+        redirectTo: "/sign-in?verified=1&email=" + encodeURIComponent(email),
+      };
     }
     throw error;
   }
