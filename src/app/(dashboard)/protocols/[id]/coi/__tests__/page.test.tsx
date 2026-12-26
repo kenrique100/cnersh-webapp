@@ -36,7 +36,7 @@ jest.mock("../coi-client", () => ({
     },
 }));
 
-const mockSession = { user: { id: "user-1" } };
+const mockSession = { user: { id: "user-1", role: "admin" } };
 
 describe("COIDeclarationPage", () => {
     beforeEach(() => {
@@ -69,7 +69,8 @@ describe("COIDeclarationPage", () => {
         const assignment = {
             id: "assign-1",
             reviewerId: "other-user",
-            project: { id: "proj-1", title: "Test", category: "Clinical" },
+            status: "PENDING_COI",
+            project: { id: "proj-1", title: "Test", category: "Clinical", status: "PENDING_REVIEW" },
             coiDeclaration: null,
         };
         (db.reviewAssignment.findUnique as jest.Mock).mockResolvedValue(assignment);
@@ -86,6 +87,7 @@ describe("COIDeclarationPage", () => {
         const assignment = {
             id: "assign-1",
             reviewerId: "user-1",
+            status: "PENDING_COI",
             project: { id: "proj-1", title: "Test", category: "Clinical" },
             coiDeclaration: { id: "coi-1" },
         };
@@ -103,7 +105,7 @@ describe("COIDeclarationPage", () => {
         const assignment = {
             id: "assign-1",
             reviewerId: "user-1",
-            project: { id: "proj-1", title: "Test Protocol", category: "Clinical" },
+            project: { id: "proj-1", title: "Test Protocol", category: "Clinical", status: "PENDING_REVIEW" },
             coiDeclaration: null,
         };
         (db.reviewAssignment.findUnique as jest.Mock).mockResolvedValue(assignment);
