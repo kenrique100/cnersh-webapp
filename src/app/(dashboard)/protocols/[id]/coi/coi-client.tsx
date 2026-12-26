@@ -46,6 +46,11 @@ export default function COIDeclarationClient({
                 details: hasCOI ? details.trim() : undefined,
             });
 
+            if (!result.success) {
+                toast.error(result.error);
+                return;
+            }
+
             if (result.hasCOI) {
                 toast.warning("COI declared. You have been excluded from this review. The secretariat has been notified.");
                 router.push("/dashboard");
