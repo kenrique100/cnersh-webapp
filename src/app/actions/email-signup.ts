@@ -137,7 +137,7 @@ export async function confirmEmailSignup(rawToken: string): Promise<ConfirmSignu
   try {
     const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
     if (existing) {
-      return { handled: true, success: true, email, redirectTo: "/" };
+      return { handled: true, success: true, email, redirectTo: "/sign-in?verified=1&email=" + encodeURIComponent(email) };
     }
 
     const user = await db.user.create({
