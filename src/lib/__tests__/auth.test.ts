@@ -17,6 +17,7 @@ jest.mock("better-auth/next-js", () => ({
 jest.mock("better-auth/plugins", () => ({
     admin: jest.fn((opts: unknown) => ({ id: "admin", opts })),
     twoFactor: jest.fn((opts: unknown) => ({ id: "two-factor", opts })),
+    emailOTP: jest.fn((opts: unknown) => ({ id: "email-otp", opts })),
 }));
 
 jest.mock("@/lib/db", () => ({
@@ -57,7 +58,7 @@ jest.mock("@/lib/auth-redis-storage", () => ({
 }));
 
 import { betterAuth } from "better-auth";
-import { admin, twoFactor } from "better-auth/plugins";
+import { admin, twoFactor, emailOTP } from "better-auth/plugins";
 import { redis } from "@/lib/redis";
 import { sendOTPEmail } from "@/lib/send-otp-email";
 import { sendCnershVerificationEmail } from "@/lib/cnersh-verification";
@@ -65,6 +66,7 @@ import { sendCnershVerificationEmail } from "@/lib/cnersh-verification";
 const mockBetterAuth = betterAuth as unknown as jest.Mock;
 const mockAdmin = admin as unknown as jest.Mock;
 const mockTwoFactor = twoFactor as unknown as jest.Mock;
+const mockEmailOTP = emailOTP as unknown as jest.Mock;
 
 type SessionConfig = {
     expiresIn: number;
@@ -103,7 +105,6 @@ describe("auth config", () => {
         (redis.setnx as jest.Mock).mockClear();
         (redis.set as jest.Mock).mockClear();
         (redis.del as jest.Mock).mockClear();
-        (redis.del as jest.Mock).mockClear();
     });
 
     it("is registered exactly once with betterAuth", () => {
@@ -125,27 +126,22 @@ describe("auth config", () => {
     });
 
     describe("email & password", () => {
-        it("requires email verification and a 10-char minimum password", () => {
+        it("disables password credentials", () => {
             const ep = config.emailAndPassword as {
                 enabled: boolean;
-                requireEmailVerification: boolean;
-                minPasswordLength: number;
             };
-            expect(ep.enabled).toBe(true);
-            expect(ep.requireEmailVerification).toBe(true);
-            expect(ep.minPasswordLength).toBe(10);
+            expect(ep.enabled).toBe(false);
         });
     });
 
     describe("email verification", () => {
-        it("sends on sign-up and auto-signs-in after verification", () => {
+        it("does not send on sign-up and auto-signs-in after verification", () => {
             const ev = config.emailVerification as {
                 sendOnSignUp: boolean;
                 autoSignInAfterVerification: boolean;
                 expiresIn: number;
-                sendVerificationEmail: (args: { user: { id: string; email: string; name: string | null } }) => Promise<void>;
             };
-            expect(ev.sendOnSignUp).toBe(true);
+            expect(ev.sendOnSignUp).toBe(false);
             expect(ev.autoSignInAfterVerification).toBe(true);
             expect(ev.expiresIn).toBe(60 * 60);
         });
@@ -164,7 +160,6 @@ describe("auth config", () => {
             });
         });
     });
-
 
     describe("trusted origins", () => {
         it("accepts the owned apex and www HTTPS origins", () => {
@@ -195,6 +190,22 @@ describe("auth config", () => {
                     adminRoles: ["admin", "secretariat"],
                 }),
             );
+        });
+
+        it("registers the emailOTP plugin with 6-digit codes and 10-minute expiry", () => {
+            expect(mockEmailOTP).toHaveBeenCalledTimes(1);
+            const opts = mockEmailOTP.mock.calls[0][0] as {
+                disableSignUp: boolean;
+                otpLength: number;
+                expiresIn: number;
+                allowedAttempts: number;
+                storeOTP: string;
+            };
+            expect(opts.disableSignUp).toBe(true);
+            expect(opts.otpLength).toBe(6);
+            expect(opts.expiresIn).toBe(10 * 60);
+            expect(opts.allowedAttempts).toBe(3);
+            expect(opts.storeOTP).toBe("hashed");
         });
 
         it("sets a two-minute resend lock and emails the OTP immediately", async () => {
@@ -256,7 +267,6 @@ describe("auth config", () => {
             );
             expect(sendOTPEmail).not.toHaveBeenCalled();
         });
-
 
         it("clears the OTP resend lock and proof if email delivery fails", async () => {
             (sendOTPEmail as jest.Mock).mockRejectedValueOnce(new Error("Resend unavailable"));

@@ -4,11 +4,13 @@
 
 const mockAdminClient = jest.fn(() => 'admin-client-plugin');
 const mockTwoFactorClient = jest.fn(() => 'two-factor-client-plugin');
+const mockEmailOTPClient = jest.fn(() => 'email-otp-client-plugin');
 const mockCreateAuthClient = jest.fn((config) => ({ __config: config }));
 
 jest.mock('better-auth/client/plugins', () => ({
     adminClient: mockAdminClient,
     twoFactorClient: mockTwoFactorClient,
+    emailOTPClient: mockEmailOTPClient,
 }));
 
 jest.mock('better-auth/react', () => ({
@@ -52,6 +54,17 @@ describe('authClient', () => {
         expect(config.baseURL).toBe('');
     });
 
+    it('registers emailOTPClient plugin', async () => {
+        await import('@/lib/auth-client');
+        const config = mockCreateAuthClient.mock.calls[0][0] as {
+            plugins: unknown[];
+        };
+
+        expect(mockEmailOTPClient).toHaveBeenCalledTimes(1);
+        expect(mockEmailOTPClient).toHaveBeenCalledWith();
+        expect(config.plugins).toContain('email-otp-client-plugin');
+    });
+
     it('registers adminClient plugin with ac and roles', async () => {
         await import('@/lib/auth-client');
         const config = mockCreateAuthClient.mock.calls[0][0] as {
@@ -77,14 +90,15 @@ describe('authClient', () => {
         expect(config.plugins).toContain('two-factor-client-plugin');
     });
 
-    it('registers exactly two plugins (admin + two-factor)', async () => {
+    it('registers exactly three plugins (email-otp + admin + two-factor) in order', async () => {
         await import('@/lib/auth-client');
         const config = mockCreateAuthClient.mock.calls[0][0] as {
             plugins: unknown[];
         };
 
-        expect(config.plugins).toHaveLength(2);
+        expect(config.plugins).toHaveLength(3);
         expect(config.plugins).toEqual([
+            'email-otp-client-plugin',
             'admin-client-plugin',
             'two-factor-client-plugin',
         ]);

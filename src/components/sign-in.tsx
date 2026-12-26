@@ -62,15 +62,17 @@ export function SignInForm() {
     setBusy(true);
     try {
       const result = await authClient.signIn.emailOtp(
-        { email, otp },
-        {
-          onSuccess: () => {
-            toast.success("You are signed in securely.");
-            router.replace(nextPath);
-            router.refresh();
-          },
-          onError: (ctx) => toast.error(ctx.error.message || "The code could not be verified."),
-        }
+          { email, otp },
+          {
+            onSuccess: () => {
+              toast.success("You are signed in securely.");
+              router.replace(nextPath);
+              router.refresh();
+            },
+            onError: (ctx) => {
+              toast.error(ctx.error.message || "The code could not be verified.");
+            },
+          }
       );
       if (result.error) throw new Error(result.error.message);
     } catch {
