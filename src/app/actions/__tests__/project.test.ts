@@ -357,9 +357,10 @@ test("updateProjectStatus forbids a non-reviewer admin (P16)", async () => {
   );
   mockDb.reviewAssignment.findFirst.mockResolvedValue(null);
 
-  await expect(updateProjectStatus("project-1", "APPROVED")).rejects.toThrow(
-      /reviewer|secretariat/i
-  );
+  await expect(updateProjectStatus("project-1", "APPROVED")).resolves.toEqual({
+      success: false,
+      error: expect.stringMatching(/reviewer|conflict-of-interest/i),
+  });
 });
 
 test("updateProjectStatus allows the current reviewer", async () => {
@@ -376,11 +377,9 @@ test("updateProjectStatus allows the current reviewer", async () => {
   mockDb.user.findUnique
       .mockResolvedValueOnce({ role: "admin" })
       .mockResolvedValueOnce({ email: "owner@test.com", name: "Owner" });
-  mockDb.reviewAssignment.findFirst.mockResolvedValue({ id: "assignment-1" });
+  mockDb.reviewAssignment.findFirst.mockResolvedValue({ id: "assignment-1", status: "ACTIVE", coiDeclaration: { hasCOI: false } });
 
-  await expect(updateProjectStatus("project-1", "APPROVED")).resolves.toBe(
-      updated
-  );
+  await expect(updateProjectStatus("project-1", "APPROVED")).resolves.toEqual({ success: true });
 
   expect(mockDb.project.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -424,7 +423,7 @@ test("project status changes follow the legal source-state matrix and require fe
 
   await expect(
       updateProjectStatus("project-1", "APPROVED_WITH_CONDITIONS")
-  ).rejects.toThrow("Feedback is required");
+  ).resolves.toEqual({ success: false, error: expect.stringContaining("Feedback is required") });
 });
 
 test("owners can edit all saved protocol stages before review begins", async () => {
