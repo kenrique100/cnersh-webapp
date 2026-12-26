@@ -9,8 +9,16 @@ export default async function GoogleOnboardingPage() {
   const session = await authIsRequired();
   const user = await db.user.findUnique({
     where: { id: session.user.id },
-    select: { name: true, image: true, profession: true, onboardingCompleted: true },
+    select: { name: true, image: true, username: true, profession: true, onboardingCompleted: true },
   });
-  if (!user || user.onboardingCompleted || (user.image && user.profession)) redirect(getDashboardPath(session.user.role));
-  return <GoogleProfileOnboarding name={user.name ?? ""} initialImage={user.image ?? null} />;
+  if (!user || (user.onboardingCompleted && user.username && user.profession)) {
+    redirect(getDashboardPath(session.user.role));
+  }
+  return (
+    <GoogleProfileOnboarding
+      name={user.name ?? ""}
+      initialImage={user.image ?? null}
+      required
+    />
+  );
 }
