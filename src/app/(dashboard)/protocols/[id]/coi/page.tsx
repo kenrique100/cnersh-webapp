@@ -28,7 +28,9 @@ export default async function COIDeclarationPage({
         },
     });
 
-    if (!assignment) notFound();
+    if (!assignment || assignment.project.id !== id) notFound();
+    if (session.user.role !== "admin") redirect("/admin/protocol-review");
+    if (assignment.status !== "PENDING_COI") redirect(`/protocols/${id}`);
 
     // Verify the current user is the assigned reviewer
     if (assignment.reviewerId !== session.user.id) {
