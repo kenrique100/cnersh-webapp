@@ -25,7 +25,7 @@ export function EmailOtpVerification() {
 
   const verifyCode = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!/^\\d{6}$/.test(otp)) {
+    if (!/^\d{6}$/.test(otp)) {
       toast.error("Enter the six-digit code from your email.");
       return;
     }
@@ -90,7 +90,7 @@ export function EmailOtpVerification() {
             Six-digit email code
             <span className="relative block">
               <ShieldCheck className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" placeholder="000000" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\\D/g, "").slice(0, 6))} required className="h-12 rounded-xl border-slate-200 pl-10 text-center text-lg tracking-[0.45em] dark:border-slate-700 dark:bg-slate-900" />
+              <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" placeholder="000000" value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} required className="h-12 rounded-xl border-slate-200 pl-10 text-center text-lg tracking-[0.45em] dark:border-slate-700 dark:bg-slate-900" />
             </span>
           </label>
           <Button type="submit" disabled={busy || otp.length !== 6} className="h-12 w-full rounded-xl bg-[#123b60] font-semibold hover:bg-[#0d2f4d]">
