@@ -337,6 +337,23 @@ export async function POST(req: NextRequest) {
     // Delegate to Better Auth.
     const response = await handlers.POST(req);
 
+    // Normalize every failed email-OTP verification to one public response.
+    // This prevents the UI/API body from distinguishing unknown accounts,
+    // expired codes, and incorrect codes.
+    if (isEmailOtpSignIn) {
+        const payload = await response.clone().json().catch(() => null);
+        if (
+            !response.ok ||
+            Boolean(payload?.error) ||
+            Boolean(payload?.code && payload.code !== "OK")
+        ) {
+            return NextResponse.json(
+                { code: "INVALID_OTP", message: "The code is invalid or expired." },
+                { status: 401, headers: { "Cache-Control": "private, no-store" } }
+            );
+        }
+    }
+
     // Track failed email/password sign-in attempts.
     if (action === "sign-in" && signInEmail) {
         const failedCredentials =
