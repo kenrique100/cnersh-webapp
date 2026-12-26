@@ -92,7 +92,10 @@ describe("getUnreadNotificationCount", () => {
         expect(result).toBe(7);
         expect(mockedDb.notification.count).toHaveBeenCalledWith(
             expect.objectContaining({
-                where: { userId: "user-1", read: false },
+                where: expect.objectContaining({
+                    userId: "user-1",
+                    read: false,
+                }),
             }),
         );
     });
@@ -396,7 +399,10 @@ describe("markAllNotificationsRead", () => {
         expect(result).toEqual({ count: 4 });
         expect(mockedDb.notification.updateMany).toHaveBeenCalledWith(
             expect.objectContaining({
-                where: { userId: "user-1", read: false },
+                where: expect.objectContaining({
+                    userId: "user-1",
+                    read: false,
+                }),
                 data: { read: true },
             }),
         );

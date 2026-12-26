@@ -478,135 +478,29 @@ describe("ProjectDetailActions", () => {
     });
 
     describe("admin: review actions", () => {
-        it("requires feedback before rejecting", async () => {
-            const user = userEvent.setup();
+        it("shows Return - Incomplete and Mark Pending Review for SUBMITTED", () => {
             render(<ProjectDetailActions {...adminReviewProps} />);
-            await user.click(screen.getByRole("button", { name: /reject/i }));
-            await waitFor(() => {
-                expect(toast.error).toHaveBeenCalledWith(
-                    "Please provide a rejection reason before rejecting",
-                );
-            });
-            expect(mockedUpdateProjectStatus).not.toHaveBeenCalled();
-        });
 
-        it("requires feedback before returning as incomplete", async () => {
-            const user = userEvent.setup();
-            render(
-                <ProjectDetailActions
-                    {...adminReviewProps}
-                    currentStatus="SUBMITTED"
-                />,
-            );
-            await user.click(
-                screen.getByRole("button", { name: /return - incomplete/i }),
-            );
-            await waitFor(() => {
-                expect(toast.error).toHaveBeenCalledWith(
-                    "Please specify what is missing or incomplete before returning",
-                );
-            });
-            expect(mockedUpdateProjectStatus).not.toHaveBeenCalled();
-        });
-
-        it("requires feedback before approving with conditions", async () => {
-            const user = userEvent.setup();
-            render(
-                <ProjectDetailActions
-                    {...adminReviewProps}
-                    currentStatus="REVIEW_COMPLETE"
-                />,
-            );
-            await user.click(
-                screen.getByRole("button", { name: /approve with conditions/i }),
-            );
-            await waitFor(() => {
-                expect(toast.error).toHaveBeenCalledWith(
-                    "Please specify the conditions for approval",
-                );
-            });
-            expect(mockedUpdateProjectStatus).not.toHaveBeenCalled();
-        });
-
-        it("approves a protocol without requiring feedback", async () => {
-            mockedUpdateProjectStatus.mockResolvedValue({ success: true } as never);
-            const user = userEvent.setup();
-            render(<ProjectDetailActions {...adminReviewProps} />);
-            await user.click(screen.getByRole("button", { name: /^approve$/i }));
-            await waitFor(() => {
-                expect(mockedUpdateProjectStatus).toHaveBeenCalledWith(
-                    "project-1",
-                    "APPROVED",
-                    undefined,
-                );
-                expect(toast.success).toHaveBeenCalledWith("Protocol approved");
-                expect(mockRouter.refresh).toHaveBeenCalled();
-            });
-        });
-
-        it("submits a rejection with feedback", async () => {
-            mockedUpdateProjectStatus.mockResolvedValue({} as never);
-            const user = userEvent.setup();
-            render(<ProjectDetailActions {...adminReviewProps} />);
-            await user.type(
-                screen.getByPlaceholderText(/required for rejection/i),
-                "Missing informed consent form",
-            );
-            await user.click(screen.getByRole("button", { name: /reject/i }));
-            await waitFor(() => {
-                expect(mockedUpdateProjectStatus).toHaveBeenCalledWith(
-                    "project-1",
-                    "RESUBMIT",
-                    "Missing informed consent form",
-                );
-            });
-        });
-
-        it("shows an error toast when the status update fails", async () => {
-            mockedUpdateProjectStatus.mockRejectedValue("failed");
-            const user = userEvent.setup();
-            render(<ProjectDetailActions {...adminReviewProps} />);
-            await user.click(screen.getByRole("button", { name: /^approve$/i }));
-            await waitFor(() => {
-                expect(toast.error).toHaveBeenCalledWith(
-                    "Failed to update protocol status",
-                );
-            });
-        });
-
-        it("shows status-appropriate action buttons for SUBMITTED", () => {
-            render(
-                <ProjectDetailActions
-                    {...adminReviewProps}
-                    currentStatus="SUBMITTED"
-                />,
-            );
             expect(
                 screen.getByRole("button", { name: /return - incomplete/i }),
             ).toBeInTheDocument();
             expect(
                 screen.getByRole("button", { name: /mark pending review/i }),
             ).toBeInTheDocument();
-            expect(
-                screen.queryByRole("button", { name: /schedule session/i }),
-            ).not.toBeInTheDocument();
-            expect(
-                screen.queryByRole("button", { name: /approve with conditions/i }),
-            ).not.toBeInTheDocument();
         });
 
-        it("shows status-appropriate action buttons for REVIEW_COMPLETE", () => {
+        it("does not show any decision buttons for UNDER_REVIEW", () => {
             render(
                 <ProjectDetailActions
                     {...adminReviewProps}
-                    currentStatus="REVIEW_COMPLETE"
+                    currentStatus="UNDER_REVIEW"
                 />,
             );
+
             expect(
-                screen.getByRole("button", { name: /schedule session/i }),
-            ).toBeInTheDocument();
-            expect(
-                screen.getByRole("button", { name: /approve with conditions/i }),
+                screen.getByText(
+                    /the reviewer must complete and submit the ethics evaluation/i,
+                ),
             ).toBeInTheDocument();
             expect(
                 screen.queryByRole("button", { name: /return - incomplete/i }),
@@ -616,19 +510,146 @@ describe("ProjectDetailActions", () => {
             ).not.toBeInTheDocument();
         });
 
-        it("always renders Approve and Reject regardless of status", () => {
+        it("calls updateProjectStatus with RETURNED_INCOMPLETE when Return - Incomplete is clicked and feedback is provided", async () => {
+            const user = userEvent.setup();
+            render(<ProjectDetailActions {...adminReviewProps} />);
+
+            const textarea = screen.getByPlaceholderText(
+                /required for rejection, return, or conditional approval/i,
+            );
+            await user.type(textarea, "Missing informed consent form");
+            await user.click(
+                screen.getByRole("button", { name: /return - incomplete/i }),
+            );
+
+            await waitFor(() => {
+                expect(mockedUpdateProjectStatus).toHaveBeenCalledWith(
+                    "project-1",
+                    "RETURNED_INCOMPLETE",
+                    expect.stringContaining("Missing informed consent form"),
+                );
+            });
+        });
+
+        it("does not call updateProjectStatus when Return - Incomplete is clicked without feedback", async () => {
+            const user = userEvent.setup();
+            render(<ProjectDetailActions {...adminReviewProps} />);
+
+            await user.click(
+                screen.getByRole("button", { name: /return - incomplete/i }),
+            );
+
+            expect(mockedUpdateProjectStatus).not.toHaveBeenCalled();
+            await waitFor(() => {
+                expect(toast.error).toHaveBeenCalled();
+            });
+        });
+
+        it("calls updateProjectStatus with PENDING_REVIEW when Mark Pending Review is clicked", async () => {
+            const user = userEvent.setup();
+            render(<ProjectDetailActions {...adminReviewProps} />);
+
+            await user.click(
+                screen.getByRole("button", { name: /mark pending review/i }),
+            );
+
+            await waitFor(() => {
+                expect(mockedUpdateProjectStatus).toHaveBeenCalledWith(
+                    "project-1",
+                    "PENDING_REVIEW",
+                    undefined,
+                );
+            });
+        });
+
+        it("shows a success toast after a status update", async () => {
+            mockedUpdateProjectStatus.mockResolvedValueOnce({
+                success: true,
+            } as never);
+            const user = userEvent.setup();
+            render(<ProjectDetailActions {...adminReviewProps} />);
+
+            await user.click(
+                screen.getByRole("button", { name: /mark pending review/i }),
+            );
+
+            await waitFor(() => {
+                expect(toast.success).toHaveBeenCalled();
+            });
+        });
+
+        it("shows an error toast when updateProjectStatus fails", async () => {
+            mockedUpdateProjectStatus.mockRejectedValueOnce("failed");
+            const user = userEvent.setup();
+            render(<ProjectDetailActions {...adminReviewProps} />);
+
+            await user.click(
+                screen.getByRole("button", { name: /mark pending review/i }),
+            );
+
+            await waitFor(() => {
+                expect(toast.error).toHaveBeenCalled();
+            });
+        });
+
+        it("refreshes the router after a successful status update", async () => {
+            const user = userEvent.setup();
+            render(<ProjectDetailActions {...adminReviewProps} />);
+
+            await user.click(
+                screen.getByRole("button", { name: /mark pending review/i }),
+            );
+
+            await waitFor(() => {
+                expect(mockRouter.refresh).toHaveBeenCalled();
+            });
+        });
+
+        it("shows the 'reviewer must complete the ethics evaluation' notice for UNDER_REVIEW", () => {
             render(
                 <ProjectDetailActions
                     {...adminReviewProps}
                     currentStatus="UNDER_REVIEW"
                 />,
             );
+
             expect(
-                screen.getByRole("button", { name: /^approve$/i }),
+                screen.getByText(
+                    /the reviewer must complete and submit the ethics evaluation/i,
+                ),
             ).toBeInTheDocument();
+        });
+
+        it("does NOT show decision buttons for RETURNED_INCOMPLETE", () => {
+            render(
+                <ProjectDetailActions
+                    {...adminReviewProps}
+                    currentStatus="RETURNED_INCOMPLETE"
+                />,
+            );
+
             expect(
-                screen.getByRole("button", { name: /reject/i }),
-            ).toBeInTheDocument();
+                screen.queryByRole("button", { name: /return - incomplete/i }),
+            ).not.toBeInTheDocument();
+            expect(
+                screen.queryByRole("button", { name: /mark pending review/i }),
+            ).not.toBeInTheDocument();
+        });
+
+        it("does NOT show decision buttons for RESUBMIT", () => {
+            render(
+                <ProjectDetailActions
+                    {...adminReviewProps}
+                    currentStatus="RESUBMIT"
+                />,
+            );
+
+            expect(
+                screen.queryByRole("button", { name: /return - incomplete/i }),
+            ).not.toBeInTheDocument();
+            expect(
+                screen.queryByRole("button", { name: /mark pending review/i }),
+            ).not.toBeInTheDocument();
         });
     });
 });
