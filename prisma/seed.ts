@@ -2,8 +2,6 @@ import "dotenv/config";
 import { PrismaClient } from "@/generated/prisma";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
-import { hashPassword } from "better-auth/crypto";
-import { randomUUID } from "crypto";
 
 type SeedRole = "secretariat" | "admin";
 
@@ -11,7 +9,6 @@ async function upsertUser(
     prisma: PrismaClient,
     opts: {
         email: string;
-        password: string;
         name: string;
         role: SeedRole;
     }
@@ -62,14 +59,8 @@ async function upsertUser(
         return;
     }
 
-    const userId = randomUUID();
-    const accountId = randomUUID();
-
-    const hashedPassword = await hashPassword(opts.password);
-
     const user = await prisma.user.create({
         data: {
-            id: userId,
             email: normalizedEmail,
             name: opts.name,
             role: opts.role,
@@ -91,16 +82,6 @@ async function upsertUser(
             emailVerified: true,
             cnershVerified: true,
             banned: true,
-        },
-    });
-
-    await prisma.account.create({
-        data: {
-            id: accountId,
-            accountId: userId,
-            providerId: "credential",
-            userId: userId,
-            password: hashedPassword,
         },
     });
 
@@ -137,24 +118,17 @@ async function main() {
         console.log("Seeding database...\n");
 
         const secretariatEmail = process.env.SECRETARIAT_EMAIL;
-        const secretariatPassword = process.env.SECRETARIAT_PASSWORD;
         const secretariatName = process.env.SECRETARIAT_NAME || "Secretariat";
 
-        const required = ["ADMIN_EMAIL", "ADMIN_PASSWORD"];
+        const required = ["ADMIN_EMAIL", "SECRETARIAT_EMAIL"];
         for (const key of required) {
             if (!process.env[key]) {
                 console.error("Missing " + key + " in .env");
                 process.exit(1);
             }
         }
-        if (!secretariatEmail || !secretariatPassword) {
-            console.error("Missing SECRETARIAT_EMAIL and/or SECRETARIAT_PASSWORD in .env");
-            process.exit(1);
-        }
-
         await upsertUser(prisma, {
-            email: secretariatEmail,
-            password: secretariatPassword,
+            email: secretariatEmail!,
             name:
                 secretariatName,
             role: "secretariat",
@@ -162,7 +136,6 @@ async function main() {
 
         await upsertUser(prisma, {
             email: process.env.ADMIN_EMAIL!,
-            password: process.env.ADMIN_PASSWORD!,
             name:
                 process.env.ADMIN_NAME ||
                 "Admin User",

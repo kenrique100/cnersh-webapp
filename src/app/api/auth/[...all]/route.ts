@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { toNextJsHandler } from "better-auth/next-js";
 import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { rateLimit, RATE_LIMITS } from "@/lib/rate-limit";
 import { redis } from "@/lib/redis";
 import { validateEmailAddress } from "@/lib/email-validation";
@@ -38,6 +39,54 @@ function getAuthAction(pathname: string): AuthAction | null {
 
 export async function POST(req: NextRequest) {
     const action = getAuthAction(req.nextUrl.pathname);
+
+    // Passwordless email OTP is available only to existing, explicitly
+    // verified CNERSH accounts. Keep unknown and ineligible addresses opaque.
+    const isEmailOtpSend = req.nextUrl.pathname.includes("/email-otp/send-verification-otp");
+    const isEmailOtpSignIn = req.nextUrl.pathname.includes("/sign-in/email-otp");
+    if (isEmailOtpSend || isEmailOtpSignIn) {
+        const body = await req.clone().json().catch(() => null);
+        const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+        const parsed = validateEmailAddress(email);
+        if (!parsed.valid) {
+            return NextResponse.json(
+                isEmailOtpSend ? { success: true } : { code: "INVALID_OTP", message: "The code is invalid or expired." },
+                { status: isEmailOtpSend ? 200 : 401, headers: { "Cache-Control": "private, no-store" } }
+            );
+        }
+
+        const otpUser = await db.user.findUnique({
+            where: { email: parsed.value },
+            select: { emailVerified: true, cnershVerified: true, banned: true },
+        });
+        const eligible = Boolean(
+            otpUser &&
+            otpUser.emailVerified &&
+            otpUser.cnershVerified &&
+            !otpUser.banned
+        );
+
+        if (isEmailOtpSend && !eligible) {
+            // Match the successful send response without issuing a code.
+            return NextResponse.json(
+                { success: true },
+                { status: 200, headers: { "Cache-Control": "private, no-store" } }
+            );
+        }
+        if (isEmailOtpSignIn && !eligible) {
+            return NextResponse.json(
+                { code: "INVALID_OTP", message: "The code is invalid or expired." },
+                { status: 401, headers: { "Cache-Control": "private, no-store" } }
+            );
+        }
+
+        const limited = await rateLimit(
+            req,
+            { windowMs: 15 * 60 * 1000, maxRequests: isEmailOtpSend ? 5 : 10 },
+            isEmailOtpSend ? "auth-email-otp-send" : "auth-email-otp-verify"
+        );
+        if (limited) return limited;
+    }
 
     // Declare these before any possible reference.
     let otpSessionEmail = "";
@@ -287,6 +336,23 @@ export async function POST(req: NextRequest) {
 
     // Delegate to Better Auth.
     const response = await handlers.POST(req);
+
+    // Normalize every failed email-OTP verification to one public response.
+    // This prevents the UI/API body from distinguishing unknown accounts,
+    // expired codes, and incorrect codes.
+    if (isEmailOtpSignIn) {
+        const payload = await response.clone().json().catch(() => null);
+        if (
+            !response.ok ||
+            Boolean(payload?.error) ||
+            Boolean(payload?.code && payload.code !== "OK")
+        ) {
+            return NextResponse.json(
+                { code: "INVALID_OTP", message: "The code is invalid or expired." },
+                { status: 401, headers: { "Cache-Control": "private, no-store" } }
+            );
+        }
+    }
 
     // Track failed email/password sign-in attempts.
     if (action === "sign-in" && signInEmail) {
