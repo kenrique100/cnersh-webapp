@@ -72,7 +72,7 @@ export default function GoogleProfileOnboarding({
     <Dialog open>
       <DialogContent
         showCloseButton={!required}
-        className="w-[calc(100vw-1rem)] max-w-3xl gap-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl dark:border-slate-800 dark:bg-slate-950 sm:w-[calc(100vw-2rem)] sm:rounded-3xl"
+        className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-3xl flex-col gap-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl dark:border-slate-800 dark:bg-slate-950 sm:w-[calc(100vw-2rem)] sm:rounded-3xl"
         onPointerDownOutside={(event) => { if (required) event.preventDefault(); }}
         onEscapeKeyDown={(event) => { if (required) event.preventDefault(); }}
       >
