@@ -1,7 +1,10 @@
 "use server";
 
 import { randomBytes, createHash, randomUUID } from "node:crypto";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { auth } from "@/lib/auth";
+import { LOGIN_OTP_COOKIE, signLoginOtpCookie } from "@/lib/login-otp-cookie";
+import { getDashboardPath } from "@/lib/auth-utils";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { sendVerificationEmail } from "@/lib/send-verification-email";
@@ -102,7 +105,7 @@ export async function requestEmailSignup(rawEmail: string) {
 
 export type ConfirmSignupResult =
   | { handled: false }
-  | { handled: true; success: true; email: string }
+  | { handled: true; success: true; email: string; redirectTo: string }
   | { handled: true; success: false };
 
 /** Consumes only pending email-signup tokens; legacy verification uses its existing handler. */
@@ -125,9 +128,9 @@ export async function confirmEmailSignup(rawToken: string): Promise<ConfirmSignu
   const email = row.identifier.slice(SIGNUP_TOKEN_PREFIX.length);
   try {
     const existing = await db.user.findUnique({ where: { email }, select: { id: true } });
-    if (existing) return { handled: true, success: true, email };
+    if (existing) return { handled: true, success: true, email, redirectTo: "/sign-in?verified=1&email=" + encodeURIComponent(email) };
 
-    await db.user.create({
+    const user = await db.user.create({
       data: {
         email,
         name: "CNERSH Member",
@@ -143,7 +146,30 @@ export async function confirmEmailSignup(rawToken: string): Promise<ConfirmSignu
         },
       },
     });
-    return { handled: true, success: true, email };
+
+    // The single-use signup link is the email ownership proof. Establish the
+    // session here so the new member enters CNERSH without another OTP prompt.
+    const context = await auth.$context;
+    const session = await context.internalAdapter.createSession(user.id, false);
+    if (!session) throw new Error("Unable to create the verified signup session.");
+    const maxAge = Math.max(0, Math.floor((session.expiresAt.getTime() - Date.now()) / 1000));
+    const sessionCookie = context.createAuthCookie("session_token", { maxAge });
+    const cookieStore = await cookies();
+    cookieStore.set(sessionCookie.name, session.token, {
+      ...sessionCookie.attributes,
+      expires: session.expiresAt,
+      maxAge,
+    });
+    cookieStore.set(LOGIN_OTP_COOKIE, signLoginOtpCookie(session.id, session.expiresAt), {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      expires: session.expiresAt,
+      maxAge,
+    });
+
+    return { handled: true, success: true, email, redirectTo: getDashboardPath(user.role) };
   } catch (error) {
     if (
       typeof error === "object" &&
@@ -151,7 +177,7 @@ export async function confirmEmailSignup(rawToken: string): Promise<ConfirmSignu
       "code" in error &&
       error.code === "P2002"
     ) {
-      return { handled: true, success: true, email };
+      return { handled: true, success: true, email, redirectTo: "/sign-in?verified=1&email=" + encodeURIComponent(email) };
     }
     throw error;
   }
