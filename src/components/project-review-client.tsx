@@ -52,7 +52,7 @@ interface ProjectData {
     feedback: string | null;
     assignedToId: string | null;
     createdAt: Date;
-    currentReviewAssignment: { id: string; reviewerId: string; status: string; coiDeclaration: { hasCOI: boolean } | null } | null;
+    currentReviewAssignment?: { id: string; reviewerId: string; status: string; coiDeclaration: { hasCOI: boolean } | null } | null;
     user: ProjectUser;
 }
 
