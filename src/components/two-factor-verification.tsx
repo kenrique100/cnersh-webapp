@@ -21,7 +21,7 @@ export default function TwoFactorVerification() {
   const requestedNext = nextParam?.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
   const nextPath = requestedNext ?? "/feeds";
   const email = (searchParams.get("email") ?? "").trim().toLowerCase();
-  const emailMode = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+  const emailMode = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(""));
   const [sending, setSending] = useState(false);
   const [verifying, setVerifying] = useState(false);
