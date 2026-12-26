@@ -133,7 +133,9 @@ export default async function ProjectDetailPage({
 
     const isOwner = project.userId === session.user.id;
     const myPendingCOIAssignment = project.reviewAssignments?.find(
-        (assignment) => assignment.reviewerId === session.user.id && assignment.status === "PENDING_COI"
+        (assignment) =>
+            assignment.reviewerId === session.user.id &&
+            (assignment.status === "PENDING_COI" || !assignment.coiDeclaration)
     );
     const myActiveAssignment = project.reviewAssignments?.find(
         (assignment) =>
