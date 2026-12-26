@@ -26,7 +26,7 @@ describe("ReactionIcons", () => {
 
     /* ─── Basic rendering ─────────────────────────────────────────── */
 
-    it("renders a span with role=img and the emoji for each reaction", () => {
+    it("renders accessible reaction badges for Like and Love and emojis for other reactions", () => {
         const { getByRole } = render(
             <div>
                 <LikeIcon />
@@ -42,7 +42,8 @@ describe("ReactionIcons", () => {
             (label) => {
                 const el = getByRole("img", { name: label });
                 expect(el.tagName.toLowerCase()).toBe("span");
-                expect(el.textContent).toBe(REACTION_EMOJI[label]);
+                if (label === "Like" || label === "Love") expect(el.querySelector("svg")).toBeInTheDocument();
+                else expect(el.textContent).toBe(REACTION_EMOJI[label]);
             }
         );
     });
@@ -59,26 +60,26 @@ describe("ReactionIcons", () => {
             </div>
         );
 
-        expect(getByRole("img", { name: "Like" })).toHaveTextContent("👍");
+        expect(getByRole("img", { name: "Like" }).querySelector("svg")).toBeInTheDocument();
         expect(getByRole("img", { name: "Celebrate" })).toHaveTextContent("🎉");
         expect(getByRole("img", { name: "Support" })).toHaveTextContent("🙏");
-        expect(getByRole("img", { name: "Love" })).toHaveTextContent("❤️");
+        expect(getByRole("img", { name: "Love" }).querySelector("svg")).toBeInTheDocument();
         expect(getByRole("img", { name: "Insightful" })).toHaveTextContent("💡");
         expect(getByRole("img", { name: "Funny" })).toHaveTextContent("😂");
     });
 
     /* ─── Size handling ───────────────────────────────────────────── */
 
-    it("maps the size prop to font-size in pixels", () => {
+    it("maps the size prop to the circular Like badge dimensions", () => {
         const { getByRole } = render(<LikeIcon size={48} />);
         const el = getByRole("img", { name: "Like" });
-        expect(el).toHaveStyle({ fontSize: "48px" });
+        expect(el).toHaveStyle({ width: "56px", height: "56px", backgroundColor: "rgb(10, 102, 194)" });
     });
 
     it("defaults to size 24 when not specified", () => {
         const { getByRole } = render(<LoveIcon />);
         const el = getByRole("img", { name: "Love" });
-        expect(el).toHaveStyle({ fontSize: "24px" });
+        expect(el).toHaveStyle({ width: "32px", height: "32px", backgroundColor: "rgb(232, 75, 100)" });
     });
 
     it("applies line-height 1 so emoji don't inflate the layout", () => {
@@ -126,7 +127,7 @@ describe("ReactionIcons", () => {
         );
     });
 
-    it("forwards size, className and style through ReactionIcon", () => {
+    it("forwards size, className and style through the Love reaction badge", () => {
         const { getByRole } = render(
             <ReactionIcon
                 type="Love"
@@ -137,7 +138,7 @@ describe("ReactionIcons", () => {
         );
         const el = getByRole("img", { name: "Love" });
         expect(el).toHaveClass("wrapper-class");
-        expect(el).toHaveStyle({ opacity: "0.5", fontSize: "32px" });
+        expect(el).toHaveStyle({ opacity: "0.5", width: "40px", height: "40px" });
     });
 
     it("renders a fallback 👍 when the type is not a known reaction", () => {
