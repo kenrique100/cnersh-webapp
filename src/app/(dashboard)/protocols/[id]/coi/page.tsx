@@ -19,6 +19,7 @@ export default async function COIDeclarationPage({
     if (!assignmentId) {
         redirect(`/protocols/${id}`);
     }
+    if (session.user.role !== "admin") redirect("/admin/protocol-review");
 
     const assignment = await db.reviewAssignment.findUnique({
         where: { id: assignmentId },
@@ -29,7 +30,6 @@ export default async function COIDeclarationPage({
     });
 
     if (!assignment || assignment.project.id !== id) notFound();
-    if (session.user.role !== "admin") redirect("/admin/protocol-review");
     if (assignment.coiDeclaration) redirect(`/protocols/${id}`);
     if (!["PENDING_COI", "ACTIVE", "COMPLETED"].includes(assignment.status)) redirect(`/protocols/${id}`);
     if (!["PENDING_REVIEW", "UNDER_REVIEW"].includes(assignment.project.status)) redirect(`/protocols/${id}`);
