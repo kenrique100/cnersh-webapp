@@ -319,7 +319,7 @@ export function PostEngagementSummary({
             type="button"
             aria-label={`View ${likeCount} reactions`}
             title="View reactions"
-            className="flex shrink-0 items-center -space-x-2 rounded-full px-0.5 py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
+            className="flex shrink-0 items-center -space-x-2 border-0 bg-transparent px-0 py-0 shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
           >
             {(topReactions.length ? topReactions : ["Like"]).map((label, index) => (
               <span
