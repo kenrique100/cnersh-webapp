@@ -6,7 +6,6 @@ import {
     ReactionIcon,
     REACTION_COLORS,
     REACTION_ORDER,
-    REACTION_PASTEL_COLORS,
     type ReactionType,
 } from "@/components/reaction-icons";
 import { cn } from "@/lib/utils";
@@ -185,7 +184,7 @@ export function ReactionsPicker({
                             title={r.tooltip}
                             aria-label={r.tooltip}
                         >
-                            <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-0 shadow-none ring-0" style={{ backgroundColor: REACTION_PASTEL_COLORS[r.label] }}><ReactionIcon type={r.label} size={29} className="select-none" /></span>
+                            <ReactionIcon type={r.label} size={31} className="select-none" style={{ color: REACTION_COLORS[r.label] }} />
                             <span
                                 role="tooltip"
                                 className="pointer-events-none absolute bottom-full left-1/2 z-[60] mb-2 w-max min-w-max -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-900 px-2.5 py-1.5 text-[11px] font-semibold leading-none text-white opacity-0 shadow-lg transition-opacity duration-100 group-hover:opacity-100 group-focus-visible:opacity-100"
