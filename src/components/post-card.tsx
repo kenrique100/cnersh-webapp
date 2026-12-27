@@ -131,7 +131,7 @@ export function PostHeader({
       "Community Member";
 
   return (
-      <div className="px-3 sm:px-4 py-3 flex items-start justify-between gap-3">
+      <div className="px-3 sm:px-4 py-2 flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Avatar className="h-11 w-11 border border-gray-200 dark:border-gray-700">
             <AvatarImage src={userImage || undefined} alt={userName || ""} />
@@ -159,14 +159,14 @@ const SEE_MORE_THRESHOLD = 280;
 export function PostTextContent({ content, customRender }: PostTextContentProps) {
   const [expanded, setExpanded] = React.useState(false);
   const isLong = content.length > SEE_MORE_THRESHOLD;
-  if (customRender) return <div className="px-3 sm:px-4 py-3">{customRender}</div>;
+  if (customRender) return <div className="px-3 sm:px-4 py-2">{customRender}</div>;
   const truncatedLength = Math.max(SEE_MORE_THRESHOLD - 1, 0);
   const displayText = !expanded && isLong ? `${content.slice(0, truncatedLength)}…` : content;
-  return <div className="px-3 sm:px-4 py-3"><p className="text-base text-gray-800 dark:text-gray-200 whitespace-pre-wrap leading-relaxed">{renderPostContent(displayText)}</p>{isLong && <button onClick={() => setExpanded((prev) => !prev)} className="notranslate text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 font-medium text-sm mt-1" translate="no">{expanded ? "See less" : "See more"}</button>}</div>;
+  return <div className="px-3 sm:px-4 py-1.5"><p className="text-base text-gray-800 dark:text-gray-200 whitespace-pre-wrap leading-[1.55]">{renderPostContent(displayText)}</p>{isLong && <button onClick={() => setExpanded((prev) => !prev)} className="notranslate text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 font-medium text-sm mt-0.5" translate="no">{expanded ? "See less" : "See more"}</button>}</div>;
 }
 
 interface PostTagsProps { tags?: string[]; }
-export function PostTags({ tags }: PostTagsProps) { if (!tags || tags.length === 0) return null; return <div className="px-3 sm:px-4 pb-2 flex flex-wrap gap-1.5">{tags.map((tag) => <span key={tag} className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 text-xs font-medium">#{tag}</span>)}</div>; }
+export function PostTags({ tags }: PostTagsProps) { if (!tags || tags.length === 0) return null; return <div className="px-3 sm:px-4 pb-1 flex flex-wrap gap-1.5">{tags.map((tag) => <span key={tag} className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-400 text-xs font-medium">#{tag}</span>)}</div>; }
 
 interface PostMediaContentProps {
   image?: string | null;
@@ -185,7 +185,7 @@ export function PostMediaContent({ image, images, video, videos, audio, audios, 
   const extraImages = allImages.length - visibleImages.length;
 
   return (
-    <div className="space-y-1.5 border-y border-gray-100 dark:border-gray-800">
+    <div className="space-y-1 border-y border-gray-100 dark:border-gray-800">
       {visibleImages.length > 0 && (
         <div className={cn("grid gap-1 overflow-hidden", visibleImages.length === 1 ? "grid-cols-1" : "grid-cols-2")}>
           {visibleImages.map((src, index) => {
@@ -343,6 +343,6 @@ export function PostEngagementSummary({
 interface CommentReactionSummaryProps { reactionTypes: string[]; count: number; }
 export function CommentReactionSummary({ reactionTypes, count }: CommentReactionSummaryProps) { if (count === 0) return null; const counts = new Map<string, number>(); for (const rt of reactionTypes) counts.set(rt, (counts.get(rt) || 0) + 1); const topReactions = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([label]) => label); return <span className="inline-flex items-center gap-0.5 ml-1"><span className="flex items-center -space-x-1">{(topReactions.length > 0 ? topReactions : ["Like"]).map((label, idx) => { const type = isReactionType(label) ? label : "Like"; return <span key={`${label}-${idx}`} className="relative inline-flex h-[18px] w-[18px] items-center justify-center rounded-full" style={{ zIndex: 3 - idx, backgroundColor: REACTION_PASTEL_COLORS[type] }}><ReactionIcon type={type} size={13} /></span>; })}</span><span className="text-xs text-gray-500 dark:text-gray-400 ml-0.5">{count}</span></span>; }
 interface PostActionBarProps { children: React.ReactNode; }
-export function PostActionBar({ children }: PostActionBarProps) { return <div className="border-t border-gray-100 dark:border-gray-800 px-2 sm:px-3 py-1.5"><div className="flex w-full items-center justify-between gap-2">{children}</div></div>; }
+export function PostActionBar({ children }: PostActionBarProps) { return <div className="border-t border-gray-100 dark:border-gray-800 px-2 sm:px-3 py-1"><div className="flex w-full items-center justify-between gap-2">{children}</div></div>; }
 interface PostCommentsSectionProps { children: React.ReactNode; }
-export function PostCommentsSection({ children }: PostCommentsSectionProps) { return <div className="border-t border-gray-100 dark:border-gray-800 px-2 sm:px-4 py-3 space-y-3">{children}</div>; }
+export function PostCommentsSection({ children }: PostCommentsSectionProps) { return <div className="border-t border-gray-100 dark:border-gray-800 px-2 sm:px-4 py-2 space-y-2.5">{children}</div>; }
