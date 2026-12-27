@@ -19,8 +19,8 @@ export const REACTION_COLORS: Record<ReactionType, string> = {
 };
 
 export const REACTION_PASTEL_COLORS: Record<ReactionType, string> = {
-    Like: "#D9EAFE", Celebrate: "#DDF3D9", Support: "#E9DDF6",
-    Love: "#FBE1DC", Insightful: "#F8EBC8", Funny: "#D8F1F4",
+    Like: "#4A9FE8", Celebrate: "#83C95B", Support: "#B69BCB",
+    Love: "#E9785B", Insightful: "#F2C45A", Funny: "#69C7D2",
 };
 
 export function isReactionType(value: string): value is ReactionType {
