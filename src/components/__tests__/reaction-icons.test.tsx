@@ -37,11 +37,11 @@ describe("Reaction icons", () => {
 
   it("returns the expected reaction characters", () => {
     expect(getReactionEmojiChar("Like")).toBe("👍");
-    expect(getReactionEmojiChar("Celebrate")).toBe("👏");
-    expect(getReactionEmojiChar("Support")).toBe("🤗");
+    expect(getReactionEmojiChar("Celebrate")).toBe("🎉");
+    expect(getReactionEmojiChar("Support")).toBe("🙏");
     expect(getReactionEmojiChar("Love")).toBe("❤️");
     expect(getReactionEmojiChar("Insightful")).toBe("💡");
-    expect(getReactionEmojiChar("Funny")).toBe("😆");
+    expect(getReactionEmojiChar("Funny")).toBe("😂");
     expect(getReactionEmojiChar(null)).toBe("");
   });
 });
