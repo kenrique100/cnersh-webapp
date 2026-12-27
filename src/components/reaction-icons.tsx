@@ -19,8 +19,8 @@ export const REACTION_COLORS: Record<ReactionType, string> = {
 };
 
 export const REACTION_PASTEL_COLORS: Record<ReactionType, string> = {
-    Like: "#D9EAFE", Celebrate: "#DDF3D9", Support: "#E9DDF6",
-    Love: "#FBE1DC", Insightful: "#F8EBC8", Funny: "#D8F1F4",
+    Like: "#4A9FE8", Celebrate: "#83C95B", Support: "#B69BCB",
+    Love: "#E9785B", Insightful: "#F2C45A", Funny: "#69C7D2",
 };
 
 export function isReactionType(value: string): value is ReactionType {
@@ -58,28 +58,31 @@ export function ReactionIcon({ type, size = 24, className = "", style }: Reactio
         case "Like":
             return <svg {...common}><path d="M19 29 30 11c2-4 8-3 8 2l-2 10h12c5 0 8 4 7 9l-4 20c-1 4-4 6-8 6H25c-4 0-6-3-6-7V29Z" fill="#F5B98D" stroke="#9A5B3C" strokeWidth="2.4" strokeLinejoin="round"/><path d="M8 27h12v29H8z" fill="#2878C8" stroke="#14549A" strokeWidth="2.4" strokeLinejoin="round"/><path d="m30 13-2 10" stroke="#FFE0C6" strokeWidth="3" strokeLinecap="round"/></svg>;
         case "Celebrate":
+            // Two clapping hands with clear motion marks, matching the green Celebrate reaction.
             return <svg {...common}>
-                <g stroke="#8D5B43" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
-                    <path d="M9 36 18 20c2-4 5-6 8-4l5 3-9 19-7 7-6-4c-2-1-2-3 0-5Z" fill="#F4C39E"/>
-                    <path d="m18 20 5-8c1-2 4-2 5 0l3 4-6 9" fill="#FFD4B1"/>
-                    <path d="m22 23 6-10c1-2 4-2 5 0l2 4-7 11" fill="#F7C9A5"/>
-                    <path d="m28 27 7-10c1-2 4-2 5 0l1 4-8 12" fill="#F3B88F"/>
-                    <path d="m34 33 7-8c2-2 5-1 6 1l-4 8-8 10-9 4-8-5" fill="#E9AE83"/>
-                    <path d="m55 37-9-16c-2-4-5-6-8-4l-5 3 9 19 7 7 6-4c2-1 2-3 0-5Z" fill="#F4C39E"/>
-                    <path d="m46 21-5-9c-1-2-4-2-5 0l-3 4 6 9" fill="#FFD4B1"/>
-                    <path d="m42 24-6-10c-1-2-4-2-5 0l-2 4 7 11" fill="#F7C9A5"/>
-                    <path d="m36 28-7-10c-1-2-4-2-5 0l-1 4 8 12" fill="#F3B88F"/>
-                    <path d="m30 34-7-8c-2-2-5-1-6 1l4 8 8 10 9 4 8-5" fill="#E9AE83"/>
-                    <path d="m7 47 8 5 6-8-8-5z" fill="#54A9D8" stroke="#2878A8"/>
-                    <path d="m57 47-8 5-6-8 8-5z" fill="#54A9D8" stroke="#2878A8"/>
+                <g stroke="#704A35" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M8 29 17 18c2-2 5-2 7 0l7 8-8 18-9-2-7-6c-2-2-1-5 1-7Z" fill="#F3C39D"/>
+                    <path d="m17 18 6-8c2-2 5-1 6 1l3 4-8 11" fill="#FFD7B8"/>
+                    <path d="m25 24 7-9c2-2 5-1 6 1l2 4-9 11" fill="#F8CBA8"/>
+                    <path d="m33 30 7-8c2-2 5-1 6 1l-4 9-9 11-10 3-8-5" fill="#EBAF86"/>
+                    <path d="m56 29-9-11c-2-2-5-2-7 0l-7 7 8 18 9-2 7-6c2-2 1-5-1-7Z" fill="#F3C39D"/>
+                    <path d="m47 18-6-8c-2-2-5-1-6 1l-3 4 8 11" fill="#FFD7B8"/>
+                    <path d="m39 24-7-9c-2-2-5-1-6 1l-2 4 9 11" fill="#F8CBA8"/>
+                    <path d="m31 30-7-8c-2-2-5-1-6 1l4 9 9 11 10 3 8-5" fill="#EBAF86"/>
                 </g>
-                <g fill="none" stroke="#55B879" strokeWidth="2.5" strokeLinecap="round">
-                    <path d="m8 12 3 3m7-10 1 5m28-3-2 5m11 3 3-3m-1 15 4 1"/>
+                <g fill="none" stroke="#238A55" strokeWidth="3" strokeLinecap="round">
+                    <path d="m7 10 5 4m10-8 1 6m24-6-1 6m11-2-5 4M4 23l6 1m44-1 6-1"/>
                 </g>
-                <path d="m29 5 2 4m-17 9-4-2m35-8 3-3" stroke="#E9B64D" strokeWidth="2.5" strokeLinecap="round"/>
             </svg>;
         case "Support":
-            return <svg {...common}><path d="M12 42c5-9 10-15 17-18 4-2 7 1 5 5l-5 7 10-8c4-3 8 1 5 5l-9 11c-4 5-9 8-16 8H12z" fill="#E9B18A" stroke="#9B684D" strokeWidth="2.2" strokeLinejoin="round"/><path d="M31 17c-5-7-15-3-13 5 1 5 9 10 13 13 4-3 12-8 13-13 2-8-8-12-13-5Z" fill="#D86B91" stroke="#A94470" strokeWidth="2"/><path d="m8 49 7-2m30-3 8 1" stroke="#F7D0B1" strokeWidth="3" strokeLinecap="round"/></svg>;
+            // Two open hands gently holding a heart: a distinct Support symbol.
+            return <svg {...common}>
+                <path d="M7 39c5-5 10-7 16-5l7 3 4 8-9 5c-5 2-10 1-14-2l-5-4c-2-1-1-4 1-5Z" fill="#F2C19B" stroke="#805B49" strokeWidth="2.2" strokeLinejoin="round"/>
+                <path d="M57 39c-5-5-10-7-16-5l-7 3-4 8 9 5c5 2 10 1 14-2l5-4c2-1 1-4-1-5Z" fill="#F2C19B" stroke="#805B49" strokeWidth="2.2" strokeLinejoin="round"/>
+                <path d="M32 42S15 31 15 20c0-9 11-12 17-3 6-9 17-6 17 3 0 11-17 22-17 22Z" fill="#E85D78" stroke="#A83D5C" strokeWidth="2.4" strokeLinejoin="round"/>
+                <path d="M21 21c1-4 4-6 7-5" fill="none" stroke="#FFD3DC" strokeWidth="3" strokeLinecap="round"/>
+                <path d="m12 53 8 3m32-3-8 3" stroke="#A9795D" strokeWidth="2.2" strokeLinecap="round"/>
+            </svg>;
         case "Love":
             return <svg {...common}><path d="M32 54S8 39 8 22C8 8 25 5 32 18 39 5 56 8 56 22c0 17-24 32-24 32Z" fill="#F05B55" stroke="#C83F42" strokeWidth="2.5" strokeLinejoin="round"/><path d="M17 21c1-5 5-7 9-6" fill="none" stroke="#FFB1A7" strokeWidth="4" strokeLinecap="round"/><path d="m43 12 2-5m7 12 5-2" stroke="#F6A15E" strokeWidth="2.5" strokeLinecap="round"/></svg>;
         case "Insightful":

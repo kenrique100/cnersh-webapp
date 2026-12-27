@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Card } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Music2Icon } from "lucide-react";
-import { ReactionIcon, REACTION_COLORS, REACTION_ORDER, type ReactionType, isReactionType } from "@/components/reaction-icons";
+import { ReactionIcon, REACTION_COLORS, REACTION_PASTEL_COLORS, REACTION_ORDER, type ReactionType, isReactionType } from "@/components/reaction-icons";
 import { displayProfession } from "@/lib/user-display";
 import { cn } from "@/lib/utils";
 
@@ -324,12 +324,12 @@ export function PostEngagementSummary({
             {(topReactions.length ? topReactions : ["Like"]).map((label, index) => (
               <span
                 key={`${label}-${index}`}
-                className="relative inline-flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-white shadow-sm ring-1 ring-black/5 dark:border-gray-950 dark:bg-gray-950 dark:ring-white/10"
-                style={{ zIndex: 3 - index }}
+                className="relative inline-flex h-5 w-5 items-center justify-center rounded-full"
+                style={{ zIndex: 3 - index, backgroundColor: REACTION_PASTEL_COLORS[isReactionType(label) ? label : "Like"] }}
               >
                 <ReactionIcon
                   type={(isReactionType(label) ? label : "Like") as ReactionType}
-                  size={16}
+                  size={14}
                 />
               </span>
             ))}
@@ -341,7 +341,7 @@ export function PostEngagementSummary({
 }
 
 interface CommentReactionSummaryProps { reactionTypes: string[]; count: number; }
-export function CommentReactionSummary({ reactionTypes, count }: CommentReactionSummaryProps) { if (count === 0) return null; const counts = new Map<string, number>(); for (const rt of reactionTypes) counts.set(rt, (counts.get(rt) || 0) + 1); const topReactions = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([label]) => label); return <span className="inline-flex items-center gap-0.5 ml-1"><span className="flex items-center">{(topReactions.length > 0 ? topReactions : ["Like"]).map((label, idx) => <ReactionIcon key={`${label}-${idx}`} type={(isReactionType(label) ? label : "Like") as ReactionType} size={16} style={{ marginLeft: idx > 0 ? -3 : 0, zIndex: 3 - idx } as React.CSSProperties} />)}</span><span className="text-xs text-gray-500 dark:text-gray-400 ml-0.5">{count}</span></span>; }
+export function CommentReactionSummary({ reactionTypes, count }: CommentReactionSummaryProps) { if (count === 0) return null; const counts = new Map<string, number>(); for (const rt of reactionTypes) counts.set(rt, (counts.get(rt) || 0) + 1); const topReactions = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([label]) => label); return <span className="inline-flex items-center gap-0.5 ml-1"><span className="flex items-center -space-x-1">{(topReactions.length > 0 ? topReactions : ["Like"]).map((label, idx) => { const type = isReactionType(label) ? label : "Like"; return <span key={`${label}-${idx}`} className="relative inline-flex h-[18px] w-[18px] items-center justify-center rounded-full" style={{ zIndex: 3 - idx, backgroundColor: REACTION_PASTEL_COLORS[type] }}><ReactionIcon type={type} size={13} /></span>; })}</span><span className="text-xs text-gray-500 dark:text-gray-400 ml-0.5">{count}</span></span>; }
 interface PostActionBarProps { children: React.ReactNode; }
 export function PostActionBar({ children }: PostActionBarProps) { return <div className="border-t border-gray-100 dark:border-gray-800 px-2 sm:px-3 py-1.5"><div className="flex w-full items-center justify-between gap-2">{children}</div></div>; }
 interface PostCommentsSectionProps { children: React.ReactNode; }

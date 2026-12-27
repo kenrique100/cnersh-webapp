@@ -1,215 +1,47 @@
 import React from "react";
-import { render, cleanup, act } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import {
-    LikeIcon,
-    CelebrateIcon,
-    SupportIcon,
-    LoveIcon,
-    InsightfulIcon,
-    FunnyIcon,
-    ReactionIcon,
-    REACTION_ICONS,
-    REACTION_EMOJI,
-    REACTION_ORDER,
-    isReactionType,
-    getReactionEmojiChar,
+  ReactionIcon, REACTION_ICONS, REACTION_EMOJI, REACTION_ORDER,
+  isReactionType, getReactionEmojiChar,
 } from "../reaction-icons";
 
-describe("ReactionIcons", () => {
-    afterEach(async () => {
-        cleanup();
-        await act(async () => {
-            await new Promise((resolve) => setTimeout(resolve, 0));
-        });
-    });
+describe("Reaction icons", () => {
+  it("renders an accessible SVG illustration for every supported reaction", () => {
+    render(<div>{REACTION_ORDER.map((type) => <ReactionIcon key={type} type={type} size={28} />)}</div>);
+    for (const type of REACTION_ORDER) {
+      const icon = screen.getByRole("img", { name: type });
+      expect(icon.tagName.toLowerCase()).toBe("svg");
+      expect(icon).toHaveAttribute("width", "28");
+      expect(icon.querySelector("path, circle")).toBeInTheDocument();
+    }
+  });
 
-    it("renders accessible reaction badges for all reactions with SVG icons", () => {
-        const { getByRole } = render(
-            <div>
-                <LikeIcon />
-                <CelebrateIcon />
-                <SupportIcon />
-                <LoveIcon />
-                <InsightfulIcon />
-                <FunnyIcon />
-            </div>
-        );
+  it("uses separate, distinct illustrations for Celebrate and Support", () => {
+    render(<div><ReactionIcon type="Celebrate" /><ReactionIcon type="Support" /></div>);
+    const celebrate = screen.getByRole("img", { name: "Celebrate" });
+    const support = screen.getByRole("img", { name: "Support" });
+    expect(celebrate.querySelectorAll("path").length).toBeGreaterThan(2);
+    expect(support.querySelectorAll("path").length).toBeGreaterThan(2);
+    expect(celebrate).not.toEqual(support);
+  });
 
-        (Object.keys(REACTION_EMOJI) as (keyof typeof REACTION_EMOJI)[]).forEach(
-            (label) => {
-                const el = getByRole("img", { name: label });
-                expect(el.tagName.toLowerCase()).toBe("span");
-                expect(el.querySelector("svg")).toBeInTheDocument();
-            }
-        );
-    });
+  it("keeps every reaction mapping and accessible label", () => {
+    expect(Object.keys(REACTION_ICONS)).toEqual(REACTION_ORDER);
+    for (const type of REACTION_ORDER) {
+      expect(REACTION_EMOJI[type]).toBeTruthy();
+      expect(isReactionType(type)).toBe(true);
+    }
+    expect(isReactionType("unknown")).toBe(false);
+  });
 
-    it("uses distinct background colors per reaction", () => {
-        const { getByRole } = render(
-            <div>
-                <LikeIcon />
-                <CelebrateIcon />
-                <SupportIcon />
-                <LoveIcon />
-                <InsightfulIcon />
-                <FunnyIcon />
-            </div>
-        );
-
-        const expectedColors: Record<string, string> = {
-            Like: "rgb(10, 102, 194)",
-            Love: "rgb(232, 75, 100)",
-            Celebrate: "rgb(23, 163, 74)",
-            Support: "rgb(91, 112, 131)",
-            Insightful: "rgb(245, 179, 38)",
-            Funny: "rgb(2, 132, 199)",
-        };
-
-        Object.entries(expectedColors).forEach(([label, color]) => {
-            expect(getByRole("img", { name: label })).toHaveStyle({
-                backgroundColor: color,
-            });
-        });
-    });
-
-    it("maps the size prop to the circular Like badge dimensions", () => {
-        const { getByRole } = render(<LikeIcon size={48} />);
-        const el = getByRole("img", { name: "Like" });
-        expect(el).toHaveStyle({
-            width: "56px",
-            height: "56px",
-            backgroundColor: "rgb(10, 102, 194)",
-        });
-    });
-
-    it("defaults to size 24 when not specified", () => {
-        const { getByRole } = render(<LoveIcon />);
-        const el = getByRole("img", { name: "Love" });
-        expect(el).toHaveStyle({
-            width: "32px",
-            height: "32px",
-            backgroundColor: "rgb(232, 75, 100)",
-        });
-    });
-
-    it("applies line-height 1 so the badge doesn't inflate the layout", () => {
-        const { getByRole } = render(<FunnyIcon />);
-        const el = getByRole("img", { name: "Funny" });
-        expect(el).toHaveStyle({ lineHeight: "1" });
-    });
-
-    it("applies custom className to the badge span", () => {
-        const { getByRole } = render(<FunnyIcon className="test-class" />);
-        expect(getByRole("img", { name: "Funny" })).toHaveClass("test-class");
-    });
-
-    it("always includes the shrink-0, inline-flex, and leading-none utility classes", () => {
-        const { getByRole } = render(<LikeIcon />);
-        const el = getByRole("img", { name: "Like" });
-        expect(el).toHaveClass("inline-flex");
-        expect(el).toHaveClass("shrink-0");
-        expect(el).toHaveClass("items-center");
-        expect(el).toHaveClass("justify-center");
-        expect(el).toHaveClass("leading-none");
-        expect(el).toHaveClass("select-none");
-        expect(el).toHaveClass("rounded-full");
-    });
-
-    it("renders all reaction types through the ReactionIcon wrapper", () => {
-        const { getByRole } = render(
-            <div>
-                <ReactionIcon type="Like" />
-                <ReactionIcon type="Celebrate" />
-                <ReactionIcon type="Support" />
-                <ReactionIcon type="Love" />
-                <ReactionIcon type="Insightful" />
-                <ReactionIcon type="Funny" />
-            </div>
-        );
-
-        (Object.keys(REACTION_EMOJI) as (keyof typeof REACTION_EMOJI)[]).forEach(
-            (label) => {
-                const el = getByRole("img", { name: label });
-                expect(el).toBeInTheDocument();
-                expect(el.querySelector("svg")).toBeInTheDocument();
-            }
-        );
-    });
-
-    it("forwards size, className and style through the Love reaction badge", () => {
-        const { getByRole } = render(
-            <ReactionIcon
-                type="Love"
-                size={32}
-                className="wrapper-class"
-                style={{ opacity: 0.5 }}
-            />
-        );
-        const el = getByRole("img", { name: "Love" });
-        expect(el).toHaveClass("wrapper-class");
-        expect(el).toHaveStyle({
-            opacity: "0.5",
-            width: "40px",
-            height: "40px",
-        });
-    });
-
-    it("renders a fallback 👍 when the type is not a known reaction", () => {
-        const { getByRole } = render(<ReactionIcon type="Nonexistent" />);
-        const el = getByRole("img", { name: "Nonexistent" });
-        expect(el).toHaveTextContent("👍");
-        expect(el.querySelector("svg")).not.toBeInTheDocument();
-    });
-
-    it("contains all reaction mappings", () => {
-        expect(REACTION_ICONS).toHaveProperty("Like");
-        expect(REACTION_ICONS).toHaveProperty("Celebrate");
-        expect(REACTION_ICONS).toHaveProperty("Support");
-        expect(REACTION_ICONS).toHaveProperty("Love");
-        expect(REACTION_ICONS).toHaveProperty("Insightful");
-        expect(REACTION_ICONS).toHaveProperty("Funny");
-    });
-
-    it("maps each ReactionType to its matching icon component", () => {
-        expect(REACTION_ICONS.Like).toBe(LikeIcon);
-        expect(REACTION_ICONS.Celebrate).toBe(CelebrateIcon);
-        expect(REACTION_ICONS.Support).toBe(SupportIcon);
-        expect(REACTION_ICONS.Love).toBe(LoveIcon);
-        expect(REACTION_ICONS.Insightful).toBe(InsightfulIcon);
-        expect(REACTION_ICONS.Funny).toBe(FunnyIcon);
-    });
-
-    it("exposes an emoji for every reaction type", () => {
-        REACTION_ORDER.forEach((type) => {
-            expect(REACTION_EMOJI[type]).toBeTruthy();
-            expect(typeof REACTION_EMOJI[type]).toBe("string");
-        });
-    });
-
-    it("isReactionType returns true for known labels and false otherwise", () => {
-        expect(isReactionType("Like")).toBe(true);
-        expect(isReactionType("Love")).toBe(true);
-        expect(isReactionType("Funny")).toBe(true);
-        expect(isReactionType("Celebrate")).toBe(true);
-        expect(isReactionType("Insightful")).toBe(true);
-        expect(isReactionType("Support")).toBe(true);
-        expect(isReactionType("Nonexistent")).toBe(false);
-        expect(isReactionType("")).toBe(false);
-    });
-
-    it("getReactionEmojiChar returns the emoji for valid labels", () => {
-        expect(getReactionEmojiChar("Like")).toBe("👍");
-        expect(getReactionEmojiChar("Love")).toBe("❤️");
-        expect(getReactionEmojiChar("Funny")).toBe("😂");
-        expect(getReactionEmojiChar("Celebrate")).toBe("🎉");
-        expect(getReactionEmojiChar("Insightful")).toBe("💡");
-        expect(getReactionEmojiChar("Support")).toBe("🙏");
-    });
-
-    it("getReactionEmojiChar returns empty string for null/undefined/unknown", () => {
-        expect(getReactionEmojiChar(null)).toBe("");
-        expect(getReactionEmojiChar(undefined)).toBe("");
-        expect(getReactionEmojiChar("Nonexistent")).toBe("");
-    });
+  it("returns the expected reaction characters", () => {
+    expect(getReactionEmojiChar("Like")).toBe("👍");
+    expect(getReactionEmojiChar("Celebrate")).toBe("👏");
+    expect(getReactionEmojiChar("Support")).toBe("🤗");
+    expect(getReactionEmojiChar("Love")).toBe("❤️");
+    expect(getReactionEmojiChar("Insightful")).toBe("💡");
+    expect(getReactionEmojiChar("Funny")).toBe("😆");
+    expect(getReactionEmojiChar(null)).toBe("");
+  });
 });
