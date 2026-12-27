@@ -266,6 +266,10 @@ describe("PublicFeedClient", () => {
             expect(screen.getByTestId("reaction-icon-Like")).toBeInTheDocument();
             expect(screen.getByTestId("reaction-icon-Love")).toBeInTheDocument();
             expect(screen.getByTestId("reaction-icon-Celebrate")).toBeInTheDocument();
+            for (const type of ["Like", "Love", "Celebrate"]) {
+                const icon = screen.getByTestId(`reaction-icon-${type}`);
+                expect(icon.parentElement).not.toHaveClass("rounded-full", "border", "bg-white");
+            }
         });
 
         it("handles an empty reaction list without rendering reaction icons", () => {
