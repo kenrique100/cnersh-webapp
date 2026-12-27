@@ -49,21 +49,14 @@ export function ReactionButton({ reaction, onClick, isActive = false, className 
         "group relative flex flex-col items-center gap-1 px-2 sm:px-3 py-2 rounded-xl transition-all duration-200",
         "hover:scale-110 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-400/60",
         isClicked && "animate-bounce-click",
-        isActive && "bg-blue-50 dark:bg-blue-950 ring-1 ring-blue-200 dark:ring-blue-800",
+        isActive && "text-blue-700 dark:text-blue-300",
         className,
       )}
       style={{ animation: isClicked ? "popBounce 0.24s ease-out" : undefined }}
     >
-      <div
-        className={cn(
-          "flex items-center justify-center rounded-full transition-transform duration-200",
-          "group-hover:scale-110 group-hover:drop-shadow-lg",
-          isActive && "ring-2 ring-white dark:ring-gray-950",
-        )}
-        style={{ backgroundColor: color, width: 42, height: 42 }}
-      >
-        <ReactionIcon type={reaction.label} size={24} />
-      </div>
+      <span className="flex h-9 w-9 items-center justify-center transition-transform duration-200 group-hover:scale-110">
+        <ReactionIcon type={reaction.label} size={30} style={{ color }} />
+      </span>
       <span className={cn("text-xs font-medium transition-opacity text-gray-700 dark:text-gray-300", "opacity-0 group-hover:opacity-100")}>{reaction.label}</span>
     </button>
   );
