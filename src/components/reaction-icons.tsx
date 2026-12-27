@@ -58,7 +58,26 @@ export function ReactionIcon({ type, size = 24, className = "", style }: Reactio
         case "Like":
             return <svg {...common}><path d="M19 29 30 11c2-4 8-3 8 2l-2 10h12c5 0 8 4 7 9l-4 20c-1 4-4 6-8 6H25c-4 0-6-3-6-7V29Z" fill="#F5B98D" stroke="#9A5B3C" strokeWidth="2.4" strokeLinejoin="round"/><path d="M8 27h12v29H8z" fill="#2878C8" stroke="#14549A" strokeWidth="2.4" strokeLinejoin="round"/><path d="m30 13-2 10" stroke="#FFE0C6" strokeWidth="3" strokeLinecap="round"/></svg>;
         case "Celebrate":
-            return <svg {...common}><path d="m14 14 8-5 13 25-8 5z" fill="#F2B88C" stroke="#8D5B43" strokeWidth="2"/><path d="m35 39 8-5 8 15-8 5z" fill="#E8A97C" stroke="#8D5B43" strokeWidth="2"/><path d="m19 12 5-5 7 9-5 5zm22 21 6-6 8 8-6 6z" fill="#F7C9A5" stroke="#8D5B43" strokeWidth="1.8"/><path d="m8 6 4 5m8-9 1 7m29 2 6-4m-3 16 7 1" stroke="#4EAD70" strokeWidth="3" strokeLinecap="round"/><path d="m12 25 7-4 8 14-7 4z" fill="#7BCB91" opacity=".9"/></svg>;
+            return <svg {...common}>
+                <g stroke="#8D5B43" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round">
+                    <path d="M9 36 18 20c2-4 5-6 8-4l5 3-9 19-7 7-6-4c-2-1-2-3 0-5Z" fill="#F4C39E"/>
+                    <path d="m18 20 5-8c1-2 4-2 5 0l3 4-6 9" fill="#FFD4B1"/>
+                    <path d="m22 23 6-10c1-2 4-2 5 0l2 4-7 11" fill="#F7C9A5"/>
+                    <path d="m28 27 7-10c1-2 4-2 5 0l1 4-8 12" fill="#F3B88F"/>
+                    <path d="m34 33 7-8c2-2 5-1 6 1l-4 8-8 10-9 4-8-5" fill="#E9AE83"/>
+                    <path d="m55 37-9-16c-2-4-5-6-8-4l-5 3 9 19 7 7 6-4c2-1 2-3 0-5Z" fill="#F4C39E"/>
+                    <path d="m46 21-5-9c-1-2-4-2-5 0l-3 4 6 9" fill="#FFD4B1"/>
+                    <path d="m42 24-6-10c-1-2-4-2-5 0l-2 4 7 11" fill="#F7C9A5"/>
+                    <path d="m36 28-7-10c-1-2-4-2-5 0l-1 4 8 12" fill="#F3B88F"/>
+                    <path d="m30 34-7-8c-2-2-5-1-6 1l4 8 8 10 9 4 8-5" fill="#E9AE83"/>
+                    <path d="m7 47 8 5 6-8-8-5z" fill="#54A9D8" stroke="#2878A8"/>
+                    <path d="m57 47-8 5-6-8 8-5z" fill="#54A9D8" stroke="#2878A8"/>
+                </g>
+                <g fill="none" stroke="#55B879" strokeWidth="2.5" strokeLinecap="round">
+                    <path d="m8 12 3 3m7-10 1 5m28-3-2 5m11 3 3-3m-1 15 4 1"/>
+                </g>
+                <path d="m29 5 2 4m-17 9-4-2m35-8 3-3" stroke="#E9B64D" strokeWidth="2.5" strokeLinecap="round"/>
+            </svg>;
         case "Support":
             return <svg {...common}><path d="M12 42c5-9 10-15 17-18 4-2 7 1 5 5l-5 7 10-8c4-3 8 1 5 5l-9 11c-4 5-9 8-16 8H12z" fill="#E9B18A" stroke="#9B684D" strokeWidth="2.2" strokeLinejoin="round"/><path d="M31 17c-5-7-15-3-13 5 1 5 9 10 13 13 4-3 12-8 13-13 2-8-8-12-13-5Z" fill="#D86B91" stroke="#A94470" strokeWidth="2"/><path d="m8 49 7-2m30-3 8 1" stroke="#F7D0B1" strokeWidth="3" strokeLinecap="round"/></svg>;
         case "Love":
