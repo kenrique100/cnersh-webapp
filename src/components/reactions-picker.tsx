@@ -171,7 +171,7 @@ export function ReactionsPicker({
         >
             {showQuickPicker && (
                 <div
-                    className="absolute bottom-full left-0 mb-3 flex items-end gap-1.5 rounded-full border border-gray-200 bg-white px-3 py-2.5 shadow-[0_8px_24px_rgba(0,0,0,0.18)] dark:border-gray-700 dark:bg-gray-900 z-50 animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-200"
+                    className="absolute bottom-full left-0 z-50 mb-3 flex items-center gap-1.5 rounded-full border border-gray-200/90 bg-white px-2.5 py-2 shadow-[0_6px_22px_rgba(0,0,0,0.16)] ring-1 ring-black/[0.03] dark:border-gray-700 dark:bg-gray-900 dark:ring-white/[0.06] animate-in fade-in zoom-in-95 slide-in-from-bottom-2 duration-200"
                     onMouseEnter={() => { if (leaveTimerRef.current) clearTimeout(leaveTimerRef.current); }}
                     onMouseLeave={handleMouseLeave}
                 >
@@ -181,11 +181,11 @@ export function ReactionsPicker({
                             type="button"
                             disabled={isSubmitting}
                             onClick={() => void handleQuickReact(r.label)}
-                            className={cn("group relative flex shrink-0 items-center justify-center rounded-full transition-transform duration-150 ease-out hover:z-10 hover:-translate-y-2 hover:scale-125 focus-visible:z-10 focus-visible:-translate-y-2 focus-visible:scale-125 focus-visible:outline-none cursor-pointer", "h-11 w-11")}
+                            className={cn("group relative flex shrink-0 items-center justify-center rounded-full transition-transform duration-150 ease-out hover:z-10 hover:-translate-y-2 hover:scale-125 focus-visible:z-10 focus-visible:-translate-y-2 focus-visible:scale-125 focus-visible:outline-none cursor-pointer", "h-10 w-10")}
                             title={r.tooltip}
                             aria-label={r.tooltip}
                         >
-                            <span className="flex h-full w-full items-center justify-center rounded-full shadow-sm" style={{ backgroundColor: REACTION_PASTEL_COLORS[r.label] }}><ReactionIcon type={r.label} size={38} className="select-none" /></span>
+                            <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-2 border-white shadow-[0_1px_3px_rgba(0,0,0,0.12)] ring-1 ring-black/[0.04] dark:border-gray-800 dark:ring-white/[0.08]" style={{ backgroundColor: REACTION_PASTEL_COLORS[r.label] }}><ReactionIcon type={r.label} size={35} className="select-none" /></span>
                             <span
                                 role="tooltip"
                                 className="pointer-events-none absolute bottom-full left-1/2 z-[60] mb-2 w-max min-w-max -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-900 px-2.5 py-1.5 text-[11px] font-semibold leading-none text-white opacity-0 shadow-lg transition-opacity duration-100 group-hover:opacity-100 group-focus-visible:opacity-100"
