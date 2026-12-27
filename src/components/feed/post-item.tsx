@@ -47,7 +47,7 @@ import {
     postHasMedia,
 } from "@/components/post-card";
 import { ReactionsPicker } from "@/components/reactions-picker";
-import { ReactionIcon, isReactionType, REACTION_COLORS, REACTION_PASTEL_COLORS, type ReactionType } from "@/components/reaction-icons";
+import { ReactionIcon, isReactionType, REACTION_COLORS, type ReactionType } from "@/components/reaction-icons";
 import { createReport } from "@/app/actions/admin";
 import {
     getPostComments,
@@ -796,15 +796,10 @@ export default function PostItem({
                             return (
                                 <span
                                     key={reaction}
-                                    className="relative inline-flex h-7 w-7 items-center justify-center rounded-full border-2 shadow-sm"
-                                    style={{
-                                        zIndex: 3 - index,
-                                        backgroundColor: REACTION_PASTEL_COLORS[reactionType],
-                                        borderColor: REACTION_COLORS[reactionType],
-                                        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.14)",
-                                    }}
+                                    className="relative inline-flex h-6 w-6 items-center justify-center"
+                                    style={{ zIndex: 3 - index }}
                                 >
-                                    <ReactionIcon type={reactionType} size={17} />
+                                    <ReactionIcon type={reactionType} size={19} style={{ color: REACTION_COLORS[reactionType] }} />
                                 </span>
                             );
                         })}

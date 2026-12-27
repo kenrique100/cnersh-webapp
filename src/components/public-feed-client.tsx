@@ -30,7 +30,7 @@ import {
     renderPostContent,
     postHasMedia,
 } from "@/components/post-card";
-import { ReactionIcon, isReactionType } from "@/components/reaction-icons";
+import { ReactionIcon, isReactionType, REACTION_COLORS } from "@/components/reaction-icons";
 
 interface PostUser {
     id: string;
@@ -177,10 +177,10 @@ export default function PublicFeedClient({ posts }: PublicFeedClientProps) {
                                     .map((reaction, index) => (
                                         <span
                                             key={reaction}
-                                            className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-white bg-white dark:border-gray-950 dark:bg-gray-950"
-                                            style={{ zIndex: 3 - index }}
+                                            className="inline-flex h-5 w-5 items-center justify-center"
+                                            style={{ zIndex: 3 - index, color: REACTION_COLORS[reaction] }}
                                         >
-                                            <ReactionIcon type={reaction} size={16} />
+                                            <ReactionIcon type={reaction} size={17} />
                                         </span>
                                     ))}
                             </div>

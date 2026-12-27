@@ -139,7 +139,8 @@ describe("ReactionsPicker", () => {
             const pill = celebrateButton.parentElement;
             expect(pill).toHaveClass("rounded-full", "bg-white");
             expect(pill).not.toHaveClass("border");
-            expect(screen.getByTestId("icon-Celebrate-29")).toBeInTheDocument();
+            expect(celebrateButton).not.toHaveClass("rounded-full", "bg-white");
+            expect(screen.getByTestId("icon-Celebrate-31")).toBeInTheDocument();
         });
 
         it("shows reaction names in a horizontal tooltip above each icon", () => {
