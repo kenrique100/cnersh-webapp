@@ -325,12 +325,11 @@ export function PostEngagementSummary({
               <span
                 key={`${label}-${index}`}
                 className="relative inline-flex h-5 w-5 items-center justify-center rounded-full"
-                style={{ zIndex: 3 - index }}
+                style={{ zIndex: 3 - index, backgroundColor: REACTION_PASTEL_COLORS[isReactionType(label) ? label : "Like"] }}
               >
                 <ReactionIcon
                   type={(isReactionType(label) ? label : "Like") as ReactionType}
                   size={14}
-                  style={{ backgroundColor: REACTION_PASTEL_COLORS[isReactionType(label) ? label : "Like"], borderRadius: "9999px", padding: "1px" }}
                 />
               </span>
             ))}
