@@ -727,7 +727,7 @@ export default function PostItem({
                     )}
 
                 {!editingPost && post.linkUrl && (
-                    <div className="px-3 sm:px-4 py-1.5">
+                    <div className="px-3 sm:px-4 py-1">
                         <LinkPreviewCard
                             url={post.linkUrl ?? undefined}
                             linkType={post.linkType ?? undefined}
