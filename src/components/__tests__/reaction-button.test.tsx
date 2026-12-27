@@ -4,9 +4,8 @@ import { render, screen, fireEvent, waitFor, act, cleanup } from "@testing-libra
 import userEvent from "@testing-library/user-event";
 import "@testing-library/jest-dom";
 import { ReactionButton, ReactionPicker } from "../reaction-button";
-import { type ReactionType } from "@/components/reaction-icons";   // <--- added
+import { type ReactionType } from "@/components/reaction-icons";
 
-// Prevent style injection from leaving extra DOM in tests
 beforeEach(() => {
     const existing = document.getElementById('reaction-animations');
     if (existing) existing.remove();
@@ -161,7 +160,6 @@ describe("ReactionButton", () => {
 });
 
 describe("ReactionPicker", () => {
-    // Explicitly typed array fixes TS error
     const mockReactions: { label: ReactionType; color?: string }[] = [
         { label: "Like", color: "#0A66C2" },
         { label: "Celebrate", color: "#57C27D" },
@@ -254,7 +252,7 @@ describe("ReactionPicker", () => {
             expect(picker).toHaveClass("flex");
             expect(picker).toHaveClass("items-center");
             expect(picker).toHaveClass("bg-white");
-            expect(picker).toHaveClass("rounded-2xl");   // corrected class name
+            expect(picker).toHaveClass("rounded-2xl");
             expect(picker).toHaveClass("shadow-lg");
         });
     });
