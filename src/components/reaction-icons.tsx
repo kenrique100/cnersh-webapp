@@ -2,164 +2,85 @@
 
 import React from "react";
 
-export type ReactionType =
-    | "Like"
-    | "Celebrate"
-    | "Support"
-    | "Love"
-    | "Insightful"
-    | "Funny";
+export type ReactionType = "Like" | "Celebrate" | "Support" | "Love" | "Insightful" | "Funny";
 
-/** WhatsApp-style order: most-used reactions first. */
+/** Order and labels mirror the familiar six-reaction interaction. */
 export const REACTION_ORDER: ReactionType[] = [
-    "Like",
-    "Love",
-    "Funny",
-    "Celebrate",
-    "Insightful",
-    "Support",
+    "Like", "Celebrate", "Support", "Love", "Insightful", "Funny",
 ];
 
-/** The single source of truth for how each reaction renders. */
 export const REACTION_EMOJI: Record<ReactionType, string> = {
-    Like: "👍",
-    Love: "❤️",
-    Funny: "😂",
-    Celebrate: "🎉",
-    Insightful: "💡",
-    Support: "🙏",
+    Like: "👍", Celebrate: "👏", Support: "🤗", Love: "❤️", Insightful: "💡", Funny: "😆",
 };
 
-/** Kept for backwards compatibility — no longer used for icon fills. */
 export const REACTION_COLORS: Record<ReactionType, string> = {
-    Like: "#0A66C2",
-    Celebrate: "#17A34A",
-    Support: "#5B7083",
-    Love: "#F56B62",
-    Insightful: "#F5B326",
-    Funny: "#0284C7",
+    Like: "#1877D2", Celebrate: "#238A55", Support: "#8061B5",
+    Love: "#E45A4F", Insightful: "#D99A18", Funny: "#1599B5",
 };
 
 export const REACTION_PASTEL_COLORS: Record<ReactionType, string> = {
-    Like: "#D0E4FF",
-    Celebrate: "#C8F7D5",
-    Support: "#D3DCE6",
-    Love: "#FFD1CD",
-    Insightful: "#FDE7B6",
-    Funny: "#E0F2FE",
-};
-
-/** Badge background color per reaction (LinkedIn/Facebook-style circles). */
-const REACTION_BADGE_COLORS: Record<ReactionType, string> = {
-    Like: "#0A66C2",
-    Love: "#E84B64",
-    Celebrate: "#17A34A",
-    Support: "#5B7083",
-    Insightful: "#F5B326",
-    Funny: "#0284C7",
-};
-
-/** Filled white SVG path per reaction, drawn on the circular badge. */
-const REACTION_ICON_SVG: Record<ReactionType, React.ReactNode> = {
-    Like: (
-        <path d="M7.2 10.1 11.1 2.8c.5-.9 1.6-1.2 2.4-.7.8.5 1.1 1.5.8 2.4l-1.1 3.1h5.2c1.5 0 2.6 1.3 2.4 2.8l-1.2 9.1c-.2 1.2-1.2 2.1-2.4 2.1H7.2V10.1ZM2.5 10h3.2v11.6H2.5z" />
-    ),
-    Love: (
-        <path d="M12 21s-8.2-4.9-9.8-10.1C.8 6.8 3.1 3.5 6.7 3.5c2.2 0 4 1.2 5.3 3 1.3-1.8 3.1-3 5.3-3 3.6 0 5.9 3.3 4.5 7.4C20.2 16.1 12 21 12 21Z" />
-    ),
-    Celebrate: (
-        <path d="M2 22l4-12 9 9-13 3zm19-13.42l-2.14-2.14-2.06 2.07 2.14 2.14L21 8.58zM14.5 6L18 2.5 15.86.36 12.35 3.88 14.5 6zM3.88 12.35L.36 15.86 2.5 18 6 14.5 3.88 12.35zM22 9l-2 2 2 2 2-2-2-2zM14 17l-2 2 2 2 2-2-2-2zM22 17l-2 2 2 2 2-2-2-2z" />
-    ),
-    Support: (
-        <path d="M1 11h4v11H1zm15-7.75C16.31 2.64 14.12 2 12 2S7.69 2.64 6 3.25v13.5c1.69.61 3.88 1.25 6 1.25s4.31-.64 6-1.25V3.25zM12 16c-2.29 0-4.25-.5-6-1.18V4.89c1.62-.5 3.75-1.14 6-1.14s4.38.64 6 1.14v9.93c-1.75.68-3.71 1.18-6 1.18zm7 0v-5h4v11h-4zm-1.5-7.5c-1.5 0-2.5 1-2.5 1s-1-1-2.5-1S10 10 10 10s1 1 2.5 1S15 10 15 10s-.5-1.5-2.5-1.5z" />
-    ),
-    Insightful: (
-        <path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z" />
-    ),
-    Funny: (
-        <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z" />
-    ),
+    Like: "#D9EAFE", Celebrate: "#DDF3D9", Support: "#E9DDF6",
+    Love: "#FBE1DC", Insightful: "#F8EBC8", Funny: "#D8F1F4",
 };
 
 export function isReactionType(value: string): value is ReactionType {
     return (REACTION_ORDER as string[]).includes(value);
 }
 
-/** Convenience: get the emoji character for a label, or "" if unknown. */
 export function getReactionEmojiChar(label: string | null | undefined): string {
-    if (!label) return "";
-    return isReactionType(label) ? REACTION_EMOJI[label] : "";
+    return label && isReactionType(label) ? REACTION_EMOJI[label] : "";
 }
 
 export interface ReactionIconProps {
     type: ReactionType | string;
-    /** Font size in pixels. Default 24. */
     size?: number;
     className?: string;
     style?: React.CSSProperties;
 }
 
-export function ReactionIcon({
-                                 type,
-                                 size = 24,
-                                 className = "",
-                                 style,
-                             }: ReactionIconProps) {
-    if (!isReactionType(type)) {
-        return (
-            <span
-                role="img"
-                aria-label={String(type)}
-                className={`inline-flex shrink-0 items-center justify-center leading-none select-none ${className}`}
-                style={{ fontSize: size, lineHeight: 1, ...style }}
-            >
-                👍
-            </span>
-        );
-    }
+/**
+ * Original, inline SVG reaction illustrations. The art is intentionally drawn
+ * in this project rather than using platform emoji fonts, so it stays crisp
+ * and visually consistent across operating systems and browsers.
+ */
+export function ReactionIcon({ type, size = 24, className = "", style }: ReactionIconProps) {
+    const common = {
+        viewBox: "0 0 64 64",
+        width: size,
+        height: size,
+        className: `inline-block shrink-0 select-none ${className}`,
+        style,
+        role: "img" as const,
+        "aria-label": type,
+    };
 
-    const diameter = size + 8;
-    return (
-        <span
-            role="img"
-            aria-label={type}
-            className={`inline-flex shrink-0 items-center justify-center leading-none rounded-full select-none shadow-sm ${className}`}
-            style={{
-                width: diameter,
-                height: diameter,
-                backgroundColor: REACTION_BADGE_COLORS[type],
-                lineHeight: 1,
-                ...style,
-            }}
-        >
-            <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                width={size}
-                height={size}
-                fill="white"
-            >
-                {REACTION_ICON_SVG[type]}
-            </svg>
-        </span>
-    );
+    switch (type) {
+        case "Like":
+            return <svg {...common}><path d="M19 29 30 11c2-4 8-3 8 2l-2 10h12c5 0 8 4 7 9l-4 20c-1 4-4 6-8 6H25c-4 0-6-3-6-7V29Z" fill="#F5B98D" stroke="#9A5B3C" strokeWidth="2.4" strokeLinejoin="round"/><path d="M8 27h12v29H8z" fill="#2878C8" stroke="#14549A" strokeWidth="2.4" strokeLinejoin="round"/><path d="m30 13-2 10" stroke="#FFE0C6" strokeWidth="3" strokeLinecap="round"/></svg>;
+        case "Celebrate":
+            return <svg {...common}><path d="m14 14 8-5 13 25-8 5z" fill="#F2B88C" stroke="#8D5B43" strokeWidth="2"/><path d="m35 39 8-5 8 15-8 5z" fill="#E8A97C" stroke="#8D5B43" strokeWidth="2"/><path d="m19 12 5-5 7 9-5 5zm22 21 6-6 8 8-6 6z" fill="#F7C9A5" stroke="#8D5B43" strokeWidth="1.8"/><path d="m8 6 4 5m8-9 1 7m29 2 6-4m-3 16 7 1" stroke="#4EAD70" strokeWidth="3" strokeLinecap="round"/><path d="m12 25 7-4 8 14-7 4z" fill="#7BCB91" opacity=".9"/></svg>;
+        case "Support":
+            return <svg {...common}><path d="M12 42c5-9 10-15 17-18 4-2 7 1 5 5l-5 7 10-8c4-3 8 1 5 5l-9 11c-4 5-9 8-16 8H12z" fill="#E9B18A" stroke="#9B684D" strokeWidth="2.2" strokeLinejoin="round"/><path d="M31 17c-5-7-15-3-13 5 1 5 9 10 13 13 4-3 12-8 13-13 2-8-8-12-13-5Z" fill="#D86B91" stroke="#A94470" strokeWidth="2"/><path d="m8 49 7-2m30-3 8 1" stroke="#F7D0B1" strokeWidth="3" strokeLinecap="round"/></svg>;
+        case "Love":
+            return <svg {...common}><path d="M32 54S8 39 8 22C8 8 25 5 32 18 39 5 56 8 56 22c0 17-24 32-24 32Z" fill="#F05B55" stroke="#C83F42" strokeWidth="2.5" strokeLinejoin="round"/><path d="M17 21c1-5 5-7 9-6" fill="none" stroke="#FFB1A7" strokeWidth="4" strokeLinecap="round"/><path d="m43 12 2-5m7 12 5-2" stroke="#F6A15E" strokeWidth="2.5" strokeLinecap="round"/></svg>;
+        case "Insightful":
+            return <svg {...common}><path d="M32 7c-12 0-20 9-20 20 0 8 4 13 10 18 2 2 3 4 3 7h14c0-3 1-5 3-7 6-5 10-10 10-18C52 16 44 7 32 7Z" fill="#FFD34F" stroke="#B77A1F" strokeWidth="2.5"/><path d="M25 52h14m-12 5h10" stroke="#8E6A37" strokeWidth="3" strokeLinecap="round"/><path d="M23 28c0-6 4-10 9-10" stroke="#FFF2B4" strokeWidth="4" strokeLinecap="round"/><path d="m32 1 0 4m22 7-4 3M10 12l4 3" stroke="#DDA52B" strokeWidth="2.5" strokeLinecap="round"/></svg>;
+        case "Funny":
+            return <svg {...common}><circle cx="32" cy="32" r="25" fill="#72D5DB" stroke="#258EA1" strokeWidth="2.5"/><path d="M19 26c3-4 7-4 10 0m6 0c3-4 7-4 10 0" fill="none" stroke="#27566A" strokeWidth="3.5" strokeLinecap="round"/><path d="M18 36c4 11 24 16 31 0-8 4-22 4-31 0Z" fill="#FFF" stroke="#27566A" strokeWidth="2.2" strokeLinejoin="round"/><path d="M27 41h10l-2 8h-6z" fill="#F27B86"/><path d="M14 18 9 13m41 5 5-5" stroke="#D5FFFF" strokeWidth="3" strokeLinecap="round"/></svg>;
+        default:
+            return <svg {...common}><circle cx="32" cy="32" r="25" fill="#D9EAFE"/><text x="32" y="43" textAnchor="middle" fontSize="34">👍</text></svg>;
+    }
 }
 
-
 type SimpleIconProps = Omit<ReactionIconProps, "type">;
-
-export function LikeIcon(props: SimpleIconProps) { return <ReactionIcon type="Like" {...props} />; }
-export function CelebrateIcon(props: SimpleIconProps) { return <ReactionIcon type="Celebrate" {...props} />; }
-export function SupportIcon(props: SimpleIconProps) { return <ReactionIcon type="Support" {...props} />; }
-export function LoveIcon(props: SimpleIconProps) { return <ReactionIcon type="Love" {...props} />; }
-export function InsightfulIcon(props: SimpleIconProps) { return <ReactionIcon type="Insightful" {...props} />; }
-export function FunnyIcon(props: SimpleIconProps) { return <ReactionIcon type="Funny" {...props} />; }
+export const LikeIcon = (props: SimpleIconProps) => <ReactionIcon type="Like" {...props} />;
+export const CelebrateIcon = (props: SimpleIconProps) => <ReactionIcon type="Celebrate" {...props} />;
+export const SupportIcon = (props: SimpleIconProps) => <ReactionIcon type="Support" {...props} />;
+export const LoveIcon = (props: SimpleIconProps) => <ReactionIcon type="Love" {...props} />;
+export const InsightfulIcon = (props: SimpleIconProps) => <ReactionIcon type="Insightful" {...props} />;
+export const FunnyIcon = (props: SimpleIconProps) => <ReactionIcon type="Funny" {...props} />;
 
 export const REACTION_ICONS: Record<ReactionType, React.ComponentType<SimpleIconProps>> = {
-    Like: LikeIcon,
-    Celebrate: CelebrateIcon,
-    Support: SupportIcon,
-    Love: LoveIcon,
-    Insightful: InsightfulIcon,
-    Funny: FunnyIcon,
+    Like: LikeIcon, Celebrate: CelebrateIcon, Support: SupportIcon,
+    Love: LoveIcon, Insightful: InsightfulIcon, Funny: FunnyIcon,
 };
