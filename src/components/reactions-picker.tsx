@@ -181,11 +181,11 @@ export function ReactionsPicker({
                             type="button"
                             disabled={isSubmitting}
                             onClick={() => void handleQuickReact(r.label)}
-                            className={cn("group relative flex shrink-0 items-center justify-center rounded-full transition-transform duration-150 ease-out hover:z-10 hover:-translate-y-1.5 hover:scale-110 focus-visible:z-10 focus-visible:-translate-y-1.5 focus-visible:scale-110 focus-visible:outline-none cursor-pointer", "h-9 w-9")}
+                            className={cn("group relative flex shrink-0 items-center justify-center border-0 bg-transparent p-0 shadow-none outline-none ring-0 transition-transform duration-150 ease-out hover:z-10 hover:-translate-y-1.5 hover:scale-110 focus-visible:z-10 focus-visible:-translate-y-1.5 focus-visible:scale-110 focus-visible:outline-none cursor-pointer", "h-9 w-9")}
                             title={r.tooltip}
                             aria-label={r.tooltip}
                         >
-                            <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full" style={{ backgroundColor: REACTION_PASTEL_COLORS[r.label] }}><ReactionIcon type={r.label} size={29} className="select-none" /></span>
+                            <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full border-0 shadow-none ring-0" style={{ backgroundColor: REACTION_PASTEL_COLORS[r.label] }}><ReactionIcon type={r.label} size={29} className="select-none" /></span>
                             <span
                                 role="tooltip"
                                 className="pointer-events-none absolute bottom-full left-1/2 z-[60] mb-2 w-max min-w-max -translate-x-1/2 whitespace-nowrap rounded-md bg-gray-900 px-2.5 py-1.5 text-[11px] font-semibold leading-none text-white opacity-0 shadow-lg transition-opacity duration-100 group-hover:opacity-100 group-focus-visible:opacity-100"
