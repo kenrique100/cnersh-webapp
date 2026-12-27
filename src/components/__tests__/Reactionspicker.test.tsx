@@ -131,6 +131,17 @@ describe("ReactionsPicker", () => {
             expect(screen.getByTitle("Celebrate")).toBeInTheDocument();
         });
 
+        it("uses a compact borderless pill and smaller reaction artwork", () => {
+            render(<ReactionsPicker postId="post1" />);
+            const container = screen.getByRole("button").parentElement!;
+            hoverAndShow(container);
+            const celebrateButton = screen.getByTitle("Celebrate");
+            const pill = celebrateButton.parentElement;
+            expect(pill).toHaveClass("rounded-full", "bg-white");
+            expect(pill).not.toHaveClass("border");
+            expect(screen.getByTestId("icon-Celebrate-29")).toBeInTheDocument();
+        });
+
         it("shows reaction names in a horizontal tooltip above each icon", () => {
             render(<ReactionsPicker postId="post1" />);
             const container = screen.getByRole("button").parentElement!;
