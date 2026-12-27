@@ -170,7 +170,7 @@ export default function LinkPreviewCard({
                             <GlobeIcon className="h-8 w-8 text-gray-400" />
                         </div>
                     )}
-                    <div className="flex-1 min-w-0 max-w-full overflow-hidden p-3 space-y-1">
+                    <div className="flex-1 min-w-0 max-w-full overflow-hidden p-2.5 space-y-1">
                         <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 group-hover:text-blue-600 dark:group-hover:text-blue-400 line-clamp-2 leading-snug">
                             {title}
                         </p>
@@ -179,7 +179,7 @@ export default function LinkPreviewCard({
                                 {description}
                             </p>
                         )}
-                        <div className="flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500 pt-1">
+                        <div className="flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500 pt-0.5">
                             <GlobeIcon className="h-3 w-3 shrink-0" />
                             <span className="truncate">{displayDomain}</span>
                         </div>
