@@ -66,4 +66,27 @@ export const RATE_LIMITS = Object.freeze({
         windowMs: 60 * 1000,
         maxRequests: 10,
     }),
+    // Submission writes are expensive (serializable transaction + reviewer selection).
+    protocolSubmit: Object.freeze({
+        windowMs: 60 * 60 * 1000,
+        maxRequests: 5,
+    }),
+    // Community writes are limited per authenticated actor, not per IP, so
+    // multiple admins behind the same institutional network do not block one another.
+    communityTopicCreate: Object.freeze({
+        windowMs: 10 * 60 * 1000,
+        maxRequests: 5,
+    }),
+    communityReplyCreate: Object.freeze({
+        windowMs: 60 * 1000,
+        maxRequests: 20,
+    }),
+    communityReaction: Object.freeze({
+        windowMs: 60 * 1000,
+        maxRequests: 60,
+    }),
+    communityPollVote: Object.freeze({
+        windowMs: 60 * 1000,
+        maxRequests: 20,
+    }),
 });
