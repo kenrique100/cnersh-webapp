@@ -562,6 +562,12 @@ async function canDeleteCommunityContent(
 
 export async function deleteTopic(topicId: string) {
     const actor = await requireCommunityAccess();
+    await enforceCommunityWriteLimit(
+        actor.session.user.id,
+        RATE_LIMITS.communityTopicCreate,
+        "community-topic-edit",
+        "Too many topic edits."
+    );
     const id = idSchema.parse(topicId);
     const topic = await db.communityTopic.findUnique({
         where: { id },
@@ -611,6 +617,12 @@ export async function deleteReply(replyId: string) {
 
 export async function editReply(replyId: string, content: string) {
     const { session } = await requireCommunityAccess();
+    await enforceCommunityWriteLimit(
+        session.user.id,
+        RATE_LIMITS.communityReplyCreate,
+        "community-reply-edit",
+        "Too many reply edits."
+    );
     const id = idSchema.parse(replyId);
     const safeContent = contentText.parse(content);
     const reply = await db.communityReply.findUnique({
