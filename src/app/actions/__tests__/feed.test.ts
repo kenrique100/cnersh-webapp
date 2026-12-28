@@ -460,6 +460,33 @@ describe('getPosts', () => {
         expect(post.recentActivity.commentCount).toBe(2);
     });
 
+    it("includes the viewer's own reaction even when it is older than the latest ten", async () => {
+        mockedDb.post.findMany = jest.fn().mockResolvedValue([
+            makeFeedPostRow({
+                id: "p1",
+                likes: Array.from({ length: 10 }, (_, index) => ({
+                    userId: `other-${index}`,
+                    reactionType: "Like",
+                    user: { id: `other-${index}`, name: `Other ${index}`, image: null },
+                })),
+            }),
+        ]);
+        mockedDb.post.count = jest.fn().mockResolvedValue(1);
+        mockedDb.postReadStatus.findMany = jest.fn().mockResolvedValue([]);
+        mockedDb.like.findMany = jest.fn().mockResolvedValue([{
+            postId: "p1",
+            userId: "user-1",
+            reactionType: "Love",
+            user: { name: "Test User" },
+        }]);
+
+        const result = await getPosts(1, 10);
+
+        expect(result.posts[0].likes).toEqual(expect.arrayContaining([
+            expect.objectContaining({ userId: "user-1", reactionType: "Love", userName: "Test User" }),
+        ]));
+    });
+
     it('marks posts as unread when there is no read row', async () => {
         mockedDb.post.findMany = jest.fn().mockResolvedValue([
             makeFeedPostRow({ id: 'p1', userId: 'someone-else' }),
