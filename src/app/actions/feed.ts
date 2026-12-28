@@ -359,11 +359,11 @@ export const getCachedPublicPosts = unstable_cache(
     { revalidate: 60, tags: ["public-posts"] }
 );
 
-export async function toggleLike(postId: string, reactionType: string = "Like") {
+export async function toggleLike(postId: string, reactionType: string | null = "Like") {
     const session = await verifiedAuthSession();
     await enforceActionRateLimit(session.user.id, RATE_LIMITS.likeToggle, "post-like", "You're reacting too quickly.");
     const safePostId = idSchema.parse(postId);
-    const normalizedReactionType = reactionSchema.parse(reactionType);
+    const normalizedReactionType = reactionType === null ? null : reactionSchema.parse(reactionType);
     const post = await db.post.findUnique({
         where: { id: safePostId },
         select: { userId: true, deleted: true, user: { select: { role: true, email: true, name: true } } },
@@ -374,57 +374,63 @@ export async function toggleLike(postId: string, reactionType: string = "Like") 
         where: { postId_userId: { postId: safePostId, userId: session.user.id } },
     });
 
+    // A null reaction is an explicit remove command from the picker. The
+    // compound unique key guarantees one row per user/post at the database level.
+    if (existing && (normalizedReactionType === null || existing.reactionType === normalizedReactionType)) {
+        await db.like.delete({ where: { id: existing.id } });
+        return { liked: false, reactionType: null };
+    }
+
+    if (normalizedReactionType === null) {
+        return { liked: false, reactionType: null };
+    }
+
     if (existing) {
-        if (existing.reactionType === normalizedReactionType) {
-            await db.like.delete({ where: { id: existing.id } });
-            return { liked: false, reactionType: null };
-        } else {
-            await db.like.update({
-                where: { id: existing.id },
-                data: { reactionType: normalizedReactionType },
-            });
-            return { liked: true, reactionType: normalizedReactionType };
-        }
-    } else {
-        await db.like.create({
-            data: { postId: safePostId, userId: session.user.id, reactionType: normalizedReactionType },
+        await db.like.update({
+            where: { id: existing.id },
+            data: { reactionType: normalizedReactionType },
         });
-
-        try {
-            if (post.userId !== session.user.id) {
-                const likeMessage = `${session.user.name || "Someone"} liked your post`;
-                await db.notification.create({
-                    data: {
-                        type: "LIKE",
-                        message: likeMessage,
-                        link: "/feeds",
-                        userId: post.userId,
-                    },
-                });
-                if (post.user?.email) {
-                    sendNotificationEmail({
-                        to: post.user.email,
-                        userName: post.user.name || "User",
-                        notificationMessage: likeMessage,
-                        notificationType: "LIKE",
-                        actionUrl: "/feeds",
-                    }).catch((err) => console.error("Error sending like email:", err));
-                }
-            }
-            if (!isAdminRole(post.user?.role)) {
-                await notifyAdmins({
-                    type: "LIKE",
-                    message: `${session.user.name || "A user"} liked a post`,
-                    link: "/feeds",
-                    excludeUserId: session.user.id,
-                });
-            }
-        } catch (error) {
-            console.error("Error creating like notification:", error);
-        }
-
         return { liked: true, reactionType: normalizedReactionType };
     }
+
+    await db.like.create({
+        data: { postId: safePostId, userId: session.user.id, reactionType: normalizedReactionType },
+    });
+
+    try {
+        if (post.userId !== session.user.id) {
+            const likeMessage = `${session.user.name || "Someone"} reacted to your post`;
+            await db.notification.create({
+                data: {
+                    type: "LIKE",
+                    message: likeMessage,
+                    link: "/feeds",
+                    userId: post.userId,
+                },
+            });
+            if (post.user?.email) {
+                sendNotificationEmail({
+                    to: post.user.email,
+                    userName: post.user.name || "User",
+                    notificationMessage: likeMessage,
+                    notificationType: "LIKE",
+                    actionUrl: "/feeds",
+                }).catch((err) => console.error("Error sending reaction email:", err));
+            }
+        }
+        if (!isAdminRole(post.user?.role)) {
+            await notifyAdmins({
+                type: "LIKE",
+                message: `${session.user.name || "A user"} reacted to a post`,
+                link: "/feeds",
+                excludeUserId: session.user.id,
+            });
+        }
+    } catch (error) {
+        console.error("Error creating reaction notification:", error);
+    }
+
+    return { liked: true, reactionType: normalizedReactionType };
 }
 
 export async function addComment(postId: string, content: string, parentId?: string) {
