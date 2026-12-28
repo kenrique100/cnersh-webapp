@@ -1,4 +1,3 @@
-// src/lib/__tests__/auth-utils.test.ts
 
 const mockGetSession = jest.fn();
 const mockHeaders = jest.fn();
@@ -150,8 +149,6 @@ describe('verifiedAuthSession', () => {
         const result = await verifiedAuthSession();
 
         expect(result).toBe(session);
-        // findUnique is only called for the banned/deleted account check,
-        // not for the welcome-email side effect that authIsRequired performs.
         expect(mockFindUnique).toHaveBeenCalledTimes(1);
         expect(mockSendWelcomeEmail).not.toHaveBeenCalled();
     });
@@ -357,6 +354,7 @@ describe('authIsNotRequired', () => {
 
     it('redirects to /admin when role is admin', async () => {
         mockGetSession.mockResolvedValueOnce({ session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'admin-1', role: 'admin', emailVerified: true } });
+        mockFindUnique.mockResolvedValueOnce({ banned: false });
 
         await expect(authIsNotRequired()).rejects.toThrow('NEXT_REDIRECT:/admin');
         expect(mockRedirect).toHaveBeenCalledWith('/admin');
@@ -364,6 +362,7 @@ describe('authIsNotRequired', () => {
 
     it('redirects to /admin when role is secretariat', async () => {
         mockGetSession.mockResolvedValueOnce({ session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'super-1', role: 'secretariat', emailVerified: true } });
+        mockFindUnique.mockResolvedValueOnce({ banned: false });
 
         await expect(authIsNotRequired()).rejects.toThrow('NEXT_REDIRECT:/admin');
         expect(mockRedirect).toHaveBeenCalledWith('/admin');
@@ -371,6 +370,7 @@ describe('authIsNotRequired', () => {
 
     it('redirects to /dashboard for regular user role', async () => {
         mockGetSession.mockResolvedValueOnce({ session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'user-1', role: 'user', emailVerified: true } });
+        mockFindUnique.mockResolvedValueOnce({ banned: false });
 
         await expect(authIsNotRequired()).rejects.toThrow('NEXT_REDIRECT:/dashboard');
         expect(mockRedirect).toHaveBeenCalledWith('/dashboard');
@@ -378,6 +378,7 @@ describe('authIsNotRequired', () => {
 
     it('redirects to /dashboard when role is undefined', async () => {
         mockGetSession.mockResolvedValueOnce({ session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'user-1', emailVerified: true } });
+        mockFindUnique.mockResolvedValueOnce({ banned: false });
 
         await expect(authIsNotRequired()).rejects.toThrow('NEXT_REDIRECT:/dashboard');
         expect(mockRedirect).toHaveBeenCalledWith('/dashboard');
@@ -385,6 +386,7 @@ describe('authIsNotRequired', () => {
 
     it('redirects authenticated but unverified users to email verification', async () => {
         mockGetSession.mockResolvedValueOnce({ session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'user-1', role: 'user', emailVerified: false } });
+        mockFindUnique.mockResolvedValueOnce({ banned: false });
 
         await expect(authIsNotRequired()).rejects.toThrow('NEXT_REDIRECT:/verify-email');
         expect(mockRedirect).toHaveBeenCalledWith('/verify-email');
