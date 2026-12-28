@@ -161,7 +161,7 @@ export default function TwoFactorVerification() {
   }, [nextPath, requestedNext, router, emailMode, email]);
 
   const updateDigit = (index: number, raw: string) => {
-    const numeric = raw.replace(/\\D/g, "");
+    const numeric = raw.replace(/\D/g, "");
     if (numeric.length > 1) {
       const pasted = numeric.slice(0, CODE_LENGTH).split("");
       const next = Array(CODE_LENGTH).fill("");
