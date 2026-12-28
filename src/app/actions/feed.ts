@@ -206,13 +206,28 @@ export async function getPosts(page: number = 1, limit: number = 10) {
         ]);
 
         const postIds = posts.map((p) => p.id);
-        const readRows = postIds.length
-            ? await db.postReadStatus.findMany({
-                where: { userId: session.user.id, postId: { in: postIds } },
-                select: { postId: true },
-            })
-            : [];
+        const [readRows, viewerReactions] = postIds.length
+            ? await Promise.all([
+                db.postReadStatus.findMany({
+                    where: { userId: session.user.id, postId: { in: postIds } },
+                    select: { postId: true },
+                }),
+                // The newest ten reactions power the overlapping summary. Fetch
+                // the viewer's own reaction separately so their active state is
+                // never lost when their reaction is older than those ten rows.
+                db.like.findMany({
+                    where: { userId: session.user.id, postId: { in: postIds } },
+                    select: {
+                        postId: true,
+                        userId: true,
+                        reactionType: true,
+                        user: { select: { name: true } },
+                    },
+                }),
+            ])
+            : [[], []];
         const readSet = new Set(readRows.map((r) => r.postId));
+        const viewerReactionByPost = new Map(viewerReactions.map((reaction) => [reaction.postId, reaction]));
         const viewerId = session.user.id;
 
         const postsWithActivity = posts.map((post) => {
@@ -235,11 +250,22 @@ export async function getPosts(page: number = 1, limit: number = 10) {
                 ...post,
                 createdAt: post.createdAt.toISOString(),
                 isUnread,
-                likes: post.likes.map((l) => ({
-                    userId: l.userId,
-                    reactionType: l.reactionType,
-                    userName: l.user.name,
-                })),
+                likes: (() => {
+                    const latestLikes = post.likes.map((l) => ({
+                        userId: l.userId,
+                        reactionType: l.reactionType,
+                        userName: l.user.name,
+                    }));
+                    const viewerReaction = viewerReactionByPost.get(post.id);
+                    if (viewerReaction && !latestLikes.some((like) => like.userId === viewerId)) {
+                        latestLikes.push({
+                            userId: viewerReaction.userId,
+                            reactionType: viewerReaction.reactionType,
+                            userName: viewerReaction.user.name,
+                        });
+                    }
+                    return latestLikes;
+                })(),
                 recentActivity: {
                     users: Array.from(activityUsers.values()).slice(0, 5),
                     likeCount: post._count.likes,
