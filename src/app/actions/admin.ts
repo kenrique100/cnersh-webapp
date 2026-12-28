@@ -399,6 +399,9 @@ export async function banUserById(userId: string, reason: string) {
         data: { banned: true, banReason: safeReason },
     });
 
+    // Revoke every active device session immediately after persisting the ban.
+    await db.session.deleteMany({ where: { userId: targetId } });
+
     await db.auditLog.create({
         data: {
             action: "BAN_USER",
@@ -671,7 +674,8 @@ export async function updateManagedUser(
         data: { name: parsed.name, email: parsed.email, role: parsed.role },
     });
     if (target.role !== parsed.role) {
-        await db.session.deleteMany({ where: { userId: targetId } });
+        // Keep the existing sessions: the session guard refreshes the role
+        // from the database and updates the active UI without forcing sign-in.
         await db.notification.create({
             data: {
                 type: "SYSTEM",
