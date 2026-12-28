@@ -176,7 +176,7 @@ export type SubmitProjectResult =
     | {
     success: false;
     isDuplicate: false;
-    reason: "in-progress" | "validation" | "unauthorized" | "unknown";
+    reason: "in-progress" | "rate-limited" | "validation" | "unauthorized" | "unknown";
     error: string;
 };
 
@@ -234,7 +234,7 @@ export async function submitProject(
         return {
             success: false,
             isDuplicate: false,
-            reason: "in-progress",
+            reason: "rate-limited",
             error: error instanceof Error ? error.message : "Please wait before submitting another protocol.",
         };
     }
@@ -959,6 +959,12 @@ export async function updateProject(
  */
 export async function resubmitProtocol(projectId: string) {
     const session = await verifiedAuthSession();
+    await enforceActionRateLimit(
+        session.user.id,
+        RATE_LIMITS.protocolSubmit,
+        "protocol-submit",
+        "You have resubmitted protocols too frequently."
+    );
     const validProjectId = parseInput(idSchema, projectId);
 
     const project = await db.project.findUnique({
