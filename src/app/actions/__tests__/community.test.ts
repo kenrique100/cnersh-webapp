@@ -16,6 +16,19 @@ import {
 
 jest.mock("@/lib/auth-utils", () => ({ verifiedAuthSession: jest.fn() }));
 
+jest.mock("@/lib/action-rate-limit", () => ({
+    enforceActionRateLimit: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock("@/lib/rate-limit-config", () => ({
+    RATE_LIMITS: {
+        communityTopicCreate: { windowMs: 600000, maxRequests: 5 },
+        communityReplyCreate: { windowMs: 60000, maxRequests: 20 },
+        communityReaction: { windowMs: 60000, maxRequests: 60 },
+        communityPollVote: { windowMs: 60000, maxRequests: 20 },
+    },
+}));
+
 jest.mock("@/lib/permissions", () => ({
     isAdminRole: (role: unknown) => role === "admin" || role === "secretariat",
     canManageRole: (actor: string, target: string) => {
@@ -69,6 +82,7 @@ jest.mock("next/cache", () => ({
 import { verifiedAuthSession } from "@/lib/auth-utils";
 import { db } from "@/lib/db";
 import { notifyCommunityActivity } from "@/lib/community-notifications";
+import { enforceActionRateLimit } from "@/lib/action-rate-limit";
 
 const mockedAuthSession = verifiedAuthSession as jest.Mock;
 const mockedNotifyCommunityActivity = notifyCommunityActivity as jest.Mock;
@@ -214,6 +228,12 @@ describe("createTopic", () => {
 
         expect(result).toHaveProperty("id", "t1");
         expect(result).toHaveProperty("unreadCount", 0);
+        expect(enforceActionRateLimit).toHaveBeenCalledWith(
+            "admin-1",
+            { windowMs: 600000, maxRequests: 5 },
+            "community-topic-create",
+            "Too many topics have been created."
+        );
         expect(mockedDb.communityTopic.create).toHaveBeenCalledWith(
             expect.objectContaining({
                 data: expect.objectContaining({
