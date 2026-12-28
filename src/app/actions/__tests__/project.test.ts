@@ -246,6 +246,28 @@ beforeEach(() => {
   selectReviewerMock.mockResolvedValue(null);
 });
 
+test("rate-limited protocol submission is rejected before reserving idempotency or writing", async () => {
+  login("owner-1");
+  (enforceActionRateLimit as jest.Mock).mockRejectedValueOnce(
+      new Error("You have submitted protocols too frequently. Please try again in 60 seconds.")
+  );
+
+  const result = await submitProject({
+    title: "Protocol",
+    description: "Description",
+    category: "Health",
+    idempotencyKey: MOCK_IDEMPOTENCY_KEY,
+  });
+
+  expect(result).toEqual(expect.objectContaining({
+    success: false,
+    reason: "in-progress",
+    error: expect.stringContaining("too frequently"),
+  }));
+  expect(reserveMock).not.toHaveBeenCalled();
+  expect(mockDb.$transaction).not.toHaveBeenCalled();
+});
+
 test("submission validates required fields before writing", async () => {
   login();
   const result = await submitProject({
@@ -311,6 +333,13 @@ test("auto-assign excludes the submitting user and creates a PENDING_COI assignm
   if (result.success) {
     expect(result.protocol.status).toBe("PENDING_REVIEW");
   }
+
+  expect(enforceActionRateLimit).toHaveBeenCalledWith(
+      "owner-1",
+      { windowMs: 3600000, maxRequests: 5 },
+      "protocol-submit",
+      "You have submitted protocols too frequently."
+  );
 
   expect(selectReviewerMock).toHaveBeenCalledWith(
       expect.objectContaining({ excludeUserIds: ["owner-1"] })
