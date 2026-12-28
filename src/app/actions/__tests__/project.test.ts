@@ -263,7 +263,7 @@ test("rate-limited protocol submission is rejected before reserving idempotency 
 
   expect(result).toEqual(expect.objectContaining({
     success: false,
-    reason: "in-progress",
+    reason: "rate-limited",
     error: expect.stringContaining("too frequently"),
   }));
   expect(reserveMock).not.toHaveBeenCalled();
