@@ -64,7 +64,8 @@ describe("TwoFactorVerification", () => {
   it("pastes and automatically verifies all six digits, then returns to the requested page", async () => {
     render(<TwoFactorVerification />);
     await waitFor(() => expect(mockSendOtp).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByLabelText("Six-digit email verification code")).toBeEnabled());
+    await waitFor(() => expect(screen.getByLabelText("Verification digit 1 of 6")).toBeEnabled());
+    expect(screen.getByRole("group", { name: "Six-digit verification code" }).querySelectorAll("input")).toHaveLength(6);
     fireEvent.change(screen.getByLabelText("Verification digit 1 of 6"), { target: { value: "123456" } });
     await waitFor(() => expect(mockVerifyOtp).toHaveBeenCalledWith({ code: "123456", trustDevice: false }));
     expect(mockMarkVerified).toHaveBeenCalledWith("123456");
@@ -86,7 +87,7 @@ describe("TwoFactorVerification", () => {
     mockVerifyOtp.mockResolvedValueOnce({ error: { message: "Too many verification attempts. The security lockout lasts five hours." } });
     render(<TwoFactorVerification />);
     await waitFor(() => expect(mockSendOtp).toHaveBeenCalledTimes(1));
-    fireEvent.change(screen.getByLabelText("Six-digit email verification code"), { target: { value: "123456" } });
+    fireEvent.change(screen.getByLabelText("Verification digit 1 of 6"), { target: { value: "123456" } });
     await waitFor(() => expect(screen.getByText(/Verification is temporarily locked/)).toBeInTheDocument());
     expect(screen.getByLabelText("Verification digit 1 of 6")).toBeDisabled();
   });
