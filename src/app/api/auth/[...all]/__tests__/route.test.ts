@@ -158,6 +158,31 @@ describe("auth OTP rate limits", () => {
     }));
   });
 
+  it("rejects disposable email domains before forwarding account registration", async () => {
+    const request = makeNextRequest(
+        "https://app.example.com/api/auth/sign-up/email",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: "Temporary User",
+            email: "tester@mailinator.com",
+            password: "StrongPassword123!",
+            profession: "Researcher",
+          }),
+        },
+    );
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual(expect.objectContaining({
+      code: "INVALID_EMAIL",
+      message: "Temporary or disposable email addresses are not allowed.",
+    }));
+    expect(mockAuthPost).not.toHaveBeenCalled();
+  });
+
   it("limits OTP sends to one request per five-hour window", async () => {
     const request = makeNextRequest(
         "https://app.example.com/api/auth/two-factor/send-otp",
