@@ -131,7 +131,7 @@ interface PostItemProps {
         gender: string | null;
     };
     isAdmin: boolean;
-    onLike: (postId: string, reactionType: string) => Promise<void>;
+    onLike: (postId: string, reactionType: string | null) => Promise<void>;
     onDelete: (postId: string) => Promise<void>;
     onUpdate: (postId: string, updates: Partial<PostData>) => void;
     onToggleCommentsEnabled: (postId: string) => Promise<void>;
@@ -744,7 +744,7 @@ export default function PostItem({
                             initialCount={post._count.likes}
                             className="!w-auto"
                             compact
-                            onReact={(pid, reaction) => onLike(pid, reaction ?? "Like")}
+                            onReact={(pid, reaction) => onLike(pid, reaction)}
                             onCountClick={() => onShowLikers(post.id)}
                         />
                         <button
