@@ -280,7 +280,7 @@ export default function ImageUpload({
     // Branch 2: profile crop UI
     if (showCrop && cropSrc) {
         return (
-            <div className="relative">
+            <div className="relative w-full min-w-0">
                 <input
                     ref={inputRef}
                     type="file"
@@ -300,8 +300,9 @@ export default function ImageUpload({
                         </p>
                     </div>
 
-                    <div className="flex w-full min-w-0 justify-center overflow-hidden rounded-lg bg-gray-50 p-2 dark:bg-gray-900 sm:p-3">
+                    <div className="flex w-full min-w-0 items-center justify-center overflow-hidden rounded-lg bg-gray-50 p-2 dark:bg-gray-900 sm:p-3">
                         <ReactCrop
+                            className="max-w-full"
                             crop={crop}
                             onChange={(c) => setCrop(c)}
                             onComplete={(c) => setCompletedCrop(c)}
@@ -318,7 +319,7 @@ export default function ImageUpload({
                                 src={cropSrc}
                                 alt="Crop preview"
                                 onLoad={handleImageLoad}
-                                style={{ display: "block", maxHeight: "min(42dvh, 320px)", maxWidth: "100%", width: "auto", height: "auto", objectFit: "contain" }}
+                                style={{ display: "block", maxHeight: "min(34dvh, 260px)", maxWidth: "100%", width: "auto", height: "auto", objectFit: "contain" }}
                             />
                         </ReactCrop>
                     </div>
@@ -327,12 +328,12 @@ export default function ImageUpload({
                         <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
                     )}
 
-                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
                         <button
                             type="button"
                             onClick={handleCancelCrop}
                             disabled={isUploading}
-                            className="min-h-10 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm transition-colors hover:bg-gray-100 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-900 sm:flex-none"
+                            className="inline-flex min-h-11 w-full min-w-0 items-center justify-center rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium transition-colors hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-900"
                         >
                             Cancel
                         </button>
@@ -340,7 +341,7 @@ export default function ImageUpload({
                             type="button"
                             onClick={handleApplyAndUpload}
                             disabled={isUploading || !completedCrop}
-                            className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-sm text-white transition-colors hover:bg-blue-800 disabled:opacity-50 sm:flex-none"
+                            className="inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             {isUploading ? (
                                 <>
