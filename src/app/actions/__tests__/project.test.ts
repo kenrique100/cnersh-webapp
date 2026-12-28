@@ -23,6 +23,7 @@ jest.mock("@/lib/action-rate-limit", () => ({
 jest.mock("@/lib/rate-limit", () => ({
   RATE_LIMITS: {
     protocolTrack: { points: 10, duration: 60 },
+    protocolSubmit: { windowMs: 3600000, maxRequests: 5 },
   },
 }));
 
@@ -137,6 +138,7 @@ import {
   releaseIdempotencyKey,
 } from "@/lib/idempotency-store";
 import { selectReviewerForProtocol } from "@/lib/reviewer-assignment";
+import { enforceActionRateLimit } from "@/lib/action-rate-limit";
 import {
   assignProjectReviewer,
   deleteProject,
