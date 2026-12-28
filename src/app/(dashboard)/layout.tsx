@@ -49,7 +49,11 @@ export default async function DashboardLayout({
     return (
         <div className="w-full min-h-dvh bg-gray-50 dark:bg-gray-900">
             <UserStorageGuard userId={session.user.id} />
-            <SessionExpiryGuard expiresAt={session.session.expiresAt.toISOString()} />
+            <SessionExpiryGuard
+                expiresAt={session.session.expiresAt.toISOString()}
+                userId={session.user.id}
+                role={user.role}
+            />
             <Navbar
                 user={{
                     name: user.name,

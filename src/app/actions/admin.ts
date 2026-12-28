@@ -399,9 +399,8 @@ export async function banUserById(userId: string, reason: string) {
         data: { banned: true, banReason: safeReason },
     });
 
-    await db.session.deleteMany({
-        where: { userId: targetId },
-    });
+    // Revoke every active device session immediately after persisting the ban.
+    await db.session.deleteMany({ where: { userId: targetId } });
 
     await db.auditLog.create({
         data: {
@@ -583,12 +582,10 @@ export async function applyRoleChange(
     if (targetUser.role === newRole) return { success: true };
 
     await db.user.update({ where: { id: targetId }, data: { role: newRole } });
-    await db.session.deleteMany({ where: { userId: targetId } });
-
     await db.notification.create({
         data: {
             type: "SYSTEM",
-            message: `Your account role has been updated from "${targetUser.role}" to "${newRole}". Please sign in again to access your new privileges.`,
+            message: `Your account role has changed from "${targetUser.role}" to "${newRole}". Your access and navigation will update automatically; no new sign-in is required.`,
             userId: targetId,
         },
     });
@@ -677,11 +674,12 @@ export async function updateManagedUser(
         data: { name: parsed.name, email: parsed.email, role: parsed.role },
     });
     if (target.role !== parsed.role) {
-        await db.session.deleteMany({ where: { userId: targetId } });
+        // Keep the existing sessions: the session guard refreshes the role
+        // from the database and updates the active UI without forcing sign-in.
         await db.notification.create({
             data: {
                 type: "SYSTEM",
-                message: `Your account role has been updated from "${target.role}" to "${parsed.role}". Please sign in again to access your new privileges.`,
+                message: `Your account role has changed from "${target.role}" to "${parsed.role}". Your access and navigation will update automatically; no new sign-in is required.`,
                 userId: targetId,
             },
         });

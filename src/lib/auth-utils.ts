@@ -47,6 +47,19 @@ export const verifiedAuthSession = cache(async () => {
         throw new Error("Unauthorized");
     }
 
+    // Do not trust a previously issued session or Better Auth's short-lived
+    // cookie cache after an account has been banned or deleted.
+    const account = await db.user.findUnique({
+        where: { id: session.user.id },
+        select: { banned: true, banReason: true },
+    });
+    if (!account) throw new Error("ACCOUNT_DELETED");
+    if (account.banned) {
+        throw new Error(account.banReason
+            ? `ACCOUNT_BANNED:${account.banReason}`
+            : "ACCOUNT_BANNED");
+    }
+
     if (!(await hasVerifiedLoginOtp(session))) throw new Error(LOGIN_OTP_REQUIRED);
     if (!session.user.emailVerified) throw new Error(EMAIL_NOT_VERIFIED);
     return session;
@@ -58,6 +71,12 @@ export const authIsRequired = async () => {
     if (!session) {
         redirect("/sign-in");
     }
+
+    const account = await db.user.findUnique({
+        where: { id: session.user.id },
+        select: { banned: true },
+    });
+    if (!account || account.banned) redirect("/sign-in?accountStatus=unavailable");
 
     if (!(await hasVerifiedLoginOtp(session))) redirect("/two-factor");
     if (!session.user.emailVerified) redirect("/verify-email");
