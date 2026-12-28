@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { domainToASCII } from "node:url";
 import disposableDomains from "disposable-email-domains";
 
 const disposableDomainSet = new Set(
@@ -12,12 +13,17 @@ export function normalizeEmail(email: string): string {
 }
 
 export function isDisposableEmailDomain(domain: string): boolean {
-    const normalizedDomain = domain.toLowerCase();
-    if (disposableDomainSet.has(normalizedDomain)) return true;
-    const domainParts = normalizedDomain.split(".");
-    if (domainParts.length < 2) return false;
-    const parentDomain = domainParts.slice(1).join(".");
-    return disposableDomainSet.has(parentDomain);
+    // Normalize internationalized domains before comparing them with the
+    // ASCII domain feed. Check every suffix so nested subdomains cannot evade
+    // a listed disposable parent (for example, a.b.temporary.example).
+    const asciiDomain = domainToASCII(domain.trim().toLowerCase());
+    if (!asciiDomain) return false;
+    const parts = asciiDomain.split(".");
+    for (let index = 0; index < parts.length - 1; index += 1) {
+        const candidate = parts.slice(index).join(".");
+        if (disposableDomainSet.has(candidate)) return true;
+    }
+    return false;
 }
 
 export function validateEmailAddress(email: string): { valid: true; value: string } | { valid: false; message: string } {
