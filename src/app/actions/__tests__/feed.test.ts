@@ -833,7 +833,7 @@ describe('toggleLike', () => {
             expect.objectContaining({
                 data: expect.objectContaining({
                     type: 'LIKE',
-                    message: 'Bob liked your post',
+                    message: 'Bob reacted to your post',
                     userId: 'user-1',
                 }),
             })

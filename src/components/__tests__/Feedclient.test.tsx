@@ -209,14 +209,18 @@ jest.mock('@/components/reactions-picker', () => ({
                           initialCount = 0,
                           initialReaction,
                       }: {
-        onReact: (pid: string, r: string | null) => void;
+        onReact: (pid: string, r: string | null) => void | Promise<void>;
         onCountClick?: () => void;
         postId: string;
         initialCount?: number;
         initialReaction?: string | null;
     }) => {
-        const handleReact = () => {
-            onReact(postId, initialReaction ? null : 'Like');
+        const handleReact = async () => {
+            try {
+                await onReact(postId, initialReaction ? null : 'Like');
+            } catch {
+                // Real ReactionsPicker rolls back its optimistic state on rejection
+            }
         };
         return (
             <div>
@@ -1018,7 +1022,6 @@ describe('FeedClient', () => {
             expect(screen.getByText('Great post!')).toBeInTheDocument();
         });
 
-        // ✅ FIX: use single backslash \d
         it('toggles comments off on second click', async () => {
             const { user } = setup();
             await openComments(user);
@@ -1028,7 +1031,6 @@ describe('FeedClient', () => {
             });
         });
 
-        // ✅ FIX: use single backslash \d (both clicks)
         it('does not reload comments if already loaded', async () => {
             const { user } = setup();
             await openComments(user);
@@ -1037,7 +1039,6 @@ describe('FeedClient', () => {
             expect(mockGetPostComments).toHaveBeenCalledTimes(1);
         });
 
-        // ✅ FIX: use single backslash \d
         it('shows error toast when loading comments fails', async () => {
             mockGetPostComments.mockRejectedValueOnce(new Error('fail'));
             const { user } = setup();
