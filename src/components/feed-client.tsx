@@ -244,7 +244,7 @@ export default function FeedClient({
         setPosts((prev) => [normalized, ...prev]);
     };
 
-    const handleLike = async (postId: string, reactionType: string) => {
+    const handleLike = async (postId: string, reactionType: string | null) => {
         try {
             const { toggleLike } = await import("@/app/actions/feed");
             const result = await toggleLike(postId, reactionType);
@@ -282,7 +282,7 @@ export default function FeedClient({
                     } else {
                         return {
                             ...p,
-                            _count: { ...p._count, likes: p._count.likes - 1 },
+                            _count: { ...p._count, likes: Math.max(0, p._count.likes - (p.likes.some((l) => l.userId === currentUserId) ? 1 : 0)) },
                             likes: p.likes.filter((l) => l.userId !== currentUserId),
                         };
                     }
