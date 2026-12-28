@@ -24,6 +24,15 @@ export function SignInForm() {
       : null;
   const [email, setEmail] = useState(searchParams.get("email") ?? "");
   const [busy, setBusy] = useState(false);
+  const accountStatus = searchParams.get("accountStatus");
+  const accountReason = searchParams.get("reason");
+  const accountMessage = accountStatus === "banned"
+    ? "Your CNERSH account has been suspended."
+    : accountStatus === "deleted"
+      ? "Your CNERSH account is no longer available."
+      : accountStatus === "unavailable"
+        ? "Your account is unavailable. Please contact CNERSH support if you believe this is a mistake."
+        : null;
 
   const sendCode = async (event?: { preventDefault: () => void }) => {
     event?.preventDefault();
@@ -83,6 +92,20 @@ export function SignInForm() {
       </CardHeader>
 
       <CardContent className="px-6 pb-5 sm:px-9">
+        {accountMessage && (
+          <div
+            role="alert"
+            className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            <p className="font-semibold">{accountMessage}</p>
+            {accountStatus === "banned" && accountReason && (
+              <p className="mt-1 leading-5">Reason: {accountReason}</p>
+            )}
+            {accountStatus === "banned" && (
+              <p className="mt-2 text-xs">If you need clarification, contact CNERSH support.</p>
+            )}
+          </div>
+        )}
         <form onSubmit={sendCode} className="space-y-4">
           <label className="block space-y-2 text-sm font-medium text-slate-700 dark:text-slate-300">
             Email address
