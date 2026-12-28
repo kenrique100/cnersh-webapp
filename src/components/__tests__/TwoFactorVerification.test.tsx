@@ -52,7 +52,7 @@ describe("TwoFactorVerification", () => {
 
   it("shows an existing server resend cooldown without presenting it as a failed sign-in", async () => {
     mockSendOtp.mockResolvedValueOnce({
-      error: { message: "A verification code was recently sent. Please wait 2 minutes before requesting another." },
+      error: { message: "A verification code was recently sent. Please wait 1 minute before requesting another." },
     });
     render(<TwoFactorVerification />);
     await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/code was sent recently/i));
@@ -61,11 +61,12 @@ describe("TwoFactorVerification", () => {
     expect(window.localStorage.getItem("cnersh-otp-cooldown-until")).not.toBeNull();
   });
 
-  it("automatically verifies all six digits and returns to the requested page", async () => {
+  it("pastes and automatically verifies all six digits, then returns to the requested page", async () => {
     render(<TwoFactorVerification />);
     await waitFor(() => expect(mockSendOtp).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByLabelText("Six-digit email verification code")).toBeEnabled());
-    fireEvent.change(screen.getByLabelText("Six-digit email verification code"), { target: { value: "123456" } });
+    await waitFor(() => expect(screen.getByLabelText("Verification digit 1 of 6")).toBeEnabled());
+    expect(screen.getByRole("group", { name: "Six-digit verification code" }).querySelectorAll("input")).toHaveLength(6);
+    fireEvent.change(screen.getByLabelText("Verification digit 1 of 6"), { target: { value: "123456" } });
     await waitFor(() => expect(mockVerifyOtp).toHaveBeenCalledWith({ code: "123456", trustDevice: false }));
     expect(mockMarkVerified).toHaveBeenCalledWith("123456");
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/"));
@@ -86,15 +87,15 @@ describe("TwoFactorVerification", () => {
     mockVerifyOtp.mockResolvedValueOnce({ error: { message: "Too many verification attempts. The security lockout lasts five hours." } });
     render(<TwoFactorVerification />);
     await waitFor(() => expect(mockSendOtp).toHaveBeenCalledTimes(1));
-    fireEvent.change(screen.getByLabelText("Six-digit email verification code"), { target: { value: "123456" } });
+    fireEvent.change(screen.getByLabelText("Verification digit 1 of 6"), { target: { value: "123456" } });
     await waitFor(() => expect(screen.getByText(/Verification is temporarily locked/)).toBeInTheDocument());
-    expect(screen.getByLabelText("Six-digit email verification code")).toBeDisabled();
+    expect(screen.getByLabelText("Verification digit 1 of 6")).toBeDisabled();
   });
 
-  it("starts the two-minute resend cooldown after the initial email is sent", async () => {
+  it("starts the one-minute resend cooldown after the initial email is sent", async () => {
     render(<TwoFactorVerification />);
     await waitFor(() =>
-        expect(screen.getByText(/0[12]:\d{2}/)).toBeInTheDocument()
+        expect(screen.getByText(/00:5[0-9]/)).toBeInTheDocument()
     );
     expect(screen.getByRole("button", { name: "Resend Code" })).toBeDisabled();
   });

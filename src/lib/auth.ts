@@ -170,16 +170,16 @@ export const auth = betterAuth({
     }),
     twoFactor({
       otpOptions: {
-        period: 2 * 60,
+        period: 60,
         allowedAttempts: 3,
         storeOTP: "hashed",
         async sendOTP({ user, otp }) {
-          const allowed = await redis.setnx("auth:otp:send:" + user.id, "1", 2 * 60);
-          if (!allowed) throw new Error("A verification code was recently sent. Please wait 2 minutes before requesting another.");
+          const allowed = await redis.setnx("auth:otp:send:" + user.id, "1", 60);
+          if (!allowed) throw new Error("A verification code was recently sent. Please wait 1 minute before requesting another.");
           const proofKey = "auth:otp:proof:" + user.id;
           try {
-            await redis.set(proofKey, hashLoginOtpProof(user.id, otp), 2 * 60);
-            await sendOTPEmail({ to: user.email, otpCode: otp, userName: user.name ?? undefined, expiresInMinutes: 2 });
+            await redis.set(proofKey, hashLoginOtpProof(user.id, otp), 60);
+            await sendOTPEmail({ to: user.email, otpCode: otp, userName: user.name ?? undefined, expiresInMinutes: 1 });
           } catch (error) {
             // A failed provider dispatch must not leave a stale resend lock or
             // a proof for a code the user never received.

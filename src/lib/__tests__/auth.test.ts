@@ -208,7 +208,7 @@ describe("auth config", () => {
             expect(opts.storeOTP).toBe("hashed");
         });
 
-        it("sets a two-minute resend lock and emails the OTP immediately", async () => {
+        it("sets a one-minute resend lock and emails the OTP immediately", async () => {
             const options = mockTwoFactor.mock.calls[0][0] as {
                 otpOptions: {
                     period: number;
@@ -219,7 +219,7 @@ describe("auth config", () => {
                     }) => Promise<void>;
                 };
             };
-            expect(options.otpOptions.period).toBe(2 * 60);
+            expect(options.otpOptions.period).toBe(60);
             expect(options.otpOptions.allowedAttempts).toBe(3);
 
             await options.otpOptions.sendOTP({
@@ -230,22 +230,22 @@ describe("auth config", () => {
             expect(redis.setnx).toHaveBeenCalledWith(
                 "auth:otp:send:user-1",
                 "1",
-                2 * 60,
+                60,
             );
             expect(redis.set).toHaveBeenCalledWith(
                 "auth:otp:proof:user-1",
                 "hashed-proof",
-                2 * 60,
+                60,
             );
             expect(sendOTPEmail).toHaveBeenCalledWith({
                 to: "user@example.com",
                 otpCode: "123456",
                 userName: "Ada",
-                expiresInMinutes: 2,
+                expiresInMinutes: 1,
             });
         });
 
-        it("rejects a resend while the two-minute lock is active", async () => {
+        it("rejects a resend while the one-minute lock is active", async () => {
             (redis.setnx as jest.Mock).mockResolvedValueOnce(false);
             const options = mockTwoFactor.mock.calls[0][0] as {
                 otpOptions: {
@@ -263,7 +263,7 @@ describe("auth config", () => {
                     otp: "123456",
                 }),
             ).rejects.toThrow(
-                "A verification code was recently sent. Please wait 2 minutes before requesting another.",
+                "A verification code was recently sent. Please wait 1 minute before requesting another.",
             );
             expect(sendOTPEmail).not.toHaveBeenCalled();
         });

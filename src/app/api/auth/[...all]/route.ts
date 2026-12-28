@@ -201,12 +201,12 @@ export async function POST(req: NextRequest) {
                 return NextResponse.json(
                     {
                         code: "OTP_COOLDOWN",
-                        message: "A verification code was recently sent. Please wait 2 minutes before requesting another.",
+                        message: "A verification code was recently sent. Please wait 1 minute before requesting another.",
                     },
                     {
                         status: 429,
                         headers: {
-                            "Retry-After": String(2 * 60),
+                            "Retry-After": String(60),
                             "Cache-Control": "private, no-store",
                         },
                     }

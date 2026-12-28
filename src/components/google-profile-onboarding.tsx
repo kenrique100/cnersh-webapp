@@ -72,11 +72,11 @@ export default function GoogleProfileOnboarding({
       <Dialog open>
         <DialogContent
             showCloseButton={!required}
-            className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-3xl flex-col gap-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl dark:border-slate-800 dark:bg-slate-950 sm:w-[calc(100vw-2rem)] sm:rounded-3xl"
+            className="flex max-h-[calc(100dvh-1rem)] w-[calc(100vw-1rem)] max-w-4xl min-h-0 flex-col gap-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-0 shadow-2xl dark:border-slate-800 dark:bg-slate-950 sm:w-[calc(100vw-2rem)] sm:rounded-3xl"
             onPointerDownOutside={(event) => { if (required) event.preventDefault(); }}
             onEscapeKeyDown={(event) => { if (required) event.preventDefault(); }}
         >
-          <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-[#082f6b] via-[#0b55a1] to-[#1683c7] px-5 py-5 text-white sm:px-8 sm:py-7">
+          <div className="relative shrink-0 overflow-hidden bg-gradient-to-br from-[#082f6b] via-[#0b55a1] to-[#1683c7] px-4 py-4 text-white sm:px-8 sm:py-6">
             <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-24 h-56 w-56 rounded-full border-[28px] border-white/10" />
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-20 right-24 h-40 w-40 rounded-full bg-cyan-300/10 blur-2xl" />
             <div className="relative flex items-start gap-3 pr-7 sm:gap-4">
@@ -96,20 +96,20 @@ export default function GoogleProfileOnboarding({
           </div>
 
           <form onSubmit={(event) => { event.preventDefault(); void save(); }} className="flex min-h-0 flex-1 flex-col">
-            <div className="max-h-[min(58dvh,560px)] overflow-y-auto overscroll-contain px-4 py-5 sm:px-7 sm:py-6">
-              <div className="grid gap-5 md:grid-cols-[minmax(190px,0.78fr)_minmax(0,1.22fr)] md:gap-7">
-                <section className="rounded-2xl border border-slate-200 bg-slate-50/90 p-4 dark:border-slate-800 dark:bg-slate-900/60 sm:p-5">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-7 sm:py-6">
+              <div className="grid min-w-0 grid-cols-1 items-start gap-5 md:grid-cols-[minmax(220px,0.82fr)_minmax(0,1.18fr)] md:gap-7">
+                <section className="min-w-0 rounded-2xl border border-slate-200 bg-slate-50/90 p-3 dark:border-slate-800 dark:bg-slate-900/60 sm:p-5">
                   <div className="mb-3 flex items-center gap-2">
                     <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300"><Camera className="h-4 w-4" /></span>
                     <div><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Profile picture</h3><p className="text-[11px] text-slate-500 dark:text-slate-400">Optional · JPG, PNG or WebP</p></div>
                   </div>
-                  <div className="flex min-h-[190px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-3 py-4 dark:border-slate-700 dark:bg-slate-950 sm:min-h-[220px]">
+                  <div className="flex min-w-0 flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-2 py-3 dark:border-slate-700 dark:bg-slate-950 sm:px-3 sm:py-4">
                     <ImageUpload variant="profile" defaultUrl={image} onChange={setImage} />
                     <p className="mt-3 max-w-[220px] text-center text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">Choose a clear photo so colleagues can recognise you in the community.</p>
                   </div>
                 </section>
 
-                <section className="min-w-0 space-y-5">
+                <section className="min-w-0 space-y-5 md:pt-1">
                   <div className="space-y-2">
                     <div className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"><UserRound className="h-4 w-4" /></span><div><h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Your public identity</h3><p className="text-[11px] text-slate-500 dark:text-slate-400">This is how you appear to other members.</p></div></div>
                     <Field className="gap-2">
@@ -134,7 +134,7 @@ export default function GoogleProfileOnboarding({
               </div>
             </div>
 
-            <div className="shrink-0 border-t border-slate-200 bg-white/95 px-4 py-4 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 sm:px-7">
+            <div className="shrink-0 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 sm:px-7 sm:py-4">
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
                 {!required ? <Button type="button" variant="ghost" onClick={skip} disabled={saving} className="h-11 rounded-xl text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900">Skip for now</Button> : <p className="text-center text-[11px] text-slate-500 sm:text-left"><span className="text-rose-500">*</span> Required fields</p>}
                 <Button type="submit" disabled={saving || !validUsername || !validProfession} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-700 via-blue-600 to-cyan-600 px-6 text-sm font-semibold text-white shadow-lg shadow-blue-900/15 transition hover:from-blue-800 hover:via-blue-700 hover:to-cyan-700 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:min-w-[210px]">
