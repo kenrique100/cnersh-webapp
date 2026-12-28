@@ -102,6 +102,12 @@ export default function TwoFactorVerification() {
   }, []);
 
   useEffect(() => {
+    if (sent && !sending && !verifying && !lockedOut) {
+      inputs.current[0]?.focus();
+    }
+  }, [sent, sending, verifying, lockedOut]);
+
+  useEffect(() => {
     if (cooldown <= 0) {
       setLockedOut(false);
       return;
