@@ -8,8 +8,8 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { sendVerificationEmail } from "@/lib/send-verification-email";
 import { enforceActionRateLimit } from "@/lib/action-rate-limit";
+import { validateEmailAddress } from "@/lib/email-validation";
 
-const emailSchema = z.email().trim().toLowerCase().max(320);
 const SIGNUP_TOKEN_PREFIX = "cnersh-signup:";
 const SIGNUP_TOKEN_TTL_MS = 60 * 60 * 1000;
 const TERMS_VERSION = "2026-12-26";
@@ -34,15 +34,20 @@ function verificationUrl(token: string) {
  * is proven by following that link.
  */
 export async function requestEmailSignup(rawEmail: string, acceptedPolicy: boolean) {
-  const parsed = emailSchema.safeParse(rawEmail);
-  if (!parsed.success) {
+  // Server actions are callable without using the signup page. Apply the
+  // exact same syntax and disposable-domain policy here as the auth API.
+  if (typeof rawEmail !== "string") {
     return { success: false as const, message: "Enter a valid email address." };
+  }
+  const emailValidation = validateEmailAddress(rawEmail);
+  if (!emailValidation.valid) {
+    return { success: false as const, message: emailValidation.message };
   }
   if (acceptedPolicy !== true) {
     return { success: false as const, message: "You must accept the Terms of Use and Privacy Policy before signing up." };
   }
 
-  const email = parsed.data;
+  const email = emailValidation.value;
   const hdrs = await headers();
   const ip =
       hdrs.get("x-forwarded-for")?.split(",")[0]?.trim() ||
