@@ -95,7 +95,7 @@ describe("TwoFactorVerification", () => {
   it("starts the one-minute resend cooldown after the initial email is sent", async () => {
     render(<TwoFactorVerification />);
     await waitFor(() =>
-        expect(screen.getByText(/0[12]:\d{2}/)).toBeInTheDocument()
+        expect(screen.getByText(/00:5[0-9]/)).toBeInTheDocument()
     );
     expect(screen.getByRole("button", { name: "Resend Code" })).toBeDisabled();
   });
