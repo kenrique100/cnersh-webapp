@@ -223,6 +223,22 @@ export async function submitProject(
     const userId = session.user.id;
     const { idempotencyKey } = input;
 
+    try {
+        await enforceActionRateLimit(
+            userId,
+            RATE_LIMITS.protocolSubmit,
+            "protocol-submit",
+            "You have submitted protocols too frequently."
+        );
+    } catch (error) {
+        return {
+            success: false,
+            isDuplicate: false,
+            reason: "in-progress",
+            error: error instanceof Error ? error.message : "Please wait before submitting another protocol.",
+        };
+    }
+
     const reservation = await reserveIdempotencyKey<SubmitProjectResult>({
         key: idempotencyKey,
         userId,
