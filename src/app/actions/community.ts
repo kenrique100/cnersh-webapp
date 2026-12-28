@@ -8,6 +8,8 @@ import { sendNotificationEmail } from "@/lib/send-notification-email";
 import { isAdminRole, canManageRole } from "@/lib/permissions";
 import { sanitizeText, sanitizeUrl } from "@/lib/sanitize";
 import { activeUserFilter } from "@/lib/user-filters";
+import { enforceActionRateLimit } from "@/lib/action-rate-limit";
+import { RATE_LIMITS } from "@/lib/rate-limit-config";
 import { Prisma } from "@/generated/prisma";
 import { z } from "zod";
 
@@ -44,6 +46,15 @@ async function requireCommunityAccess(): Promise<CommunityActor> {
         throw new Error("Only admins and secretariats can access the community");
     }
     return { session, role: user.role };
+}
+
+async function enforceCommunityWriteLimit(
+    userId: string,
+    config: (typeof RATE_LIMITS)[keyof typeof RATE_LIMITS],
+    keyPrefix: string,
+    message: string
+): Promise<void> {
+    await enforceActionRateLimit(userId, config, keyPrefix, message);
 }
 
 function cleanOptionalText(value: string | undefined, max = 1_000) {
@@ -131,6 +142,12 @@ export async function createTopic(data: {
     linkUrl?: string;
 }) {
     const { session } = await requireCommunityAccess();
+    await enforceCommunityWriteLimit(
+        session.user.id,
+        RATE_LIMITS.communityTopicCreate,
+        "community-topic-create",
+        "Too many topics have been created."
+    );
     const title = shortText.parse(data.title);
     const content = contentText.parse(data.content);
     if (!content) throw new Error("A topic message is required.");
@@ -298,6 +315,12 @@ export async function addReply(data: {
     eventLocation?: string;
 }) {
     const { session } = await requireCommunityAccess();
+    await enforceCommunityWriteLimit(
+        session.user.id,
+        RATE_LIMITS.communityReplyCreate,
+        "community-reply-create",
+        "Too many replies have been posted."
+    );
     const topicId = idSchema.parse(data.topicId);
     const parentId = data.parentId ? idSchema.parse(data.parentId) : undefined;
     const content = contentText.parse(data.content);
@@ -463,6 +486,12 @@ export async function toggleReplyReaction(
     emoji: string
 ): Promise<{ action: "added" | "removed"; reactions: Record<string, string[]> }> {
     const { session } = await requireCommunityAccess();
+    await enforceCommunityWriteLimit(
+        session.user.id,
+        RATE_LIMITS.communityReaction,
+        "community-reply-reaction",
+        "Too many reaction changes."
+    );
     const id = idSchema.parse(replyId);
     const safeEmoji = reactionEmojiSchema.parse(emoji);
 
@@ -612,6 +641,12 @@ export async function editTopic(
     }
 ) {
     const { session } = await requireCommunityAccess();
+    await enforceCommunityWriteLimit(
+        session.user.id,
+        RATE_LIMITS.communityReaction,
+        "community-topic-reaction",
+        "Too many reaction changes."
+    );
     const id = idSchema.parse(topicId);
     const topic = await db.communityTopic.findUnique({
         where: { id },
@@ -683,6 +718,12 @@ export async function toggleTopicLike(topicId: string, isDislike = false) {
 
 export async function voteOnPoll(replyId: string, optionIndex: number) {
     const { session } = await requireCommunityAccess();
+    await enforceCommunityWriteLimit(
+        session.user.id,
+        RATE_LIMITS.communityPollVote,
+        "community-poll-vote",
+        "Too many poll vote changes."
+    );
     const id = idSchema.parse(replyId);
     if (!Number.isInteger(optionIndex)) throw new Error("Invalid poll option");
     const reply = await db.communityReply.findUnique({
