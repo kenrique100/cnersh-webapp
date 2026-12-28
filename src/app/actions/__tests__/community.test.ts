@@ -522,6 +522,12 @@ describe("addReply", () => {
         const result = await addReply({ topicId: "t1", content: "Hello" });
 
         expect(result).toHaveProperty("id", "r1");
+        expect(enforceActionRateLimit).toHaveBeenCalledWith(
+            "admin-1",
+            { windowMs: 60000, maxRequests: 20 },
+            "community-reply-create",
+            "Too many replies have been posted."
+        );
         expect(mockedDb.communityReply.create).toHaveBeenCalledWith(
             expect.objectContaining({
                 data: expect.objectContaining({
