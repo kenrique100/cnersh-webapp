@@ -117,10 +117,10 @@ describe("auth config", () => {
             expect(config.session.updateAge).toBe(60 * 60 * 24);
         });
 
-        it("enables the cookie cache for 60 seconds", () => {
+        it("enables the cookie cache for 5 seconds", () => {
             expect(config.session.cookieCache).toEqual({
                 enabled: true,
-                maxAge: 60,
+                maxAge: 5,
             });
         });
     });

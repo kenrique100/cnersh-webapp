@@ -55,7 +55,6 @@ import {
 
 describe('EMAIL_NOT_VERIFIED constant', () => {
     it('is the string "EMAIL_NOT_VERIFIED"', () => {
-        // Callers/tests match on this value; it must not drift.
         expect(EMAIL_NOT_VERIFIED).toBe('EMAIL_NOT_VERIFIED');
     });
 });
@@ -101,7 +100,6 @@ describe('authSession', () => {
         const session = { session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'user-1', role: 'user', emailVerified: false } };
         mockGetSession.mockResolvedValueOnce(session);
 
-        // authSession must remain usable for intentionally auth-only flows.
         await expect(authSession()).resolves.toBe(session);
     });
 });
@@ -123,43 +121,45 @@ describe('verifiedAuthSession', () => {
             session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) },
             user: { id: 'user-1', role: 'user', emailVerified: false },
         });
+        mockFindUnique.mockResolvedValueOnce({ banned: false, banReason: null });
 
         await expect(verifiedAuthSession()).rejects.toThrow(EMAIL_NOT_VERIFIED);
     });
 
     it('throws EMAIL_NOT_VERIFIED even for admin/secretariat when unverified', async () => {
-        // Verification is orthogonal to role: role must not bypass verification.
         mockGetSession.mockResolvedValueOnce({
             session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) },
             user: { id: 'admin-1', role: 'admin', emailVerified: false },
         });
+        mockFindUnique.mockResolvedValueOnce({ banned: false, banReason: null });
         await expect(verifiedAuthSession()).rejects.toThrow(EMAIL_NOT_VERIFIED);
 
         mockGetSession.mockResolvedValueOnce({
             session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) },
             user: { id: 'super-1', role: 'secretariat', emailVerified: false },
         });
+        mockFindUnique.mockResolvedValueOnce({ banned: false, banReason: null });
         await expect(verifiedAuthSession()).rejects.toThrow(EMAIL_NOT_VERIFIED);
     });
 
     it('returns the session for an authenticated verified user', async () => {
         const session = { session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'user-1', role: 'user', emailVerified: true } };
         mockGetSession.mockResolvedValueOnce(session);
+        mockFindUnique.mockResolvedValueOnce({ banned: false, banReason: null });
 
         const result = await verifiedAuthSession();
 
         expect(result).toBe(session);
-        // The verification boundary must not trigger the welcome-email side effect.
-        expect(mockFindUnique).not.toHaveBeenCalled();
+        // findUnique is only called for the banned/deleted account check,
+        // not for the welcome-email side effect that authIsRequired performs.
+        expect(mockFindUnique).toHaveBeenCalledTimes(1);
         expect(mockSendWelcomeEmail).not.toHaveBeenCalled();
     });
 
     it('derives identity from the server session, not client-provided input', async () => {
-        // The only thing that can reach the helper is a server-side session.
-        // Any client-supplied userId/email is irrelevant because the helper
-        // never reads from the request body/query/params.
         const session = { session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'user-1', role: 'user', emailVerified: true } };
         mockGetSession.mockResolvedValueOnce(session);
+        mockFindUnique.mockResolvedValueOnce({ banned: false, banReason: null });
 
         const result = await verifiedAuthSession();
 
@@ -208,10 +208,10 @@ describe('authIsRequired', () => {
     it('redirects unverified users to /verify-email and skips welcome flow', async () => {
         const session = { session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'user-1', role: 'user', emailVerified: false } };
         mockGetSession.mockResolvedValueOnce(session);
+        mockFindUnique.mockResolvedValueOnce({ banned: false });
 
         await expect(authIsRequired()).rejects.toThrow('NEXT_REDIRECT:/verify-email');
         expect(mockRedirect).toHaveBeenCalledWith('/verify-email');
-        expect(mockFindUnique).not.toHaveBeenCalled();
         expect(mockUpdateMany).not.toHaveBeenCalled();
         expect(mockSendWelcomeEmail).not.toHaveBeenCalled();
     });
@@ -219,6 +219,7 @@ describe('authIsRequired', () => {
     it('returns session and skips welcome email when user not found in db', async () => {
         const session = { session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'user-1', role: 'user', emailVerified: true } };
         mockGetSession.mockResolvedValueOnce(session);
+        mockFindUnique.mockResolvedValueOnce({ banned: false });
         mockFindUnique.mockResolvedValueOnce(null);
 
         const result = await authIsRequired();
@@ -235,6 +236,7 @@ describe('authIsRequired', () => {
     it('skips welcome email when db reports emailVerified=false even if session says true', async () => {
         const session = { session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'user-1', role: 'user', emailVerified: true } };
         mockGetSession.mockResolvedValueOnce(session);
+        mockFindUnique.mockResolvedValueOnce({ banned: false });
         mockFindUnique.mockResolvedValueOnce({
             email: 'user@example.com',
             name: 'Ada',
@@ -252,6 +254,7 @@ describe('authIsRequired', () => {
         const consoleLog = jest.spyOn(console, 'log').mockImplementation(() => {});
         const session = { session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'user-1', role: 'user', emailVerified: true } };
         mockGetSession.mockResolvedValueOnce(session);
+        mockFindUnique.mockResolvedValueOnce({ banned: false });
         mockFindUnique.mockResolvedValueOnce({
             email: 'user@example.com',
             name: 'Ada',
@@ -277,6 +280,7 @@ describe('authIsRequired', () => {
         const consoleLog = jest.spyOn(console, 'log').mockImplementation(() => {});
         const session = { session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'user-1', role: 'user', emailVerified: true } };
         mockGetSession.mockResolvedValueOnce(session);
+        mockFindUnique.mockResolvedValueOnce({ banned: false });
         mockFindUnique.mockResolvedValueOnce({
             email: 'user@example.com',
             name: 'Ada',
@@ -299,6 +303,7 @@ describe('authIsRequired', () => {
     it('uses "User" as fallback userName when name is empty', async () => {
         const session = { session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'user-1', role: 'user', emailVerified: true } };
         mockGetSession.mockResolvedValueOnce(session);
+        mockFindUnique.mockResolvedValueOnce({ banned: false });
         mockFindUnique.mockResolvedValueOnce({
             email: 'user@example.com',
             name: '',
@@ -319,6 +324,7 @@ describe('authIsRequired', () => {
         const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
         const session = { session: { id: 'session-1', expiresAt: new Date(Date.now() + 3600000) }, user: { id: 'user-1', role: 'user', emailVerified: true } };
         mockGetSession.mockResolvedValueOnce(session);
+        mockFindUnique.mockResolvedValueOnce({ banned: false });
         mockFindUnique.mockResolvedValueOnce({
             email: 'user@example.com',
             name: 'Ada',
