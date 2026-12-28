@@ -92,7 +92,24 @@ export const getDashboardPath = (role?: string | null): string =>
 
 export const authIsNotRequired = async () => {
     const session = await authSession();
-    if (session && await hasVerifiedLoginOtp(session)) {
+    if (!session) return;
+
+    // Public auth pages must remain renderable for banned or deleted accounts.
+    // Otherwise /sign-in redirects to /dashboard, authIsRequired sends the
+    // same stale session back to /sign-in, and both sign-in and sign-up loop.
+    // Read the authoritative account record before redirecting an authenticated
+    // visitor away from these public pages.
+    const account = await db.user.findUnique({
+        where: { id: session.user.id },
+        select: { banned: true },
+    });
+
+    // Keep the sign-in/sign-up page visible so the user can see the account
+    // status message and contact support. Protected routes independently deny
+    // access and the client session guard signs the user out.
+    if (!account || account.banned) return;
+
+    if (await hasVerifiedLoginOtp(session)) {
         if (!session.user.emailVerified) redirect("/verify-email");
         redirect(getDashboardPath(session.user?.role));
     }
