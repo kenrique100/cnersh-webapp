@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 
-const RESEND_COOLDOWN_SECONDS = 2 * 60;
+const RESEND_COOLDOWN_SECONDS = 60;
 const CODE_LENGTH = 6;
 const OTP_COOLDOWN_STORAGE_KEY = "cnersh-otp-cooldown-until";
 
@@ -66,7 +66,7 @@ export default function TwoFactorVerification() {
       inputs.current[0]?.focus();
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unable to send the verification code.";
-      if (/recently sent|wait 2 minutes/i.test(message)) {
+      if (/recently sent|wait (?:1|2) minutes|try again in 60 seconds/i.test(message)) {
         setSent(true);
         const existingUntil = Number(window.localStorage.getItem(OTP_COOLDOWN_STORAGE_KEY)) || Date.now() + RESEND_COOLDOWN_SECONDS * 1000;
         window.localStorage.setItem(OTP_COOLDOWN_STORAGE_KEY, String(existingUntil));
@@ -168,7 +168,7 @@ export default function TwoFactorVerification() {
   };
 
   const handleKeyDown = (index: number, event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === "Backspace" && !digits[index] && index > 0) inputs.current[index - 1]?.focus();
+    if (event.key === "Backspace") { if (digits[index]) { const next = [...digits]; next[index] = ""; setDigits(next); } else if (index > 0) { inputs.current[index - 1]?.focus(); } }
     if (event.key === "ArrowLeft" && index > 0) inputs.current[index - 1]?.focus();
     if (event.key === "ArrowRight" && index < CODE_LENGTH - 1) inputs.current[index + 1]?.focus();
   };
@@ -204,25 +204,33 @@ export default function TwoFactorVerification() {
                 <div className="flex justify-center py-10"><Spinner className="size-6" /></div>
             ) : (
                 <>
-                  <div className="mt-9 flex justify-center" aria-label="Six-digit verification code">
-                    <Input
-                        ref={(element) => { inputs.current[0] = element; }}
-                        id="cnersh-one-time-code"
-                        name="one-time-code"
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        pattern="[0-9]*"
-                        enterKeyHint="done"
-                        aria-label="Six-digit email verification code"
-                        value={digits.join("")}
-                        onChange={(event) => updateDigit(0, event.target.value)}
-                        onKeyDown={(event) => handleKeyDown(0, event)}
-                        maxLength={CODE_LENGTH}
-                        disabled={verifying || !sent || lockedOut}
-                        placeholder="••••••"
-                        className="h-16 w-full max-w-[340px] rounded-xl border border-[#dedede] bg-[#f4f4f4] px-5 text-center text-[30px] font-semibold tracking-[0.55em] text-[#303030] shadow-none focus-visible:border-[#e4b84c] focus-visible:ring-2 focus-visible:ring-[#e4b84c]/30"
-                    />
+                  <div className="mt-9 flex justify-center" role="group" aria-label="Six-digit verification code">
+                    <div className="grid w-full max-w-[340px] grid-cols-6 gap-2 sm:gap-3">
+                      {digits.map((digit, index) => (
+                        <Input
+                          key={index}
+                          ref={(element) => { inputs.current[index] = element; }}
+                          id={index === 0 ? "cnersh-one-time-code" : `cnersh-one-time-code-${index + 1}`}
+                          name={index === 0 ? "one-time-code" : undefined}
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete={index === 0 ? "one-time-code" : "off"}
+                          pattern="[0-9]*"
+                          enterKeyHint="done"
+                          aria-label={`Verification digit ${index + 1} of 6`}
+                          value={digit}
+                          onChange={(event) => updateDigit(index, event.target.value)}
+                          onKeyDown={(event) => handleKeyDown(index, event)}
+                          onPaste={(event) => {
+                            event.preventDefault();
+                            updateDigit(index, event.clipboardData.getData("text"));
+                          }}
+                          maxLength={CODE_LENGTH}
+                          disabled={verifying || !sent || lockedOut}
+                          className="h-12 min-w-0 rounded-lg border border-[#d7dadd] bg-white px-0 text-center text-xl font-semibold tabular-nums text-[#202124] shadow-sm transition focus-visible:border-[#176b4d] focus-visible:ring-2 focus-visible:ring-[#176b4d]/20 sm:h-14 sm:text-2xl"
+                        />
+                      ))}
+                    </div>
                   </div>
                   {verifying && <div className="mt-4 flex items-center justify-center gap-2 text-sm text-gray-500"><Spinner className="size-4" /> Verifying code…</div>}
                   {sendNotice && <p role="status" aria-live="polite" className="mt-4 text-center text-xs leading-5 text-[#176b4d]">{sendNotice}</p>}
