@@ -181,7 +181,7 @@ describe("auth OTP rate limits", () => {
     );
     const response = await POST(request);
     expect(response.status).toBe(429);
-    expect(response.headers.get("Retry-After")).toBe("120");
+    expect(response.headers.get("Retry-After")).toBe("60");
     expect(await response.json()).toEqual(expect.objectContaining({
       code: "OTP_COOLDOWN",
       message: expect.stringContaining("recently sent"),
