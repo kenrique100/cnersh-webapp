@@ -655,9 +655,9 @@ export async function editTopic(
     const { session } = await requireCommunityAccess();
     await enforceCommunityWriteLimit(
         session.user.id,
-        RATE_LIMITS.communityReaction,
-        "community-topic-reaction",
-        "Too many reaction changes."
+        RATE_LIMITS.communityTopicCreate,
+        "community-topic-edit",
+        "Too many topic edits."
     );
     const id = idSchema.parse(topicId);
     const topic = await db.communityTopic.findUnique({
@@ -701,6 +701,12 @@ export async function toggleTopicChat(topicId: string) {
 
 export async function toggleTopicLike(topicId: string, isDislike = false) {
     const { session } = await requireCommunityAccess();
+    await enforceCommunityWriteLimit(
+        session.user.id,
+        RATE_LIMITS.communityReaction,
+        "community-topic-reaction",
+        "Too many reaction changes."
+    );
     const id = idSchema.parse(topicId);
     const topic = await db.communityTopic.findUnique({
         where: { id },
