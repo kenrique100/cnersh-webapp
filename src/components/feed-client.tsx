@@ -288,8 +288,10 @@ export default function FeedClient({
                     }
                 }),
             );
-        } catch {
+        } catch (error) {
             toast.error("Failed to react to post");
+            // Let ReactionsPicker roll back its optimistic selected state/count.
+            throw error;
         }
     };
 
