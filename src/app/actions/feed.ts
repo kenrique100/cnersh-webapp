@@ -206,13 +206,28 @@ export async function getPosts(page: number = 1, limit: number = 10) {
         ]);
 
         const postIds = posts.map((p) => p.id);
-        const readRows = postIds.length
-            ? await db.postReadStatus.findMany({
-                where: { userId: session.user.id, postId: { in: postIds } },
-                select: { postId: true },
-            })
-            : [];
+        const [readRows, viewerReactions] = postIds.length
+            ? await Promise.all([
+                db.postReadStatus.findMany({
+                    where: { userId: session.user.id, postId: { in: postIds } },
+                    select: { postId: true },
+                }),
+                // The newest ten reactions power the overlapping summary. Fetch
+                // the viewer's own reaction separately so their active state is
+                // never lost when their reaction is older than those ten rows.
+                db.like.findMany({
+                    where: { userId: session.user.id, postId: { in: postIds } },
+                    select: {
+                        postId: true,
+                        userId: true,
+                        reactionType: true,
+                        user: { select: { name: true } },
+                    },
+                }),
+            ])
+            : [[], []];
         const readSet = new Set(readRows.map((r) => r.postId));
+        const viewerReactionByPost = new Map(viewerReactions.map((reaction) => [reaction.postId, reaction]));
         const viewerId = session.user.id;
 
         const postsWithActivity = posts.map((post) => {
@@ -235,11 +250,22 @@ export async function getPosts(page: number = 1, limit: number = 10) {
                 ...post,
                 createdAt: post.createdAt.toISOString(),
                 isUnread,
-                likes: post.likes.map((l) => ({
-                    userId: l.userId,
-                    reactionType: l.reactionType,
-                    userName: l.user.name,
-                })),
+                likes: (() => {
+                    const latestLikes = post.likes.map((l) => ({
+                        userId: l.userId,
+                        reactionType: l.reactionType,
+                        userName: l.user.name,
+                    }));
+                    const viewerReaction = viewerReactionByPost.get(post.id);
+                    if (viewerReaction && !latestLikes.some((like) => like.userId === viewerId)) {
+                        latestLikes.push({
+                            userId: viewerReaction.userId,
+                            reactionType: viewerReaction.reactionType,
+                            userName: viewerReaction.user.name,
+                        });
+                    }
+                    return latestLikes;
+                })(),
                 recentActivity: {
                     users: Array.from(activityUsers.values()).slice(0, 5),
                     likeCount: post._count.likes,
@@ -359,11 +385,11 @@ export const getCachedPublicPosts = unstable_cache(
     { revalidate: 60, tags: ["public-posts"] }
 );
 
-export async function toggleLike(postId: string, reactionType: string = "Like") {
+export async function toggleLike(postId: string, reactionType: string | null = "Like") {
     const session = await verifiedAuthSession();
     await enforceActionRateLimit(session.user.id, RATE_LIMITS.likeToggle, "post-like", "You're reacting too quickly.");
     const safePostId = idSchema.parse(postId);
-    const normalizedReactionType = reactionSchema.parse(reactionType);
+    const normalizedReactionType = reactionType === null ? null : reactionSchema.parse(reactionType);
     const post = await db.post.findUnique({
         where: { id: safePostId },
         select: { userId: true, deleted: true, user: { select: { role: true, email: true, name: true } } },
@@ -374,57 +400,63 @@ export async function toggleLike(postId: string, reactionType: string = "Like") 
         where: { postId_userId: { postId: safePostId, userId: session.user.id } },
     });
 
+    // A null reaction is an explicit remove command from the picker. The
+    // compound unique key guarantees one row per user/post at the database level.
+    if (existing && (normalizedReactionType === null || existing.reactionType === normalizedReactionType)) {
+        await db.like.delete({ where: { id: existing.id } });
+        return { liked: false, reactionType: null };
+    }
+
+    if (normalizedReactionType === null) {
+        return { liked: false, reactionType: null };
+    }
+
     if (existing) {
-        if (existing.reactionType === normalizedReactionType) {
-            await db.like.delete({ where: { id: existing.id } });
-            return { liked: false, reactionType: null };
-        } else {
-            await db.like.update({
-                where: { id: existing.id },
-                data: { reactionType: normalizedReactionType },
-            });
-            return { liked: true, reactionType: normalizedReactionType };
-        }
-    } else {
-        await db.like.create({
-            data: { postId: safePostId, userId: session.user.id, reactionType: normalizedReactionType },
+        await db.like.update({
+            where: { id: existing.id },
+            data: { reactionType: normalizedReactionType },
         });
-
-        try {
-            if (post.userId !== session.user.id) {
-                const likeMessage = `${session.user.name || "Someone"} liked your post`;
-                await db.notification.create({
-                    data: {
-                        type: "LIKE",
-                        message: likeMessage,
-                        link: "/feeds",
-                        userId: post.userId,
-                    },
-                });
-                if (post.user?.email) {
-                    sendNotificationEmail({
-                        to: post.user.email,
-                        userName: post.user.name || "User",
-                        notificationMessage: likeMessage,
-                        notificationType: "LIKE",
-                        actionUrl: "/feeds",
-                    }).catch((err) => console.error("Error sending like email:", err));
-                }
-            }
-            if (!isAdminRole(post.user?.role)) {
-                await notifyAdmins({
-                    type: "LIKE",
-                    message: `${session.user.name || "A user"} liked a post`,
-                    link: "/feeds",
-                    excludeUserId: session.user.id,
-                });
-            }
-        } catch (error) {
-            console.error("Error creating like notification:", error);
-        }
-
         return { liked: true, reactionType: normalizedReactionType };
     }
+
+    await db.like.create({
+        data: { postId: safePostId, userId: session.user.id, reactionType: normalizedReactionType },
+    });
+
+    try {
+        if (post.userId !== session.user.id) {
+            const likeMessage = `${session.user.name || "Someone"} reacted to your post`;
+            await db.notification.create({
+                data: {
+                    type: "LIKE",
+                    message: likeMessage,
+                    link: "/feeds",
+                    userId: post.userId,
+                },
+            });
+            if (post.user?.email) {
+                sendNotificationEmail({
+                    to: post.user.email,
+                    userName: post.user.name || "User",
+                    notificationMessage: likeMessage,
+                    notificationType: "LIKE",
+                    actionUrl: "/feeds",
+                }).catch((err) => console.error("Error sending reaction email:", err));
+            }
+        }
+        if (!isAdminRole(post.user?.role)) {
+            await notifyAdmins({
+                type: "LIKE",
+                message: `${session.user.name || "A user"} reacted to a post`,
+                link: "/feeds",
+                excludeUserId: session.user.id,
+            });
+        }
+    } catch (error) {
+        console.error("Error creating reaction notification:", error);
+    }
+
+    return { liked: true, reactionType: normalizedReactionType };
 }
 
 export async function addComment(postId: string, content: string, parentId?: string) {

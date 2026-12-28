@@ -460,6 +460,33 @@ describe('getPosts', () => {
         expect(post.recentActivity.commentCount).toBe(2);
     });
 
+    it("includes the viewer's own reaction even when it is older than the latest ten", async () => {
+        mockedDb.post.findMany = jest.fn().mockResolvedValue([
+            makeFeedPostRow({
+                id: "p1",
+                likes: Array.from({ length: 10 }, (_, index) => ({
+                    userId: `other-${index}`,
+                    reactionType: "Like",
+                    user: { id: `other-${index}`, name: `Other ${index}`, image: null },
+                })),
+            }),
+        ]);
+        mockedDb.post.count = jest.fn().mockResolvedValue(1);
+        mockedDb.postReadStatus.findMany = jest.fn().mockResolvedValue([]);
+        mockedDb.like.findMany = jest.fn().mockResolvedValue([{
+            postId: "p1",
+            userId: "user-1",
+            reactionType: "Love",
+            user: { name: "Test User" },
+        }]);
+
+        const result = await getPosts(1, 10);
+
+        expect(result.posts[0].likes).toEqual(expect.arrayContaining([
+            expect.objectContaining({ userId: "user-1", reactionType: "Love", userName: "Test User" }),
+        ]));
+    });
+
     it('marks posts as unread when there is no read row', async () => {
         mockedDb.post.findMany = jest.fn().mockResolvedValue([
             makeFeedPostRow({ id: 'p1', userId: 'someone-else' }),
@@ -831,6 +858,28 @@ describe('toggleLike', () => {
         const result = await toggleLike(postId, 'Like');
         expect(result).toEqual({ liked: false, reactionType: null });
         expect(mockedDb.like.delete).toHaveBeenCalled();
+    });
+
+    it('removes an existing reaction when the picker sends null', async () => {
+        mockSession('user-2');
+        mockedDb.like.findUnique = jest.fn().mockResolvedValue({
+            id: 'like-1',
+            reactionType: 'Love',
+        });
+        mockedDb.like.delete = jest.fn().mockResolvedValue(undefined);
+
+        const result = await toggleLike(postId, null);
+        expect(result).toEqual({ liked: false, reactionType: null });
+        expect(mockedDb.like.delete).toHaveBeenCalledWith({ where: { id: 'like-1' } });
+    });
+
+    it('does not decrement or create a row when removing a missing reaction', async () => {
+        mockSession('user-2');
+        mockedDb.like.findUnique = jest.fn().mockResolvedValue(null);
+
+        const result = await toggleLike(postId, null);
+        expect(result).toEqual({ liked: false, reactionType: null });
+        expect(mockedDb.like.create).not.toHaveBeenCalled();
     });
 
     it('updates reaction if different', async () => {
