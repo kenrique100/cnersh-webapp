@@ -218,7 +218,7 @@ export default function ImageUpload({
     // Branch 1: successful upload / defaultUrl → show preview + remove button
     if (imageUrl && !isUploading && !error && !showCrop) {
         return (
-            <div className="relative">
+            <div className="relative w-full min-w-0">
                 <input
                     ref={inputRef}
                     type="file"
@@ -289,18 +289,18 @@ export default function ImageUpload({
                     className="sr-only"
                     data-testid="image-file-input"
                 />
-                <div className="space-y-3">
+                <div className="w-full min-w-0 space-y-3">
                     <div>
-                        <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                        <p className="break-words text-sm font-medium text-gray-700 dark:text-gray-300">
                             Crop your profile picture
                         </p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                        <p className="mt-0.5 break-words text-xs leading-relaxed text-gray-500 dark:text-gray-400">
                             Drag the square to reposition. The selected area will be resized to
                             fit your profile circle.
                         </p>
                     </div>
 
-                    <div className="flex justify-center bg-gray-50 dark:bg-gray-900 rounded-lg p-3 overflow-auto max-h-[420px]">
+                    <div className="flex w-full min-w-0 justify-center overflow-hidden rounded-lg bg-gray-50 p-2 dark:bg-gray-900 sm:p-3">
                         <ReactCrop
                             crop={crop}
                             onChange={(c) => setCrop(c)}
@@ -318,7 +318,7 @@ export default function ImageUpload({
                                 src={cropSrc}
                                 alt="Crop preview"
                                 onLoad={handleImageLoad}
-                                style={{ maxHeight: 400, maxWidth: "100%" }}
+                                style={{ display: "block", maxHeight: "min(42dvh, 320px)", maxWidth: "100%", width: "auto", height: "auto", objectFit: "contain" }}
                             />
                         </ReactCrop>
                     </div>
@@ -327,12 +327,12 @@ export default function ImageUpload({
                         <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
                     )}
 
-                    <div className="flex gap-2 justify-end">
+                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                         <button
                             type="button"
                             onClick={handleCancelCrop}
                             disabled={isUploading}
-                            className="px-3 py-1.5 text-xs rounded-md border border-gray-300 hover:bg-gray-100 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-900 transition-colors"
+                            className="min-h-10 flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm transition-colors hover:bg-gray-100 disabled:opacity-50 dark:border-gray-700 dark:hover:bg-gray-900 sm:flex-none"
                         >
                             Cancel
                         </button>
@@ -340,7 +340,7 @@ export default function ImageUpload({
                             type="button"
                             onClick={handleApplyAndUpload}
                             disabled={isUploading || !completedCrop}
-                            className="px-3 py-1.5 text-xs rounded-md bg-blue-700 hover:bg-blue-800 text-white disabled:opacity-50 inline-flex items-center gap-1.5 transition-colors"
+                            className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-sm text-white transition-colors hover:bg-blue-800 disabled:opacity-50 sm:flex-none"
                         >
                             {isUploading ? (
                                 <>
