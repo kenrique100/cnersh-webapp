@@ -58,7 +58,9 @@ export const auth = betterAuth({
   baseURL: authBaseUrl,
   trustedOrigins,
 
-  session: { expiresIn: 60 * 60 * 24, updateAge: 60 * 60 * 24, cookieCache: { enabled: true, maxAge: 60 } },
+  // Keep the cookie cache short so role changes become visible quickly;
+  // server-side account checks remain authoritative on every protected action.
+  session: { expiresIn: 60 * 60 * 24, updateAge: 60 * 60 * 24, cookieCache: { enabled: true, maxAge: 5 } },
 
   // Password credentials are deliberately disabled. All email accounts use OTP.
   emailAndPassword: { enabled: false },
